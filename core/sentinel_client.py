@@ -17,39 +17,38 @@ from sentinelhub import (
     BBox,
     DataCollection,
     MimeType,
-    MosaickingOrder,
     SentinelHubRequest,
     bbox_to_dimensions,
 )
 
 from analyses.evalscript_utils import get_evalscript
+from evalscripts.spectral_indices import CLEAR_PIXEL_JS
 from sentinel_hub_config import get_sentinel_hub_config
 from utils.normalizer import normalize
 
 BBoxCoords = Sequence[float]
 
-# SCL piksel sınıfları: 3=bulut gölgesi, 8-11=düşük/orta/yüksek bulut, kar
-_CLOUD_SCL_CLASSES = {3, 8, 9, 10, 11}
+_CUBE_EVALSCRIPT = f"""//VERSION=3
+function setup() {{
+  return {{
+    input: [{{ bands: ["B04", "B05", "B8A", "B11", "SCL", "dataMask"] }}],
+    output: {{ bands: 6, sampleType: "FLOAT32" }},
+    mosaicking: "ORBIT"
+  }};
+}}
 
-# NDRE için B8A (865nm dar NIR) kullanılıyor — B08 (842nm geniş NIR) değil.
-_CUBE_EVALSCRIPT = """
-//VERSION=3
-function setup() {
-  return {
-    input: ["B04", "B05", "B8A", "B11", "SCL"],
-    output: { bands: 6, sampleType: "FLOAT32" }
-  };
-}
-function evaluatePixel(sample) {
-  if ([3, 8, 9, 10, 11].includes(sample.SCL)) {
-    return [NaN, NaN, NaN, NaN, NaN, NaN];
-  }
-  let ndvi = (sample.B8A - sample.B04) / (sample.B8A + sample.B04);
-  let ndre = (sample.B8A - sample.B05) / (sample.B8A + sample.B05);
-  let ndmi = (sample.B8A - sample.B11) / (sample.B8A + sample.B11);
-  let ccci = (ndvi > 0.1) ? (ndre / ndvi) : 0;
-  return [ndvi, ndre, ndmi, ccci, sample.B8A, sample.B04];
-}
+{CLEAR_PIXEL_JS}
+
+function evaluatePixel(samples, scenes) {{
+  const i = latestClearIndex(samples, scenes);
+  if (i < 0) return [NaN, NaN, NaN, NaN, NaN, NaN];
+  const s = samples[i];
+  const ndvi = (s.B8A - s.B04) / (s.B8A + s.B04);
+  const ndre = (s.B8A - s.B05) / (s.B8A + s.B05);
+  const ndmi = (s.B8A - s.B11) / (s.B8A + s.B11);
+  const ccci = ndvi > 0.1 ? ndre / ndvi : 0;
+  return [ndvi, ndre, ndmi, ccci, s.B8A, s.B04];
+}}
 """
 
 
@@ -110,13 +109,14 @@ class SentinelClient:
         target_date: str,
         lookback_days: int = 20,
     ) -> dict | None:
-        """SCL maskeli çok bantlı küp çeker.
+        """Fetch a cloud-masked multi-index cube at native 10 m resolution.
 
-        target_date'ten geriye lookback_days kadar gidilerek en güncel
-        bulutsuz görüntü seçilir (mostRecent mosaicking).
+        Each pixel takes its most recent clear observation within ``lookback_days`` before
+        ``target_date``; pixels without one are NaN.
 
         Returns:
-            {ndvi, ndre, ndmi, ccci, nir, red} dict'i veya None (veri yoksa)
+            Arrays keyed by ``ndvi``, ``ndre``, ``ndmi``, ``ccci``, ``nir`` and ``red``, or
+            ``None`` when no pixel has a clear observation.
         """
         bbox = BBox(bbox=_as_bbox_tuple(bbox_coords), crs=CRS.WGS84)
         size = bbox_to_dimensions(bbox, resolution=10)
@@ -130,7 +130,6 @@ class SentinelClient:
                 SentinelHubRequest.input_data(
                     data_collection=DataCollection.SENTINEL2_L2A,
                     time_interval=(start_date, target_date),
-                    mosaicking_order=MosaickingOrder.MOST_RECENT,
                 )
             ],
             responses=[SentinelHubRequest.output_response("default", MimeType.TIFF)],

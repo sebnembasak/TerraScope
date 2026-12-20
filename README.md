@@ -55,15 +55,17 @@ flowchart LR
 
 | Index | Formula (Sentinel-2 bands) | Used for |
 |---|---|---|
-| NDVI | (B08 − B04) / (B08 + B04) | Vegetation vigour |
-| EVI | 2.5 · (B08 − B04) / (B08 + 6·B04 − 7.5·B02 + 1) | Vigour in dense canopies |
+| NDVI | (B8A − B04) / (B8A + B04) | Vegetation vigour |
+| EVI | 2.5 · (B8A − B04) / (B8A + 6·B04 − 7.5·B02 + 1) | Vigour in dense canopies |
 | NDRE | (B8A − B05) / (B8A + B05) | Chlorophyll, nitrogen |
-| NDMI | (B08 − B11) / (B08 + B11) | Canopy water content |
-| MSI | B11 / B08 | Moisture stress |
-| NBR / dNBR | (B08 − B12) / (B08 + B12); NBR<sub>pre</sub> − NBR<sub>post</sub> | Burn severity |
+| NDMI | (B8A − B11) / (B8A + B11) | Canopy water content |
+| MSI | B11 / B8A | Moisture stress |
+| NBR / dNBR | (B8A − B12) / (B8A + B12); NBR<sub>pre</sub> − NBR<sub>post</sub> | Burn severity |
 
-The 10 m parcel cube uses the narrow NIR band B8A for every index and masks clouds and cloud
-shadows with the Scene Classification Layer (SCL).
+Every index uses the narrow NIR band B8A. Observations flagged by the Scene Classification Layer
+(SCL) as cloud, cloud shadow, cirrus, snow or no data are discarded; each pixel then takes its most
+recent clear observation in the requested range (or the highest value, for max NDVI). Pixels
+without a clear observation are returned as missing rather than as zero.
 
 ## Getting started
 
@@ -178,14 +180,12 @@ agronomic advice:
   labelled field data. Their outputs are illustrative.
 - Analyses run on the bounding box of the drawn polygon, so pixels outside the parcel are
   included.
-- Several single-index evalscripts do not mask clouds yet, and some time series use narrow
-  acquisition windows that can miss Sentinel-2 overpasses.
+- Some time series use narrow acquisition windows that can miss Sentinel-2 overpasses.
 - Results are rendered as images and are not yet georeferenced on the map.
 
 ## Roadmap
 
-- Cloud masking and B8A consistency across all evalscripts; time series from cloud-free
-  mosaics via the Statistical API
+- Time series from cloud-free mosaics via the Statistical API
 - Polygon-accurate analysis and georeferenced result layers on the map
 - Structured JSON results for every analysis, rendered by templates
 - Classifiers trained on real labelled data with spatial cross-validation
