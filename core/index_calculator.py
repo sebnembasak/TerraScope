@@ -26,7 +26,7 @@ def _safe_ratio(num: np.ndarray, den: np.ndarray) -> np.ndarray:
 def ndvi(nir: np.ndarray, red: np.ndarray) -> np.ndarray:
     """Normalize Difference Vegetation Index: (NIR - RED) / (NIR + RED).
 
-    Bant eşlemesi Sentinel-2: NIR=B08, RED=B04
+    Bant eşlemesi Sentinel-2: NIR=B8A, RED=B04
     Teorik aralık: [-1, +1]. Sağlıklı bitki > 0.5
     """
     nir, red = np.asarray(nir, np.float32), np.asarray(red, np.float32)
@@ -36,7 +36,7 @@ def ndvi(nir: np.ndarray, red: np.ndarray) -> np.ndarray:
 def ndre(nir: np.ndarray, red_edge: np.ndarray) -> np.ndarray:
     """Normalize Difference Red Edge: (NIR - RedEdge) / (NIR + RedEdge).
 
-    Bant eşlemesi Sentinel-2: NIR=B08, RedEdge=B05
+    Bant eşlemesi Sentinel-2: NIR=B8A, RedEdge=B05
     Teorik aralık: [-1, +1]. Klorofil/azot göstergesi.
     """
     nir, re = np.asarray(nir, np.float32), np.asarray(red_edge, np.float32)
@@ -46,7 +46,7 @@ def ndre(nir: np.ndarray, red_edge: np.ndarray) -> np.ndarray:
 def ndmi(nir: np.ndarray, swir1: np.ndarray) -> np.ndarray:
     """Normalize Difference Moisture Index: (NIR - SWIR1) / (NIR + SWIR1).
 
-    Bant eşlemesi Sentinel-2: NIR=B08, SWIR1=B11
+    Bant eşlemesi Sentinel-2: NIR=B8A, SWIR1=B11
     Teorik aralık: [-1, +1]. Yüksek değer → yüksek nem.
     """
     nir, s1 = np.asarray(nir, np.float32), np.asarray(swir1, np.float32)
@@ -64,7 +64,7 @@ def evi(
 ) -> np.ndarray:
     """Enhanced Vegetation Index.
 
-    Bant eşlemesi Sentinel-2: NIR=B08, RED=B04, BLUE=B02
+    Bant eşlemesi Sentinel-2: NIR=B8A, RED=B04, BLUE=B02
     Teorik aralık: [-1, +1]. Atmosferik etkiyi azaltır.
     """
     nir = np.asarray(nir, np.float32)
@@ -77,7 +77,7 @@ def evi(
 def msi(swir1: np.ndarray, nir: np.ndarray) -> np.ndarray:
     """Moisture Stress Index: SWIR1 / NIR.
 
-    Bant eşlemesi Sentinel-2: SWIR1=B11, NIR=B08
+    Bant eşlemesi Sentinel-2: SWIR1=B11, NIR=B8A
     Aralık: [0, ∞). Yüksek değer → yüksek su stresi.
     Pratik üst sınır 3.0 olarak kliplenir.
     """
@@ -89,10 +89,9 @@ def msi(swir1: np.ndarray, nir: np.ndarray) -> np.ndarray:
 def nbr(nir: np.ndarray, swir2: np.ndarray) -> np.ndarray:
     """Normalized Burn Ratio: (NIR - SWIR2) / (NIR + SWIR2).
 
-    Bant eşlemesi Sentinel-2: NIR=B08, SWIR2=B12  ← B11 DEĞİL!
+    Bant eşlemesi Sentinel-2: NIR=B8A, SWIR2=B12  ← B11 DEĞİL!
     Teorik aralık: [-1, +1].
 
-    Not: fire_analysis_service 'bai' modunu NBR için çağırıyordu.
     Bu fonksiyon gerçek NBR'dir. BAI ayrı bir indekstir (bkz. bai()).
     """
     nir = np.asarray(nir, np.float32)
@@ -120,7 +119,7 @@ def bai(nir: np.ndarray, red: np.ndarray) -> np.ndarray:
     """Burned Area Index: 1 / ((0.1 - RED)^2 + (0.06 - NIR)^2).
 
     NBR'den farklıdır; aktif kor ve taze yanık alanlarında daha duyarlı.
-    Bant eşlemesi Sentinel-2: NIR=B08, RED=B04
+    Bant eşlemesi Sentinel-2: NIR=B8A, RED=B04
     """
     nir = np.asarray(nir, np.float32)
     red = np.asarray(red, np.float32)

@@ -24,13 +24,13 @@ class FireAnalysisService(BaseAnalysisService):
             bbox_coords,
             baseline_start.strftime("%Y-%m-%d"),
             baseline_end.strftime("%Y-%m-%d"),
-            "bai",
+            "nbr",
         )
         post_nbr = fetch_data(
             bbox_coords,
             post_fire_start.strftime("%Y-%m-%d"),
             post_fire_end.strftime("%Y-%m-%d"),
-            "bai",
+            "nbr",
         )
 
         # Normalize NBR and calculate dNBR

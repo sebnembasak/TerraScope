@@ -56,15 +56,17 @@ flowchart LR
 
 | İndeks | Formül (Sentinel-2 bantları) | Kullanım |
 |---|---|---|
-| NDVI | (B08 − B04) / (B08 + B04) | Bitki canlılığı |
-| EVI | 2.5 · (B08 − B04) / (B08 + 6·B04 − 7.5·B02 + 1) | Yoğun kanopide canlılık |
+| NDVI | (B8A − B04) / (B8A + B04) | Bitki canlılığı |
+| EVI | 2.5 · (B8A − B04) / (B8A + 6·B04 − 7.5·B02 + 1) | Yoğun kanopide canlılık |
 | NDRE | (B8A − B05) / (B8A + B05) | Klorofil, azot |
-| NDMI | (B08 − B11) / (B08 + B11) | Kanopi su içeriği |
-| MSI | B11 / B08 | Nem stresi |
-| NBR / dNBR | (B08 − B12) / (B08 + B12); NBR<sub>önce</sub> − NBR<sub>sonra</sub> | Yangın şiddeti |
+| NDMI | (B8A − B11) / (B8A + B11) | Kanopi su içeriği |
+| MSI | B11 / B8A | Nem stresi |
+| NBR / dNBR | (B8A − B12) / (B8A + B12); NBR<sub>önce</sub> − NBR<sub>sonra</sub> | Yangın şiddeti |
 
-10 m parsel küpü tüm indekslerde dar NIR bandı B8A'yı kullanır; bulut ve bulut gölgelerini
-Sahne Sınıflandırma Katmanı (SCL) ile maskeler.
+Tüm indeksler dar NIR bandı B8A'yı kullanır. Sahne Sınıflandırma Katmanı'nın (SCL) bulut, bulut
+gölgesi, sirrus, kar veya veri yok olarak işaretlediği gözlemler atılır; her piksel istenen aralıktaki
+en güncel açık gözlemi (max NDVI'de en yüksek değeri) alır. Açık gözlemi olmayan pikseller sıfır
+yerine eksik değer olarak döner.
 
 ## Kurulum
 
@@ -156,14 +158,12 @@ TerraScope aktif olarak geliştiriliyor. Sonuçlar tarımsal tavsiye değil, kar
   aralıklarıyla eğitilmiştir; çıktıları gösterim amaçlıdır.
 - Analizler çizilen poligonun sınırlayıcı kutusu (bbox) üzerinde çalışır; parsel dışındaki
   pikseller de hesaba katılır.
-- Bazı tek indeksli evalscript'ler henüz bulut maskelemiyor; bazı zaman serileri Sentinel-2
-  geçişlerini kaçırabilecek dar pencerelerle çekiliyor.
+- Bazı zaman serileri Sentinel-2 geçişlerini kaçırabilecek dar pencerelerle çekiliyor.
 - Sonuçlar görsel olarak sunuluyor, henüz haritada coğrafi konumlu katman olarak gösterilmiyor.
 
 ## Yol haritası
 
-- Tüm evalscript'lerde bulut maskesi ve B8A tutarlılığı; Statistical API ile bulutsuz
-  mozaiklerden zaman serisi
+- Statistical API ile bulutsuz mozaiklerden zaman serisi
 - Poligona tam uyumlu analiz ve haritada coğrafi konumlu sonuç katmanları
 - Her analiz için yapılandırılmış JSON sonuç, şablonlarla gösterim
 - Gerçek etiketli veriyle ve mekânsal çapraz doğrulamayla eğitilmiş sınıflandırıcılar
