@@ -8,16 +8,15 @@
 
 {% block content %}
     <style>
-        /* --- GENEL TASARIM VE DEĞİŞKENLER --- */
         :root {
-            --primary-color: #dc3545; /* Kırmızı - Risk Odaklı */
-            --secondary-color: #6c757d; /* Gri - İkincil */
-            --success-color: #28a745; /* Yeşil */
-            --danger-color: #dc3545; /* Kırmızı */
-            --info-color: #ffc107; /* Sarı - Uyarı */
-            --light-bg: #f8f9fa; /* Açık arka plan */
+            --primary-color: #dc3545;
+            --secondary-color: #6c757d;
+            --success-color: #28a745;
+            --danger-color: #dc3545;
+            --info-color: #ffc107;
+            --light-bg: #f8f9fa;
             --white: #ffffff;
-            --border-color: #e9ecef; /* Sınır rengi */
+            --border-color: #e9ecef;
 
             --font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             --border-radius: 8px;
@@ -56,7 +55,6 @@
             padding: 0 var(--spacing);
         }
 
-        /* --- HARİTA --- */
         .map-view {
             height: 500px !important;
             margin-bottom: var(--spacing);
@@ -65,7 +63,6 @@
             background-color: #eee;
         }
 
-        /* --- KONTROL ALANI (FORM) --- */
         .analysis-controls {
             background-color: var(--white);
             padding: calc(var(--spacing) * 1.5);
@@ -117,12 +114,11 @@
             background-color: var(--white);
         }
 
-        /* Buton Stili */
         .primary-action {
             width: 100%;
             padding: 15px 20px;
             margin-top: var(--spacing);
-            background-color: var(--danger-color); /* Kırmızı */
+            background-color: var(--danger-color);
             color: var(--white);
             border: none;
             border-radius: var(--border-radius);
@@ -138,13 +134,12 @@
             box-shadow: 0 6px 8px rgba(0, 0, 0, 0.15);
         }
 
-        /* --- SONUÇ ALANI --- */
         .results-section h2 {
             color: var(--danger-color);
             margin-bottom: var(--spacing);
         }
 
-        .alert-risk { /* Yorum kutusu stili */
+        .alert-risk {
             padding: var(--spacing);
             margin-bottom: calc(var(--spacing) * 1.5);
             border-radius: var(--border-radius);

@@ -8,16 +8,15 @@
 
 {% block content %}
     <style>
-        /* --- GENEL TASARIM VE DEĞİŞKENLER --- */
         :root {
-            --primary-color: #004d40; /* Koyu Çam Yeşili - Ana Aksiyon */
-            --secondary-color: #6c757d; /* Gri - İkincil */
-            --success-color: #28a745; /* Yeşil */
-            --danger-color: #dc3545; /* Kırmızı */
-            --info-color: #17a2b8; /* Turkuaz */
-            --light-bg: #f8f9fa; /* Açık arka plan */
+            --primary-color: #004d40;
+            --secondary-color: #6c757d;
+            --success-color: #28a745;
+            --danger-color: #dc3545;
+            --info-color: #17a2b8;
+            --light-bg: #f8f9fa;
             --white: #ffffff;
-            --border-color: #e9ecef; /* Sınır rengi */
+            --border-color: #e9ecef;
 
             --font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             --border-radius: 8px;
@@ -31,7 +30,6 @@
             line-height: 1.6;
         }
 
-        /* --- BAŞLIK STİLİ --- */
         .analysis-header {
             padding: var(--spacing);
             text-align: center;
@@ -56,25 +54,22 @@
             padding: 0 var(--spacing);
         }
 
-        /* --- ANA DÜZEN (Harita + Kontrol) --- */
         .analysis-layout {
             display: flex;
             gap: var(--spacing);
             margin-bottom: calc(var(--spacing) * 2);
-            align-items: flex-start; /* Üstten hizala */
+            align-items: flex-start;
         }
 
-        /* Harita ve Bilgi Bölümü */
         .map-section {
-            flex: 2; /* Daha geniş alan kaplar */
+            flex: 2;
             display: flex;
             flex-direction: column;
             gap: var(--spacing);
         }
 
-        /* Kontrol Form Bölümü */
         .control-panel {
-            flex: 1; /* Daha dar alan kaplar */
+            flex: 1;
         }
 
         .card {
@@ -84,11 +79,10 @@
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
         }
 
-        /* Harita Stili */
         .map-card {
             min-height: 450px;
             height: 450px !important;
-            padding: 0; /* Haritanın tam kartı doldurması için */
+            padding: 0;
         }
 
         #map {
@@ -97,7 +91,6 @@
             border-radius: var(--border-radius);
         }
 
-        /* Bölge Bilgisi Stili */
         #region-info h2 {
             font-size: 1.1em;
             color: var(--secondary-color);
@@ -112,7 +105,6 @@
             font-weight: 500;
         }
 
-        /* --- FORM STİLLERİ --- */
         .form-card h2 {
             font-size: 1.2em;
             color: var(--primary-color);
@@ -165,7 +157,6 @@
             flex: 1;
         }
 
-        /* Buton Stili */
         .btn-full-width {
             width: 100%;
             padding: 15px 20px;
@@ -186,7 +177,6 @@
             box-shadow: 0 6px 8px rgba(0, 0, 0, 0.15);
         }
 
-        /* --- SONUÇ ALANI --- */
         .analysis-results-section {
             margin-top: var(--spacing);
         }
@@ -200,7 +190,7 @@
 
         .image-display {
             position: relative;
-            min-height: 300px; /* Yer tutucu için */
+            min-height: 300px;
             background-color: #e9ecef;
             border-radius: var(--border-radius);
             overflow: hidden;
@@ -211,7 +201,7 @@
         }
 
         #satellite-image {
-            display: none; /* Başlangıçta gizli */
+            display: none;
             width: 100%;
             height: auto;
             max-height: 500px;
@@ -260,7 +250,6 @@
             font-style: italic;
         }
 
-        /* --- RESPONSIVE DÜZEN --- */
         @media (max-width: 992px) {
             .analysis-layout {
                 flex-direction: column;

@@ -1,7 +1,12 @@
+"""True colour with highlight compression, sRGB encoding and a slight saturation boost.
+
+Adapted from the Sentinel Hub custom scripts collection
+(https://custom-scripts.sentinel-hub.com/sentinel-2/l2a_optimized/, CC BY-SA 4.0).
+"""
+
 from evalscripts.base_evalscript import BaseEvalScript
 
 
-# Simplistic true color image from red, green and blue bands
 class TrueColorOptimizedL2AEvalScript(BaseEvalScript):
     def get_script(self):
         return """
@@ -59,15 +64,4 @@ class TrueColorOptimizedL2AEvalScript(BaseEvalScript):
             }
 
             const sRGB = (c) => c <= 0.0031308 ? (12.92 * c) : (1.055 * Math.pow(c, 0.41666666666) - 0.055);
-"""
-
-
-"""
-True color composite uses visible light bands red, green and blue in the corresponding red, green and blue color channels,
-resulting in a natural colored product, that is a good representation of the Earth as humans would see it naturally.
-This visualization uses highlight compression to ensure no maxing-out of clouds or snow, uses sRGB encoding for
-no extra darkening of shadows and adds a small amount of saturation boost.
-
-References
-https://custom-scripts.sentinel-hub.com/sentinel-2/l2a_optimized/
 """

@@ -1,3 +1,5 @@
+"""Canopy moisture assessment and moisture anomaly detection from NDMI."""
+
 from collections.abc import Sequence
 
 import numpy as np
@@ -8,6 +10,7 @@ from core.sentinel_client import fetch_index
 
 
 def generate_moisture_commentary(stats, date_range):
+    """Interpret the mean NDMI and the anomaly ratio for the user."""
     comment = f"💧 Tarımsal Su Durumu Analiz Özeti ({date_range})\n\n"
 
     mean_ndmi = stats["mean_ndmi"]
@@ -15,7 +18,6 @@ def generate_moisture_commentary(stats, date_range):
 
     comment += f"💦 Ortalama NDMI Değeri: {mean_ndmi:.4f}\n"
 
-    # NDMI Yorumu (Genel konvansiyon: yüksek NDMI = yüksek nem, 0.45 civarı ideal kabul edilebilir)
     if mean_ndmi < 0.2:
         comment += "🔥 KURAKLIK UYARISI: Ortalama NDMI çok düşük. Bölge genelinde su stresi riski yüksektir.\n"
     elif mean_ndmi > 0.6:
@@ -37,32 +39,24 @@ def generate_moisture_commentary(stats, date_range):
 def moisture_analysis(
     bbox: Sequence[float], start_date: str, end_date: str, contamination: float = 0.05
 ) -> dict:
-    """
-    Belirtilen tarih aralığı için ortalama NDMI (Nem İndeksi) değerini hesaplar,
-    nemdeki anomalileri tespit eder ve yorumlar.
-    """
-
+    """Map NDMI over the date range and flag its most extreme pixels as anomalies."""
     ndmi_2d = fetch_index(bbox, start_date, end_date, "ndmi")
 
-    # Anomali tespiti: NDMI değerlerinin kendisindeki en uç noktaları bul
-    # Anomali, hem çok düşük (aşırı kuruluk) hem de çok yüksek (aşırı ıslaklık) NDMI değerleri olabilir.
+    # Both tails are anomalous: very dry (under-irrigation) and very wet (poor drainage).
     anomaly_mask = detect_anomalies_isoforest(ndmi_2d, contamination=contamination)
 
-    # Görselleri oluştur
-    # NDMI için uygun renk haritası (koyu mavi ıslak, kırmızı/sarı kuru)
     ndmi_heatmap_b64 = save_heatmap_base64(
         ndmi_2d,
         title="NDMI Haritası (Nem İçeriği)",
-        cmap="BrBG",  # Nem/Kuruluk için uygun bir palet
+        cmap="BrBG",
     )
 
     anomaly_heatmap_b64 = save_heatmap_base64(
         anomaly_mask,
         title="Nem Anomali Bölgeleri (En Uç Değerler)",
-        cmap="Reds",  # Anomalileri kırmızı ile işaretle
+        cmap="Reds",
     )
 
-    # İstatistiksel özet
     mean_ndmi = np.nanmean(ndmi_2d)
     std_ndmi = np.nanstd(ndmi_2d)
 
@@ -74,10 +68,8 @@ def moisture_analysis(
         "anomaly_ratio_percent": float(round(anomaly_ratio, 2)),
     }
 
-    # YORUM OLUŞTURMA
     commentary = generate_moisture_commentary(stats, f"{start_date} - {end_date}")
 
-    # JSON çıktısı
     result = {
         "ndmi_heatmap": ndmi_heatmap_b64,
         "anomaly_heatmap": anomaly_heatmap_b64,

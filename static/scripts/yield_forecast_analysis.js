@@ -1,19 +1,14 @@
-// scripts/yield_forecast_analysis.js
-
 document.addEventListener('DOMContentLoaded', function () {
     const form = document.getElementById('analysis-form');
-    // Diğer elementler
     const commentaryDiv = document.getElementById('commentary');
     const statsDiv = document.getElementById('stats');
     const heatmapImg = document.getElementById('yield-gap-heatmap');
     const mapPlaceholder = document.getElementById('map-placeholder');
     const submitButton = form.querySelector('button[type="submit"]');
 
-    // Analiz Formu Gönderimi
     form.addEventListener('submit', async function (e) {
         e.preventDefault();
 
-        // Hata ayıklama için konsola yazdır
         console.log('Form gönderimi yakalandı ve yenileme engellendi.');
 
         const bboxValue = document.getElementById('bbox').value;
@@ -29,7 +24,6 @@ document.addEventListener('DOMContentLoaded', function () {
             historical_end_date: document.getElementById('historical_end_date').value,
         };
 
-        // Yükleniyor durumu
         commentaryDiv.innerHTML = '<p><i class="fas fa-sync fa-spin"></i> Verim açığı tahmini yürütülüyor, lütfen bekleyiniz...</p>';
         statsDiv.innerHTML = '';
         heatmapImg.style.display = 'none';
@@ -37,7 +31,6 @@ document.addEventListener('DOMContentLoaded', function () {
         mapPlaceholder.innerText = 'Veriler işleniyor...';
         submitButton.disabled = true;
         submitButton.innerHTML = '<i class="fas fa-sync fa-spin"></i> Tahmin Ediliyor...';
-
 
         try {
             const response = await fetch('/yield_forecast_analysis', {
@@ -60,12 +53,10 @@ document.addEventListener('DOMContentLoaded', function () {
                     gapClass = 'low-gap';
                 }
 
-                // Haritayı göster
                 heatmapImg.src = 'data:image/png;base64,' + data.yield_gap_heatmap;
                 heatmapImg.style.display = 'block';
                 mapPlaceholder.style.display = 'none';
 
-                // İstatistikleri göster
                 statsDiv.innerHTML = `
                     <h3>📊 Nicel Tahminler</h3>
                     <table>
@@ -85,7 +76,6 @@ document.addEventListener('DOMContentLoaded', function () {
                     </table>
                 `;
 
-                // Yorumu göster
                 commentaryDiv.innerHTML = data.commentary.replace(/\n/g, '<br>');
 
             } else if (data.error) {
@@ -100,7 +90,6 @@ document.addEventListener('DOMContentLoaded', function () {
             commentaryDiv.innerHTML = `<p style="color:var(--danger-color); font-weight:bold;">Bir ağ hatası oluştu: ${error.message}</p>`;
             mapPlaceholder.innerText = 'Analiz sonucu alınamadı.';
         } finally {
-            // Butonu sıfırla
             submitButton.disabled = false;
             submitButton.innerHTML = '<i class="fas fa-balance-scale"></i> Verim Açığını Hesapla ve Tahmin Et';
         }

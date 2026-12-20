@@ -1,3 +1,5 @@
+"""Yield gap estimation against the historical NDVI maximum."""
+
 from datetime import date
 
 import numpy as np
@@ -56,13 +58,13 @@ class YieldForecastService(BaseAnalysisService):
         return ndvi
 
     def _calculate_yield_gap(self, current_ndvi: np.ndarray, max_ndvi: np.ndarray):
-        """Mevcut NDVI ile Max NDVI arasındaki yüzdesel farkı hesaplar."""
+        """Return the per-pixel gap to the maximum in percent and its mean."""
         valid = (~np.isnan(current_ndvi)) & (~np.isnan(max_ndvi))
         if not np.any(valid):
             return np.full(current_ndvi.shape, np.nan), 0.0
 
         cur = current_ndvi[valid]
-        maxv = np.maximum(max_ndvi[valid], cur)  # max < current durumunu düzelt
+        maxv = np.maximum(max_ndvi[valid], cur)  # The current value can exceed the reference.
         denom = np.maximum(maxv, 0.001)
         gap = np.clip((maxv - cur) / denom * 100, 0, 100)
 

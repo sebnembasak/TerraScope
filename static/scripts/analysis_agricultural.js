@@ -1,5 +1,3 @@
-// scripts/analysis_agricultural.js
-
 document.addEventListener('DOMContentLoaded', function () {
     const form = document.getElementById('image-form');
     const analyzeButton = document.getElementById('analyze-button');
@@ -9,8 +7,6 @@ document.addEventListener('DOMContentLoaded', function () {
     const areaSizeDisplay = document.getElementById('area-size');
     const getImageButton = document.querySelector('.btn-full-width');
 
-
-    // Görüntü Al formu
     form.addEventListener('submit', async function (event) {
         event.preventDefault();
 
@@ -25,7 +21,6 @@ document.addEventListener('DOMContentLoaded', function () {
         const start_date = document.getElementById('start_date').value;
         const end_date = document.getElementById('end_date').value;
 
-        // Yükleniyor durumu göster
         imagePlaceholder.innerText = 'Uydu görüntüsü alınıyor, lütfen bekleyiniz...';
         imagePlaceholder.style.color = 'var(--info-color)';
         satelliteImage.style.display = 'none';
@@ -42,19 +37,16 @@ document.addEventListener('DOMContentLoaded', function () {
             const data = await response.json();
 
             if (data && data.image && data.area_size !== undefined) {
-                // Başarılı yüklenme
                 satelliteImage.src = 'data:image/png;base64,' + data.image;
                 satelliteImage.style.display = 'block';
                 imagePlaceholder.style.display = 'none';
-                imagePlaceholder.style.color = 'var(--secondary-color)'; // Rengi normale döndür
+                imagePlaceholder.style.color = 'var(--secondary-color)';
 
                 areaSizeDisplay.innerHTML = `Alan Büyüklüğü: <strong>${data.area_size} km²</strong>`;
 
                 analysisResults.innerHTML = '<p class="empty-state">Analiz sonuçlarını görmek için yukarıdaki butona tıklayın.</p>';
 
-
             } else if (data && data.error) {
-                // Hata durumu
                 satelliteImage.style.display = 'none';
                 imagePlaceholder.style.display = 'block';
                 imagePlaceholder.innerText = `Hata: ${data.error}`;
@@ -64,7 +56,6 @@ document.addEventListener('DOMContentLoaded', function () {
             }
 
         } catch (error) {
-            // Genel network hatası
             satelliteImage.style.display = 'none';
             imagePlaceholder.style.display = 'block';
             imagePlaceholder.innerText = 'Görüntü alınırken bir ağ hatası oluştu.';
@@ -72,13 +63,11 @@ document.addEventListener('DOMContentLoaded', function () {
             console.error('Hata:', error);
 
         } finally {
-            // Butonu sıfırla
             getImageButton.disabled = false;
             getImageButton.innerHTML = '<i class="fas fa-download"></i> Görüntü Verisini Al ve Haritada Göster';
         }
     });
 
-    // Gelişmiş Analiz butonu
     analyzeButton.addEventListener('click', async function () {
         const bbox = document.getElementById('bbox').value;
         if (!bbox) {
@@ -95,7 +84,6 @@ document.addEventListener('DOMContentLoaded', function () {
         const end_date = document.getElementById('end_date').value;
         const mode = document.getElementById('mode').value;
 
-        // Analiz yükleniyor durumu
         analysisResults.innerHTML = '<p class="empty-state"><i class="fas fa-sync fa-spin"></i> Gelişmiş analiz yürütülüyor, lütfen bekleyiniz...</p>';
         analyzeButton.disabled = true;
         analyzeButton.innerHTML = '<i class="fas fa-sync fa-spin"></i> Analiz Ediliyor...';
@@ -118,7 +106,6 @@ document.addEventListener('DOMContentLoaded', function () {
             console.error('Hata:', error);
             analysisResults.innerHTML = `<p class="empty-state" style="color: var(--danger-color);">Bir hata oluştu: ${error.message}</p>`;
         } finally {
-            // Butonu sıfırla
             analyzeButton.disabled = false;
             analyzeButton.innerHTML = '<i class="fas fa-chart-area"></i> Gelişmiş Analiz Yap (Seçili Görüntü Üzerinde)';
         }

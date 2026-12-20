@@ -1,5 +1,3 @@
-// scripts/disease_risk_analysis.js
-
 document.addEventListener('DOMContentLoaded', function () {
     const form = document.getElementById('analysis-form');
 
@@ -19,7 +17,6 @@ document.addEventListener('DOMContentLoaded', function () {
         };
 
         try {
-            // Yükleniyor ikonu eklendi
             document.getElementById('commentary').innerHTML = '<p><i class="fas fa-sync fa-spin"></i> Makine öğrenmesi sınıflandırması yürütülüyor, lütfen bekleyiniz...</p>';
 
             const response = await fetch('/disease_risk', {
@@ -31,11 +28,9 @@ document.addEventListener('DOMContentLoaded', function () {
             const data = await response.json();
 
             if (response.ok && data.risk_heatmap && data.prob_heatmap && data.stats) {
-                // Haritaları göster
                 document.getElementById('risk-heatmap').src = 'data:image/png;base64,' + data.risk_heatmap;
                 document.getElementById('prob-heatmap').src = 'data:image/png;base64,' + data.prob_heatmap;
 
-                // İstatistikleri göster
                 document.getElementById('stats').innerHTML = `
                     <h3>📊 Sınıflandırma İstatistikleri</h3>
                     <table>
@@ -45,7 +40,6 @@ document.addEventListener('DOMContentLoaded', function () {
                     </table>
                 `;
 
-                // YORUMU GÖSTER
                 document.getElementById('commentary').innerHTML = data.commentary.replace(/\n/g, '<br>');
 
             } else if (data.error) {

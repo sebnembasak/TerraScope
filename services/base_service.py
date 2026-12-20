@@ -1,11 +1,4 @@
-"""
-services/base_service.py
-
-Tüm analiz servislerinin miras aldığı temel sınıf.
-
-Sağladıkları:
-  - fetch_index()  → fetch + normalize + 2D tek adımda
-"""
+"""Base class for analysis services."""
 
 from __future__ import annotations
 
@@ -17,11 +10,7 @@ from core.sentinel_client import fetch_index as _fetch_index
 
 
 class BaseAnalysisService:
-    """Analiz servisleri için ortak yardımcılar.
-
-    Miras alan sınıflar kendi analyze() imzalarını koruyabilir;
-    sadece fetch_index() kazanımı için kullanılır.
-    """
+    """Give analysis services an overridable index fetcher."""
 
     def fetch_index(
         self,
@@ -30,5 +19,5 @@ class BaseAnalysisService:
         end_date: str,
         index: str,
     ) -> np.ndarray:
-        """Sentinel Hub'dan indeks çeker, normalize eder, 2D döner."""
+        """Fetch a cleaned 2D index raster from Sentinel Hub."""
         return _fetch_index(bbox, start_date, end_date, index)

@@ -1,6 +1,3 @@
-// scripts/map.js
-
-// Kütüphaneleri yükleme fonksiyonu
 function loadScript(src, callback) {
     var script = document.createElement('script');
     script.type = 'text/javascript';
@@ -16,23 +13,16 @@ function loadStylesheet(href) {
     document.head.appendChild(link);
 }
 
-// Kütüphaneleri yükle
 loadStylesheet('https://unpkg.com/leaflet@1.7.1/dist/leaflet.css');
 loadStylesheet('https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.css');
 
 loadScript('https://unpkg.com/leaflet@1.7.1/dist/leaflet.js', function() {
     loadScript('https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.js', function() {
 
-        // --- Hangi sayfa yüklü? ---
-        // Eğer parcel_risk_analysis.js yüklüyse, Portekiz merkezli başlat
         const isParcelRiskPage = !!document.querySelector('script[src*="parcel_risk_analysis.js"]');
 
-        // Portekiz: yaklaşık 39.5°N, -8.0°E
-        // Türkiye (Ankara): 39.93°N, 32.85°E
         const defaultCenter = isParcelRiskPage ? [39.93, 32.85] : [39.93, 32.85];
         const defaultZoom = isParcelRiskPage ? 10 : 10;
-        //const defaultCenter = isParcelRiskPage ? [39.5, -8.0] : [39.93, 32.85];
-        //const defaultZoom = isParcelRiskPage ? 7 : 10;
 
         var map = L.map('map').setView(defaultCenter, defaultZoom);
 
@@ -40,10 +30,8 @@ loadScript('https://unpkg.com/leaflet@1.7.1/dist/leaflet.js', function() {
             maxZoom: 18,
         }).addTo(map);
 
-        // ✅ Haritayı global hale getir
         window.map = map;
 
-        // --- Çizim Araçları ---
         var drawnItems = new L.FeatureGroup();
         map.addLayer(drawnItems);
 

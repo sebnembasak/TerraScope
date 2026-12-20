@@ -8,16 +8,15 @@
 
 {% block content %}
     <style>
-        /* --- GENEL TASARIM VE DEĞİŞKENLER --- */
         :root {
-            --primary-color: #17a2b8; /* Turkuaz - Nem Odaklı */
-            --secondary-color: #6c757d; /* Gri - İkincil */
-            --success-color: #28a745; /* Yeşil */
-            --danger-color: #dc3545; /* Kırmızı */
-            --info-color: #17a2b8; /* Turkuaz (NDMI için) */
-            --light-bg: #f8f9fa; /* Açık arka plan */
+            --primary-color: #17a2b8;
+            --secondary-color: #6c757d;
+            --success-color: #28a745;
+            --danger-color: #dc3545;
+            --info-color: #17a2b8;
+            --light-bg: #f8f9fa;
             --white: #ffffff;
-            --border-color: #e9ecef; /* Sınır rengi */
+            --border-color: #e9ecef;
 
             --font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             --border-radius: 8px;
@@ -56,7 +55,6 @@
             padding: 0 var(--spacing);
         }
 
-        /* --- HARİTA --- */
         .map-view {
             height: 500px !important;
             margin-bottom: var(--spacing);
@@ -65,7 +63,6 @@
             background-color: #eee;
         }
 
-        /* --- KONTROL ALANI (FORM) --- */
         .analysis-controls {
             background-color: var(--white);
             padding: calc(var(--spacing) * 1.5);
@@ -126,12 +123,11 @@
             line-height: 1.3;
         }
 
-        /* Buton Stili */
         .primary-action {
             width: 100%;
             padding: 15px 20px;
             margin-top: var(--spacing);
-            background-color: var(--info-color); /* Turkuaz */
+            background-color: var(--info-color);
             color: var(--white);
             border: none;
             border-radius: var(--border-radius);
@@ -147,13 +143,12 @@
             box-shadow: 0 6px 8px rgba(0, 0, 0, 0.15);
         }
 
-        /* --- SONUÇ ALANI --- */
         .results-section h2 {
             color: var(--info-color);
             margin-bottom: var(--spacing);
         }
 
-        .alert-info-blue { /* Yorum kutusu stili */
+        .alert-info-blue {
             padding: var(--spacing);
             margin-bottom: calc(var(--spacing) * 1.5);
             border-radius: var(--border-radius);
@@ -183,7 +178,7 @@
         }
 
         .stats-area strong {
-            color: var(--danger-color); /* Anomali oranı için kırmızı vurgu */
+            color: var(--danger-color);
         }
 
         .heatmap-img {

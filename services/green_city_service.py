@@ -1,3 +1,5 @@
+"""Urban and land-cover analyses: barren soil, landslides, forest loss and green space."""
+
 from analyses.analysis_functions import calculate_area_size
 from analyses.plot_utils import generate_image, plot_heatmap, plot_histogram
 from core.sentinel_client import fetch_data
@@ -6,6 +8,7 @@ from services.base_service import BaseAnalysisService
 
 class GreenCityService(BaseAnalysisService):
     def analyze(self, bbox_coords, start_date, end_date, mode):
+        """Run the analysis selected by ``mode`` and return its HTML report."""
         if mode == "barren_soil":
             return analyze_barren_soil(bbox_coords, start_date, end_date)
         elif mode == "landslide":

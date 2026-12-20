@@ -1,5 +1,3 @@
-// static/scripts/parcel_risk_analysis.js
-
 document.addEventListener('DOMContentLoaded', function() {
     const analysisForm = document.getElementById('analysis-form');
     const submitBtn = document.getElementById('submit-btn');
@@ -7,7 +5,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     if (analysisForm) {
         analysisForm.addEventListener('submit', async function(e) {
-            e.preventDefault(); // Sayfa yenilenmesini ENGELLE
+            e.preventDefault();
 
             const bboxValue = document.getElementById('bbox').value;
             const cropType = document.getElementById('crop_type').value;
@@ -18,7 +16,6 @@ document.addEventListener('DOMContentLoaded', function() {
                 return;
             }
 
-            // Arayüzü "Yükleniyor" moduna sok
             submitBtn.disabled = true;
             submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Analiz Ediliyor...';
             reportArea.innerHTML = `
@@ -43,9 +40,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 const data = await response.json().catch(() => ({}));
 
                 if (response.ok && data.status === 'success') {
-                    // Flask servisinden gelen HTML raporu basıyoruz
                     reportArea.innerHTML = data.html_report;
-                    // Rapor alanına kaydır
                     reportArea.scrollIntoView({ behavior: 'smooth' });
                 } else {
                     reportArea.innerHTML = `

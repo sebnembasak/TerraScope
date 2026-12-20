@@ -1,3 +1,9 @@
+"""Green City Index: highlights vegetation in green over a greyscale image.
+
+Adapted from the Sentinel Hub custom scripts collection (https://custom-scripts.sentinel-hub.com/,
+CC BY-SA 4.0); author Carlos Bentes.
+"""
+
 from evalscripts.base_evalscript import BaseEvalScript
 
 
@@ -28,10 +34,4 @@ class GreenCityEvalScript(BaseEvalScript):
       pixel = [0.1*Y, 1.8*Y, 0.1*Y];
 
     return pixel;
-"""
-
-
-"""
-Uses NDVI to color Sentinel-2 images and create awareness of green areas in cities around the World.
-Thanks to 'Carlos Bentes' for his contributions
 """

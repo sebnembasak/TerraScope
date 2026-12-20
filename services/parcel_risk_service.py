@@ -1,3 +1,5 @@
+"""Crop- and growth-stage-aware parcel risk report."""
+
 import base64
 from io import BytesIO
 
@@ -17,9 +19,7 @@ class AdvancedParcelRiskService(BaseAnalysisService):
         self.client = SentinelClient()
 
     def _generate_heatmap_b64(self, data, title, cmap="RdYlGn", vmin=0, vmax=1):
-        """
-        Matplotlib kullanarak ısı haritası üretir ve Base64 string'e çevirir.
-        """
+        """Render a heatmap as a base64 PNG, or return ``None`` when there is no data."""
         if data is None or np.all(np.isnan(data)):
             return None
 
@@ -36,14 +36,7 @@ class AdvancedParcelRiskService(BaseAnalysisService):
         return base64.b64encode(buf.getvalue()).decode("utf-8")
 
     def analyze_parcel(self, bbox, crop_type, date):
-        """
-        Ana servis fonksiyonu.
-        1. Uydu verisini çeker.
-        2. Ürüne özel analiz motorunu çalıştırır.
-        3. Görselleri üretir.
-        4. HTML raporu oluşturur.
-        """
-        # Veri Çekme
+        """Assess the parcel for ``crop_type`` on ``date`` and return an HTML report."""
         data_cube = self.client.fetch_cube(bbox, date)
 
         if data_cube is None:
@@ -52,12 +45,10 @@ class AdvancedParcelRiskService(BaseAnalysisService):
                 "(bulutluluk yüksek olabilir)."
             )
 
-        # Analiz
         analyzer = crop_analyzer_factory(crop_type, data_cube, date)
         analysis_result = analyzer.analyze()
 
-        # Görselleştirme (Ürüne Göre Seçim)
-        # Pamuk -> NDRE, Ayçiçeği -> NDMI, Diğerleri -> NDVI
+        # Each crop is shown through its most diagnostic index.
         visuals = {}
 
         if crop_type.lower() in ["pamuk", "cotton"]:
@@ -78,20 +69,18 @@ class AdvancedParcelRiskService(BaseAnalysisService):
             visuals["primary"] = self._generate_heatmap_b64(
                 data_cube["ndvi"], "Bitki Sağlığı (NDVI)", "RdYlGn", 0.0, 1.0
             )
-            # Anomali haritası (Ortalamadan sapma)
             mean_val = analysis_result["stats"].get("ndvi_mean", 0.5)
             anomaly_map = data_cube["ndvi"] - mean_val
             visuals["secondary"] = self._generate_heatmap_b64(
                 anomaly_map, "Varyasyon/Anomali Haritası", "bwr", -0.2, 0.2
             )
 
-        # HTML Rapor Oluşturma
         risk_score = analysis_result["score"]
-        risk_color = "#28a745"  # Yeşil
+        risk_color = "#28a745"
         if risk_score > 75:
-            risk_color = "#dc3545"  # Kırmızı
+            risk_color = "#dc3545"
         elif risk_score > 40:
-            risk_color = "#ffc107"  # Sarı
+            risk_color = "#ffc107"
 
         html_report = f"""
         <div class="analysis-report" style="font-family: Arial, sans-serif; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">

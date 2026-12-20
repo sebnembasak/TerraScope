@@ -3,20 +3,16 @@ document.addEventListener('DOMContentLoaded', function () {
     const methodSelect = document.getElementById('method');
     const contaminationInput = document.getElementById('contamination');
 
-    // Hata veren 'contamination-label' yerine 'contamination-group' kullanıldı
     const contaminationGroup = document.getElementById('contamination-group');
 
-    // Isolation Forest seçiliyken contamination alanını göster/gizle
     const toggleContamination = () => {
-        // Form grubunun tamamını gizle/göster (daha güvenilir)
         contaminationGroup.style.display = methodSelect.value === 'isoforest' ? 'flex' : 'none';
     };
 
     methodSelect.addEventListener('change', toggleContamination);
-    toggleContamination(); // Sayfa yüklenince kontrol et
+    toggleContamination();
 
     form.addEventListener('submit', async function (e) {
-        // BU SATIR, sayfa yenilenmesini engelleyen kritik satırdır.
         e.preventDefault();
 
         const bboxVal = document.getElementById('bbox').value;
@@ -32,12 +28,10 @@ document.addEventListener('DOMContentLoaded', function () {
             start_date_2: document.getElementById('start_date_2').value,
             end_date_2: document.getElementById('end_date_2').value,
             method: methodSelect.value,
-            // Contamination değeri
             contamination: parseFloat(contaminationInput.value)
         };
 
         try {
-            // Analiz sonuçları için bekleme mesajı göster
             document.getElementById('commentary').innerHTML = '<p>Analiz yürütülüyor, lütfen bekleyiniz...</p>';
 
             const response = await fetch('/ndvi_anomaly', {
@@ -48,14 +42,11 @@ document.addEventListener('DOMContentLoaded', function () {
 
             const data = await response.json();
 
-            // Sadece JSON data'nın doğru geldiği koşulunu kontrol ediyoruz.
             if (response.ok && data.difference_heatmap && data.anomaly_heatmap && data.stats && data.diff_histogram) {
-                // Haritaları ve Histogramı göster
                 document.getElementById('diff-heatmap').src = 'data:image/png;base64,' + data.difference_heatmap;
                 document.getElementById('anomaly-heatmap').src = 'data:image/png;base64,' + data.anomaly_heatmap;
                 document.getElementById('diff-histogram').src = 'data:image/png;base64,' + data.diff_histogram;
 
-                // İstatistikleri göster (Daha detaylı hale getirildi)
                 document.getElementById('stats').innerHTML = `
                     <h3>📊 Nicel İstatistikler</h3>
                     <table>
@@ -67,7 +58,6 @@ document.addEventListener('DOMContentLoaded', function () {
                     </table>
                 `;
 
-                // YORUMU GÖSTER
                 document.getElementById('commentary').innerHTML = data.commentary.replace(/\n/g, '<br>');
 
             } else if (data.error) {

@@ -1,5 +1,5 @@
 document.getElementById('image-form').addEventListener('submit', async function (event) {
-    event.preventDefault(); // Prevent the default form submission
+    event.preventDefault();
 
     const bbox = document.getElementById('bbox').value.split(',').map(Number);
     const start_date = document.getElementById('start_date').value;
@@ -10,11 +10,11 @@ document.getElementById('image-form').addEventListener('submit', async function 
         const response = await fetch('/agricultural_analysis', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ bbox, start_date, end_date, mode }) // Make sure 'mode' is included
+            body: JSON.stringify({ bbox, start_date, end_date, mode })
         });
 
         if (!response.ok) {document.getElementById('image-form').addEventListener('submit', async function (event) {
-    event.preventDefault(); // Prevent the default form submission
+    event.preventDefault();
 
     const bbox = document.getElementById('bbox').value.split(',').map(Number);
     const start_date = document.getElementById('start_date').value;
@@ -25,7 +25,7 @@ document.getElementById('image-form').addEventListener('submit', async function 
         const response = await fetch('/agricultural_analysis', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ bbox, start_date, end_date, mode }) // Make sure 'mode' is included
+            body: JSON.stringify({ bbox, start_date, end_date, mode })
         });
 
         if (!response.ok) {

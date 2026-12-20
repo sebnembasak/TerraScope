@@ -1,7 +1,8 @@
+"""Cloud-free true-colour composite of the last 30 days with gamma and saturation boost."""
+
 from evalscripts.base_evalscript import BaseEvalScript
 
 
-# Sebnem Basak
 class CloudlessEvalScript(BaseEvalScript):
     def get_script(self):
         return """

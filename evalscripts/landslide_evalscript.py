@@ -1,3 +1,9 @@
+"""Landslide detection for rapid mapping based on the Barren Soil Index, with a cloud mask.
+
+Adapted from the Sentinel Hub custom scripts collection (https://custom-scripts.sentinel-hub.com/,
+CC BY-SA 4.0); authors Norma Dávila and Alexander Ariza.
+"""
+
 from evalscripts.base_evalscript import BaseEvalScript
 
 
@@ -42,28 +48,4 @@ class LandSlideEvalScript(BaseEvalScript):
       }
 
     }
-"""
-
-
-"""
-The script to landslide detection for rapid mapping is based on the response of the Barren Soil Index BSI to detect recent traces of soil movements.
-The results allow us to extract the shapes of the landslides in the terrain and to calculate their direction of movement.
-In the same way, The script uses the NDWI, NDVI, and B11 for differentiating between water with sediment,
-built-up areas, barren areas and vegetated areas. The image obtained show the landslides and barren soil brown color,
-the water blue tones depending on sediments load, built-up areas orange-yellow, and vegetation and other covers in dark green.
-All pixels related to landslide or barren soil corresponding to values that B11 lower than 0.8 of reflectivity or
-NDVI values greater than 0.15, returning the BSI in the red and green channel (showing in brown to orange);
-the rest of the values are linked with built-up and urban areas (showing in orange to yellow);
-other pixels with NDVI values greater than 0.25 are associated to vegetation (showing NDVI in the green channel).
-Finally, pixels with NDWI values greater than 0.15 are considered as water, that depending on the
-sediment load will appear in blue tones.
-
-The first script version confused the high reflectivity of clouds with the bare soil; for this reason,
-the new script includes a Cloud mask computed using the CLP (cloud probabilities) of s2cloudless, which are available at Sentinel Hub.
-The script returns three bands (R/G/B and CLM) will result in a real image, as well as the fraction of cloudy pixels per each observation.
-
-References
-Thanks to 'Alexander Ariza, Norma Davila' for their contributions
-[1] Ariza Ortiz, A., Roa Melgarejo, O. J., Serrato, P. K., & LeÛn RincÛn, H. A. (2018). Using spectral ratios derived from remote sensing to geomorphological surveys in island areas of the Colombian Caribbean. Perspectiva Geogr·fica. Link
-[2] D·vila-Hern·ndez, N., Lira, J., Capra-Pedol, L., & Zucca, F. (2011). A normalized difference lahar index based on Terra/Aster and Spot 5 images: An application at Colima Volcano, Mexico. Revista Mexicana de Ciencias Geologicas.
 """

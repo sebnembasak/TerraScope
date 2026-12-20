@@ -1,3 +1,9 @@
+"""Bare soil marker: highlights ploughed or harvested bare soil in blue over true colour.
+
+Adapted from the Sentinel Hub custom scripts collection (https://custom-scripts.sentinel-hub.com/,
+CC BY-SA 4.0); author Domagoj Korais.
+"""
+
 from evalscripts.base_evalscript import BaseEvalScript
 
 
@@ -334,16 +340,3 @@ class BareSoilEvalScript(BaseEvalScript):
             return [1/(1+Math.exp(-1*clf.predict([NBSI, NDVI, NDVI_RE3, CL_RE])))];
         }
     """
-
-
-"""
-The bare soil marker identifies all observations in which the feature of
-interest (FOI) is bare — with exposed bare soil as a result of ploughing or covered with
-non-photosynthetic vegetation as a consequence of harvest or vegetation drying up on the field.
-
-
-Pixels identifies as bare soil are colored in blue.
-
-Author of the script
-Domagoj Korais.
-"""

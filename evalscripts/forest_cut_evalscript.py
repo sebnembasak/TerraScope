@@ -1,3 +1,10 @@
+"""Clear-cut detection: compares the mean NDVI of the last three months with the same
+months a year earlier and highlights drops above 0.25 in red.
+
+Adapted from the Sentinel Hub custom scripts collection (https://custom-scripts.sentinel-hub.com/,
+CC BY-SA 4.0); author Nicolas Karasiak.
+"""
+
 from evalscripts.base_evalscript import BaseEvalScript
 
 
@@ -158,24 +165,4 @@ function preProcessScenes (collections) {
     })
     return collections
 }
-"""
-
-
-"""
-Forests are essential for wildlife, biodiversity and to fight climate change.
-
-In order to map forest cutting from one year to another, this script compares:
-the mean ndvi of the three previous months from the selected image
-to the mean ndvi of the three same months but from the previous year
-If the NDVI decreases above 0.25, it is certainly a clear cut.
-
-As the aim of the script is to represent the forest cutting, it will color in red the pixel where cuts have been detected.
-
-The limitations are essentially:
-can’t work if no unclouded pixel is available in the last three months
-forest can be confused with crops (it is best to know it was forest previous year)
-cuts can be confused with later phenology (e.g. drought)
-
-
-Thanks to 'Karasiak Nicolas' for his contributions
 """

@@ -1,3 +1,9 @@
+"""Burned area detection: burnt pixels in red over a true-colour image.
+
+Adapted from the Sentinel Hub custom scripts collection (https://custom-scripts.sentinel-hub.com/,
+CC BY-SA 4.0); author Monja Šebela.
+"""
+
 from evalscripts.base_evalscript import BaseEvalScript
 
 
@@ -5,7 +11,7 @@ class BurnedAreaEvalScript(BaseEvalScript):
     def get_script(self):
         return """
     //VERSION=3
-    // Burneed area detection
+    // Burned area detection
     // Author: Monja B. Šebela
 
     function setup() {
@@ -27,21 +33,4 @@ class BurnedAreaEvalScript(BaseEvalScript):
         return [1, 0, 0, samples.dataMask]
         }
     }
-"""
-
-
-"""
-The script was developed to be used in the EO Browser wildfires theme.
-It uses the normalized difference vegetation index (NDVI), normalized difference moisture index (NDMI) and a
-custom index using bands 12, 11 and 8 to detect burned areas. SWIR bands 11 and 12 detect heat.
-They have low reflectance values where land was recently burned (and has already cooled), and high reflectance values
-where the heat is still high. They were used in a normalized difference SWIR index. As band 8 also has low reflectance
-values in recently burned areas, it is added to the index to increase its accuracy.
-Pixel values that have either high index values (>0.15 for S2L1C ), dense vegetation or high moisture,
-are not burned and are returned in natural colors. All other pixels are considered burned and are returned in red.
-The script does well ar detecting burned areas and covers burned land well in most cases.
-The script is not perfect, as it sometimes fails to completely cover the burned area or overestimates them.
-It is however useful for detecting burned areas nonetheless, as it consistently detects large scale recently burned areas.
-
-Thanks to 'Monja Sebela' for her contributions
 """

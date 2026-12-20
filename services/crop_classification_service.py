@@ -30,13 +30,13 @@ def _synthetic_training_data() -> pd.DataFrame:
     rng = np.random.default_rng(seed=42)
     samples_per_class = 40
     data = []
-    # [NDVI, NDRE, EVI]
+    # (low, high) ranges of NDVI, NDRE and EVI for each label in CROP_LABELS.
     ranges = {
-        1: [(0.60, 0.90), (0.40, 0.60), (0.50, 0.70)],  # Buğday
-        2: [(0.70, 0.95), (0.50, 0.75), (0.60, 0.85)],  # Mısır
-        3: [(0.50, 0.75), (0.30, 0.50), (0.40, 0.60)],  # Ayçiçeği
-        4: [(0.30, 0.60), (0.20, 0.40), (0.20, 0.50)],  # Çimen/Mera
-        5: [(0.40, 0.70), (0.30, 0.50), (0.30, 0.60)],  # Diğer
+        1: [(0.60, 0.90), (0.40, 0.60), (0.50, 0.70)],
+        2: [(0.70, 0.95), (0.50, 0.75), (0.60, 0.85)],
+        3: [(0.50, 0.75), (0.30, 0.50), (0.40, 0.60)],
+        4: [(0.30, 0.60), (0.20, 0.40), (0.20, 0.50)],
+        5: [(0.40, 0.70), (0.30, 0.50), (0.30, 0.60)],
     }
     for crop_id, r in ranges.items():
         for _ in range(samples_per_class):
@@ -57,13 +57,13 @@ def get_pipeline(*, retrain: bool = False) -> MLPipeline:
 
 
 def train_and_predict_crop_type(input_features: np.ndarray):
-    """MLPipeline kullanarak ürün türü tahmini yapar.
+    """Predict crop labels and their confidence.
 
     Args:
-        input_features: (N, 3) float32 — [NDVI, NDRE, EVI]
+        input_features: ``(N, 3)`` float32 array of NDVI, NDRE and EVI.
 
     Returns:
-        (predictions, max_confidence) tuple
+        Predicted labels and the highest class probability of each sample.
     """
     pipeline = get_pipeline()
     predictions = pipeline.predict(input_features)
@@ -72,55 +72,43 @@ def train_and_predict_crop_type(input_features: np.ndarray):
     return predictions, max_prob
 
 
-# --- 3. ANA ANALİZ FONKSİYONU ---
 def crop_classification_analysis(bbox: Sequence[float], start_date: str, end_date: str) -> dict:
-    """
-    Uydu verisinden 5 farklı indeks çeker, Random Forest ile ürün türü tahminini yapar.
-    """
-
+    """Classify each pixel's crop type from NDVI, NDRE and EVI with a random forest."""
     ndvi_2d = fetch_index(bbox, start_date, end_date, "ndvi")
     ndre_2d = fetch_index(bbox, start_date, end_date, "ndre")
     evi_2d = fetch_index(bbox, start_date, end_date, "evi")
 
     h, w = ndvi_2d.shape[:2]
 
-    # Veri Hazırlığı
     features_stack = np.stack([ndvi_2d.flatten(), ndre_2d.flatten(), evi_2d.flatten()], axis=1)
 
     nan_mask = np.isnan(features_stack).any(axis=1)
     valid_features = features_stack[~nan_mask]
 
-    # ML Tahmini
     if valid_features.shape[0] == 0:
         raise ValueError("Seçilen alanda geçerli uydu verisi bulunamadı.")
 
     predictions_valid, confidence_valid = train_and_predict_crop_type(valid_features)
 
-    # sonuçları Harita Formatına Geri Çevirme
-    # Sınıflandırma Haritası oluşturma (Crop ID'leri)
     class_map_flat = np.zeros(h * w) + np.nan
     class_map_flat[~nan_mask] = predictions_valid
     class_map = class_map_flat.reshape((h, w))
 
-    # Güven Haritası oluşturma (Modelin tahmine ne kadar güvendiği)
     conf_map_flat = np.zeros(h * w) + np.nan
     conf_map_flat[~nan_mask] = confidence_valid
     conf_map = conf_map_flat.reshape((h, w))
 
-    # Görselleştirme
-    # Sınıflandırma haritası için özel renk haritası (cmap) gereklidir
     class_heatmap_b64 = save_heatmap_base64(
         class_map,
         title="Ürün Türü Sınıflandırma Haritası (ID'ye Göre)",
-        cmap="Set1",  # Kategorik veri için uygun palet
+        cmap="Set1",
     )
     prob_heatmap_b64 = save_heatmap_base64(
         conf_map,
         title="Sınıflandırma Güven Düzeyi (0-1)",
-        cmap="Blues",  # Güveni gösteren bir palet
+        cmap="Blues",
     )
 
-    # İstatistiksel Özet
     predicted_counts = pd.Series(predictions_valid).value_counts().to_dict()
 
     stats = {
@@ -130,10 +118,8 @@ def crop_classification_analysis(bbox: Sequence[float], start_date: str, end_dat
         "total_valid_pixels": int(valid_features.shape[0]),
     }
 
-    # Yorum Oluşturma
     commentary = generate_classification_commentary(stats)
 
-    # JSON çıktısı
     result = {
         "class_heatmap": class_heatmap_b64,
         "conf_heatmap": prob_heatmap_b64,
@@ -144,8 +130,8 @@ def crop_classification_analysis(bbox: Sequence[float], start_date: str, end_dat
     return result
 
 
-# Yorumlama Fonksiyonu (Yeni)
 def generate_classification_commentary(stats):
+    """Summarise the predicted crop distribution for the user."""
     comment = "🗺️ Ürün Türü Sınıflandırma Özeti\n\n"
 
     comment += "Model, bölgenizi Sentinel-2 indekslerine göre başarıyla sınıflandırdı.\n"

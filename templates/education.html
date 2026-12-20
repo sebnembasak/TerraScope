@@ -8,11 +8,10 @@
 
 {% block content %}
     <style>
-        /* --- GENEL STİLLER --- */
         :root {
-            --primary-color: #004d40; /* Koyu Çam Yeşili */
+            --primary-color: #004d40;
             --secondary-color: #6c757d;
-            --accent-color: #e65100; /* Turuncu Vurgu */
+            --accent-color: #e65100;
             --light-bg: #f8f9fa;
             --white: #ffffff;
             --border-color: #e9ecef;
@@ -39,7 +38,6 @@
             margin-bottom: 5px;
         }
 
-        /* --- SEKMELER (TABS) --- */
         .tabs {
             display: flex;
             flex-wrap: wrap;
@@ -80,7 +78,6 @@
             min-height: 400px;
         }
 
-        /* --- İÇERİK STİLLERİ --- */
         .content-header {
             color: var(--accent-color);
             border-bottom: 2px dashed var(--border-color);
@@ -121,7 +118,6 @@
             margin-right: 5px;
         }
 
-        /* İndeks Kartları */
         .index-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
@@ -149,7 +145,6 @@
             margin-top: 0;
         }
 
-        /* Görselleştirme Alanı */
         .visual-demo {
             text-align: center;
             margin: calc(var(--spacing) * 2) 0;
@@ -162,7 +157,6 @@
             margin-top: var(--spacing);
         }
 
-        /* Uyarılar/Öneriler */
         .tip-box {
             padding: var(--spacing);
             border-left: 4px solid var(--accent-color);
@@ -171,7 +165,6 @@
             margin-top: var(--spacing);
         }
 
-        /* Responsive */
         @media (max-width: 768px) {
             .tabs { flex-direction: column; }
             .tab-button { width: 100%; margin-bottom: 5px; }
@@ -311,31 +304,22 @@
         function openTab(evt, tabName) {
             var i, tabcontent, tablinks;
 
-            // Tüm içerikleri gizle
             tabcontent = document.getElementsByClassName("tab-content");
             for (i = 0; i < tabcontent.length; i++) {
                 tabcontent[i].style.display = "none";
             }
 
-            // Tüm butonlardaki aktif sınıfı kaldır
             tablinks = document.getElementsByClassName("tab-button");
             for (i = 0; i < tablinks.length; i++) {
                 tablinks[i].className = tablinks[i].className.replace(" active", "");
             }
 
-            // Seçilen içeriği göster ve butonu aktif yap
             document.getElementById(tabName).style.display = "block";
             evt.currentTarget.className += " active";
         }
 
-        // Sayfa yüklendiğinde varsayılan sekmeyi aç
         document.addEventListener('DOMContentLoaded', function() {
-            // İlk sekme olan "Giris" sekmesini otomatik aç
             document.querySelector('.tab-button').click();
-
-            // Eğer resim için yer tutucu kullanıyorsanız, buraya resim URL'si ekleyin
-            // Örneğin: var ndviDemoImage = document.getElementById('ndvi-demo-img');
-            // if (ndviDemoImage) { ndviDemoImage.src = "{{ url_for('static', filename='images/ndvi.png') }}"; }
         });
     </script>
 {% endblock %}

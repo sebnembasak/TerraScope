@@ -1,10 +1,4 @@
-"""
-core/sentinel_client.py
-
-İki ayrı veri yolunu tek çatı altında birleştirir:
-  fetch()      → 512×512, evalscript bazlı (eski fetch_data)
-  fetch_cube() → native 10m, SCL maskeli çok bantlı küp (eski SentinelMultiSpectralEngine)
-"""
+"""Sentinel Hub Process API client for Sentinel-2 L2A rasters."""
 
 from __future__ import annotations
 
@@ -58,10 +52,7 @@ def _as_bbox_tuple(coords: BBoxCoords) -> tuple[float, float, float, float]:
 
 
 class SentinelClient:
-    """Sentinel Hub veri çekme istemcisi.
-
-    Tek seferlik config yüklemesiyle iki farklı istek türünü destekler.
-    """
+    """Fetch evalscript outputs and multi-index cubes with a shared configuration."""
 
     def __init__(self) -> None:
         self._config = get_sentinel_hub_config()
@@ -74,17 +65,17 @@ class SentinelClient:
         mode: str,
         size: tuple[int, int] = (512, 512),
     ) -> np.ndarray:
-        """Evalscript bazlı tek görüntü çeker.
+        """Run the evalscript registered for ``mode`` over a WGS84 bounding box.
 
         Args:
-            bbox_coords: (lon_min, lat_min, lon_max, lat_max)
-            start_date:  'YYYY-MM-DD'
-            end_date:    'YYYY-MM-DD'
-            mode:        evalscript_utils'deki mod adı ('ndvi', 'nbr', …)
-            size:        çıktı piksel boyutu (genişlik, yükseklik)
+            bbox_coords: ``(min_lon, min_lat, max_lon, max_lat)``.
+            start_date: First day of the time range, ISO format.
+            end_date: Last day of the time range, ISO format.
+            mode: Evalscript mode, e.g. ``"ndvi"``.
+            size: Output size in pixels as ``(width, height)``.
 
         Returns:
-            numpy array (H, W) veya (H, W, C)
+            An ``(H, W)`` or ``(H, W, C)`` array, or an empty array when nothing is returned.
         """
         bbox = BBox(bbox=_as_bbox_tuple(bbox_coords), crs=CRS.WGS84)
         request = SentinelHubRequest(
@@ -156,7 +147,6 @@ class SentinelClient:
         }
 
 
-# Servisler için modül seviyesi yardımcı — eski fetch_data ile aynı imza
 _default_client: SentinelClient | None = None
 
 
@@ -166,10 +156,7 @@ def fetch_data(
     end_date: str,
     mode: str,
 ) -> np.ndarray:
-    """analyses.analysis_functions.fetch_data ile birebir uyumlu sarmalayıcı.
-
-    Lazy singleton pattern: config yalnızca ilk çağrıda yüklenir.
-    """
+    """Fetch an evalscript output with a lazily created module-level client."""
     global _default_client
     if _default_client is None:
         _default_client = SentinelClient()
@@ -182,14 +169,7 @@ def fetch_index(
     end_date: str,
     index: str,
 ) -> np.ndarray:
-    """Sentinel Hub'dan tek indeks çeker, normalize eder ve 2D array döner.
-
-    Servislerde tekrar eden:
-        raw    = fetch_data(bbox, start, end, index)
-        data   = normalize(raw, index)
-        data2d = data[..., 0] if data.ndim == 3 else data
-    şablonunu tek çağrıya indirger.
-    """
+    """Fetch an index raster, clean it with :func:`normalize` and return it as 2D."""
     raw = fetch_data(bbox_coords, start_date, end_date, index)
     if isinstance(raw, np.ndarray) and raw.size == 0:
         return raw

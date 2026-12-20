@@ -10,25 +10,18 @@ from core.sentinel_client import fetch_index
 
 _MODEL_PATH = MODELS_DIR / "disease_risk.joblib"
 
-# Tarımsal piksel eşiği: NDVI bu değerin altındaki pikseller
-# (kentsel alan, çıplak toprak, su) analiz dışı bırakılır.
+# Pixels below this NDVI (built-up land, bare soil, water) are not cropland.
 _VEG_THRESHOLD = 0.20
 
 
 def _create_training_data() -> tuple[np.ndarray, np.ndarray]:
-    """NDVI, NDRE, MSI özelliklerine göre temsili eğitim seti üretir.
+    """Build a synthetic NDVI, NDRE and MSI training set for healthy and stressed crops.
 
-    Aralıklar literatürden türetilmiştir (Türkiye tarımsal alanları):
-      Sağlıklı:   NDVI [0.55–0.88], NDRE [0.35–0.62], MSI [0.28–0.60]
-      Stresli:    NDVI [0.25–0.58], NDRE [0.10–0.38], MSI [0.58–1.20]
-
-    Örtüşen geçiş bölgesi (NDVI 0.55–0.58, MSI 0.58–0.60) modelin
-    tüm üç özelliği birlikte değerlendirmesini sağlar.
-    Kentsel pikseller (NDVI < 0.20) _VEG_THRESHOLD ile analiz dışı
-    bırakıldığı için eğitim setine dahil edilmez.
+    The class ranges overlap slightly so the model has to weigh all three features.
+    Non-vegetated pixels are excluded upstream by ``_VEG_THRESHOLD`` and therefore absent.
     """
     rng = np.random.default_rng(seed=42)
-    n = 80  # sınıf başına örnek sayısı
+    n = 80
 
     normal = {
         "NDVI": rng.uniform(0.55, 0.88, n),
@@ -61,6 +54,7 @@ def get_pipeline(*, retrain: bool = False) -> MLPipeline:
 
 
 def generate_risk_commentary(stats: dict) -> str:
+    """Summarise the risk statistics for the user."""
     risky = stats["risky_area_percent"]
     masked = stats.get("masked_pixels_count", 0)
     total = stats.get("total_valid_pixels", 0)
@@ -90,7 +84,7 @@ def generate_risk_commentary(stats: dict) -> str:
 
 
 def disease_risk_analysis(bbox, start_date, end_date) -> dict:
-    """Uydu verisiyle tarımsal piksel bazlı hastalık riski tahmini yapar."""
+    """Classify vegetated pixels as healthy or stressed and summarise the risky area."""
     ndvi_2d = fetch_index(bbox, start_date, end_date, "ndvi")
     ndre_2d = fetch_index(bbox, start_date, end_date, "ndre")
     msi_2d = fetch_index(bbox, start_date, end_date, "msi")
@@ -99,11 +93,10 @@ def disease_risk_analysis(bbox, start_date, end_date) -> dict:
     features = np.stack([ndvi_2d.flatten(), ndre_2d.flatten(), msi_2d.flatten()], axis=1)
 
     nan_mask = np.isnan(features).any(axis=1)
-    # Vejetasyon maskesi: NDVI < eşik → tarımsal alan değil, analiz dışı
     veg_mask = ndvi_2d.flatten() >= _VEG_THRESHOLD
     valid_mask = ~nan_mask & veg_mask
 
-    masked_count = int(np.sum(~veg_mask & ~nan_mask))  # NaN olmayan ama vejetasyon dışı
+    masked_count = int(np.sum(~veg_mask & ~nan_mask))
     valid_features = features[valid_mask]
 
     if valid_features.shape[0] == 0:
@@ -126,7 +119,6 @@ def disease_risk_analysis(bbox, start_date, end_date) -> dict:
     preds = pipeline.predict(valid_features)
     probs = pipeline.predict_risk_proba(valid_features)
 
-    # Haritaları geri doldur — masked pikseller NaN olarak kalır
     risk_flat = np.full(h * w, np.nan)
     risk_flat[valid_mask] = preds
     risk_map = risk_flat.reshape((h, w))

@@ -1,15 +1,10 @@
-"""
-config/thresholds.py
-Ürün türü ve bölge bazlı fenolojik eşik değerleri ile tarım takvimi.
-Kaynak: services/config_data.py genişletilmiş ve bölgeselleştirilmiş hali.
-"""
+"""Crop calendars and region-specific spectral thresholds for Turkey."""
 
 from __future__ import annotations
 
 VALID_CROP_TYPES: list[str] = ["bugday", "aycicegi", "pamuk", "misir"]
 
-# FENOLOJİK TAKVİM — TÜRKİYE
-# Format: (Ay, Gün)
+# Dates are (month, day) tuples.
 CROP_CALENDAR_TR: dict = {
     "bugday": {
         "region_default": "Ic_Anadolu",
@@ -53,10 +48,7 @@ CROP_CALENDAR_TR: dict = {
     },
 }
 
-# SPEKTRAL EŞİK DEĞERLERİ — BÖLGESEL
-# Yapı: THRESHOLDS[crop_type][region | 'default'][eşik_adı]
-# Bölge belirtilmezse 'default' kullanılır.
-# Kaynak: services/config_data.py + literatür genişletmesi
+# Indexed as THRESHOLDS[crop_type][region or "default"][threshold_name].
 THRESHOLDS: dict = {
     "bugday": {
         "Ic_Anadolu": {
@@ -139,7 +131,7 @@ THRESHOLDS: dict = {
 
 
 def get_thresholds(crop_type: str, region: str | None = None) -> dict:
-    """Ürün + bölge için eşik değerlerini döner; bölge yoksa 'default' kullanılır."""
+    """Return the thresholds for a crop, falling back to its default region."""
     crop = THRESHOLDS.get(crop_type)
     if crop is None:
         raise ValueError(f"Bilinmeyen ürün türü: {crop_type!r}. Geçerliler: {VALID_CROP_TYPES}")
@@ -148,8 +140,6 @@ def get_thresholds(crop_type: str, region: str | None = None) -> dict:
     return crop["default"]
 
 
-# GÖRSELLEŞTİRME PARAMETRELERİ
-# Kaynak: services/config_data.py → VISUALIZATION_PARAMS
 VISUALIZATION_PARAMS: dict = {
     "ndvi": {"min": 0.0, "max": 1.0, "cmap": "RdYlGn"},
     "ndre": {"min": 0.2, "max": 0.6, "cmap": "YlGn"},

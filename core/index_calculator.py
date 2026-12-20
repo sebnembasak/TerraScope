@@ -1,14 +1,6 @@
-"""
-core/index_calculator.py
+"""Reference NumPy implementations of spectral indices over reflectance bands.
 
-Ham bant dizilerinden spektral indeks hesaplamaları.
-
-Tüm fonksiyonlar:
-  - numpy array alır (aynı şekilde)
-  - Sıfır bölme → NaN (ZeroDivisionError yok)
-  - Giriş: [0, 1] aralığında normalize reflektans değerleri
-
-İndeks formüllerinin bant dizileri üzerinden referans uygulamasıdır.
+Inputs are same-shaped arrays of surface reflectance in [0, 1]; a zero denominator yields NaN.
 """
 
 from __future__ import annotations
@@ -17,38 +9,26 @@ import numpy as np
 
 
 def _safe_ratio(num: np.ndarray, den: np.ndarray) -> np.ndarray:
-    """Böleni sıfır olan pikselleri NaN yapar."""
+    """Divide element-wise, returning NaN where the denominator is zero."""
     with np.errstate(invalid="ignore", divide="ignore"):
         result = np.where(den == 0, np.nan, num / den)
     return result.astype(np.float32)
 
 
 def ndvi(nir: np.ndarray, red: np.ndarray) -> np.ndarray:
-    """Normalize Difference Vegetation Index: (NIR - RED) / (NIR + RED).
-
-    Bant eşlemesi Sentinel-2: NIR=B8A, RED=B04
-    Teorik aralık: [-1, +1]. Sağlıklı bitki > 0.5
-    """
+    """Normalized Difference Vegetation Index (B8A, B04), in [-1, 1]."""
     nir, red = np.asarray(nir, np.float32), np.asarray(red, np.float32)
     return np.clip(_safe_ratio(nir - red, nir + red), -1.0, 1.0)
 
 
 def ndre(nir: np.ndarray, red_edge: np.ndarray) -> np.ndarray:
-    """Normalize Difference Red Edge: (NIR - RedEdge) / (NIR + RedEdge).
-
-    Bant eşlemesi Sentinel-2: NIR=B8A, RedEdge=B05
-    Teorik aralık: [-1, +1]. Klorofil/azot göstergesi.
-    """
+    """Normalized Difference Red Edge index (B8A, B05), in [-1, 1]."""
     nir, re = np.asarray(nir, np.float32), np.asarray(red_edge, np.float32)
     return np.clip(_safe_ratio(nir - re, nir + re), -1.0, 1.0)
 
 
 def ndmi(nir: np.ndarray, swir1: np.ndarray) -> np.ndarray:
-    """Normalize Difference Moisture Index: (NIR - SWIR1) / (NIR + SWIR1).
-
-    Bant eşlemesi Sentinel-2: NIR=B8A, SWIR1=B11
-    Teorik aralık: [-1, +1]. Yüksek değer → yüksek nem.
-    """
+    """Normalized Difference Moisture Index (B8A, B11), in [-1, 1]."""
     nir, s1 = np.asarray(nir, np.float32), np.asarray(swir1, np.float32)
     return np.clip(_safe_ratio(nir - s1, nir + s1), -1.0, 1.0)
 
@@ -62,11 +42,7 @@ def evi(
     C2: float = 7.5,
     L: float = 1.0,
 ) -> np.ndarray:
-    """Enhanced Vegetation Index.
-
-    Bant eşlemesi Sentinel-2: NIR=B8A, RED=B04, BLUE=B02
-    Teorik aralık: [-1, +1]. Atmosferik etkiyi azaltır.
-    """
+    """Enhanced Vegetation Index (B8A, B04, B02), clipped to [-1, 1]."""
     nir = np.asarray(nir, np.float32)
     red = np.asarray(red, np.float32)
     blue = np.asarray(blue, np.float32)
@@ -75,40 +51,24 @@ def evi(
 
 
 def msi(swir1: np.ndarray, nir: np.ndarray) -> np.ndarray:
-    """Moisture Stress Index: SWIR1 / NIR.
-
-    Bant eşlemesi Sentinel-2: SWIR1=B11, NIR=B8A
-    Aralık: [0, ∞). Yüksek değer → yüksek su stresi.
-    Pratik üst sınır 3.0 olarak kliplenir.
-    """
+    """Moisture Stress Index (B11 / B8A), clipped to its practical range [0, 3]."""
     s1 = np.asarray(swir1, np.float32)
     nir = np.asarray(nir, np.float32)
     return np.clip(_safe_ratio(s1, nir), 0.0, 3.0)
 
 
 def nbr(nir: np.ndarray, swir2: np.ndarray) -> np.ndarray:
-    """Normalized Burn Ratio: (NIR - SWIR2) / (NIR + SWIR2).
-
-    Bant eşlemesi Sentinel-2: NIR=B8A, SWIR2=B12  ← B11 DEĞİL!
-    Teorik aralık: [-1, +1].
-
-    Bu fonksiyon gerçek NBR'dir. BAI ayrı bir indekstir (bkz. bai()).
-    """
+    """Normalized Burn Ratio (B8A, B12), in [-1, 1]."""
     nir = np.asarray(nir, np.float32)
     s2 = np.asarray(swir2, np.float32)
     return np.clip(_safe_ratio(nir - s2, nir + s2), -1.0, 1.0)
 
 
 def dnbr(nbr_pre: np.ndarray, nbr_post: np.ndarray) -> np.ndarray:
-    """Differenced NBR: NBR_pre - NBR_post.
+    """Differenced NBR (pre minus post), in [-2, 2]; positive values indicate burning.
 
-    Teorik aralık: [-2, +2].
-    Pozitif değerler yanmış alanı, negatifler iyileşmeyi gösterir.
-    USGS sınıflandırması:
-      dNBR > 0.66  → yüksek hasar
-      0.44–0.66    → orta-yüksek hasar
-      0.27–0.44    → orta-düşük hasar
-      0.10–0.27    → düşük hasar
+    USGS severity classes start at 0.10 (low), 0.27 (moderate-low), 0.44 (moderate-high)
+    and 0.66 (high).
     """
     pre = np.asarray(nbr_pre, np.float32)
     post = np.asarray(nbr_post, np.float32)
@@ -116,11 +76,7 @@ def dnbr(nbr_pre: np.ndarray, nbr_post: np.ndarray) -> np.ndarray:
 
 
 def bai(nir: np.ndarray, red: np.ndarray) -> np.ndarray:
-    """Burned Area Index: 1 / ((0.1 - RED)^2 + (0.06 - NIR)^2).
-
-    NBR'den farklıdır; aktif kor ve taze yanık alanlarında daha duyarlı.
-    Bant eşlemesi Sentinel-2: NIR=B8A, RED=B04
-    """
+    """Burned Area Index (B8A, B04), most sensitive to charcoal and fresh burn scars."""
     nir = np.asarray(nir, np.float32)
     red = np.asarray(red, np.float32)
     den = (0.1 - red) ** 2 + (0.06 - nir) ** 2
@@ -140,19 +96,18 @@ _CALCULATORS = {
 
 
 def calculate(index: str, bands: dict[str, np.ndarray]) -> np.ndarray:
-    """İndeks adına göre doğru hesaplama fonksiyonunu çağırır.
+    """Compute an index by name from a mapping of band arrays.
 
     Args:
-        index: İndeks adı ('ndvi', 'ndre', 'ndmi', 'evi', 'msi', 'nbr', 'dnbr', 'bai')
-        bands: Bant adı → numpy array sözlüğü.
-               Gereken bantlar indekse göre değişir (her fonksiyonun docstring'ine bakın).
+        index: Index name, case-insensitive.
+        bands: Band arrays keyed by role, e.g. ``nir``, ``red`` or ``swir1``.
 
     Returns:
-        Hesaplanmış indeks dizisi (float32)
+        The index as a float32 array.
 
     Raises:
-        ValueError: Bilinmeyen indeks adı
-        KeyError:   Gerekli bant eksik
+        ValueError: If the index is unknown.
+        KeyError: If a required band is missing.
     """
     fn = _CALCULATORS.get(index.lower())
     if fn is None:

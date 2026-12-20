@@ -1,3 +1,10 @@
+"""Monthly cloud-free composite that picks the best date per pixel from band ratios.
+
+Adapted from the Sentinel Hub custom scripts collection (https://custom-scripts.sentinel-hub.com/,
+CC BY-SA 4.0); author Nicolas Karasiak, building on work by Pierre Markuse and
+Harel Dan.
+"""
+
 from evalscripts.base_evalscript import BaseEvalScript
 
 
@@ -180,23 +187,4 @@ class CloudlessSentinelEvalScript(BaseEvalScript):
             })
             return collections
         }
-"""
-
-
-"""
-General description of the script
-Monthly composite (31 days before the chosen date), computed with best bands ratio.
-This script is here for those who want a cloud free image representing the last 31 days.
-
-In order to select the best pixel in a month (and avoid cloud), a selection is made using a ratio :
-
-When blue < 0.12, date is chosen where max ratio of B08 against B02.
-If no pixel available above, when blue < 0.45, date is chosen where max ratio of B03 against B02.
-If water is detected, date is chosen where max ratio of B02 against B08.
-If snow is detected, median of scene with snow.
-
-Credits
-Author of the script: Karasiak Nicolas
-Pierre Markuse for his natural color script
-Harel Dan for his temporal script
 """

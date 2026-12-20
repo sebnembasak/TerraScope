@@ -1,3 +1,5 @@
+"""Rendering of Sentinel-2 visualisation evalscripts as PNG images."""
+
 import base64
 from io import BytesIO
 
@@ -10,10 +12,11 @@ from sentinel_hub_config import get_sentinel_hub_config
 
 class ImageFetcher:
     def fetch_image(self, bbox_coords, start_date, end_date, mode):
+        """Render ``mode`` over the bounding box at up to 10 m resolution as a base64 PNG."""
         bbox = BBox(bbox=bbox_coords, crs=CRS.WGS84)
         size = bbox_to_dimensions(bbox, resolution=10)
 
-        # Ensure dimensions are within limits (2500x2500 or less)
+        # Sentinel Hub caps outputs at 2500 px; a smaller cap keeps responses fast.
         max_size = 870
         if size[0] > max_size or size[1] > max_size:
             aspect_ratio = size[0] / size[1]

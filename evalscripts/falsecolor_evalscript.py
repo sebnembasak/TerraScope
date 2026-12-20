@@ -1,3 +1,9 @@
+"""False-colour land cover composite from B12, B09 and B07.
+
+Adapted from the Sentinel Hub custom scripts collection (https://custom-scripts.sentinel-hub.com/,
+CC BY-SA 4.0), with contributions by Monja Šebela.
+"""
+
 from evalscripts.base_evalscript import BaseEvalScript
 
 
@@ -19,24 +25,4 @@ class FalseColorEvalScript(BaseEvalScript):
                             gain * sample.B09 * 2.5
                         ];
                     }
-"""
-
-
-"""
-The script is useful for land cover/use classification, including soil and rock type classification on barren grounds.
-It shows land cover and land use in a natural and pleasing way, separating various vegetation types, TerraScope,
-barren ground, water, snow, and dwellings. The barren ground is colored in hues from yellow to dark brown, depending on
-soil or rock type. Urban areas also appear brown or orange. Completely barren ground, such as landslides, stone quarries
-or barren TerraScope fields appear bright orange and are thus easy to differentiate. For example, stone quarries pop out
-especially clearly. Water bodies appear black and are easily differentiated from other elements. Forests have various
-shades of green, ranging from dark green to aqua, based on, I believe, vegetation type and health, since color variations
-look like those of infrared false color composite. Grass fields are always relatively lighter green. Other types of
-vegetation, such as dry grass or makia have different, darker colors.
-
-The script does not work well under clouds, which are colored differently, ranging from white, yellow, pink, red and blue,
-due to the water vapor band. Although it might be useful for cloud identification,
-smaller clouds can mislead about what is on the surface.
-
-# Some updates have been made to the script
-Thanks to 'Monja Sebela' for her contribution
 """

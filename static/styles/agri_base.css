@@ -1,32 +1,15 @@
-/*
-|--------------------------------------------------------------------------
-| 🖥️ TerraScope - Modern ve Göz Yormayan Stiller
-|--------------------------------------------------------------------------
-|
-| Palet:
-| - Tech Green (Primary): #00A86B (Sakin, profesyonel yeşil)
-| - Data Cyan (Accent): #00BCD4 (Veri vurgusu, aktif durumlar)
-| - Background: #F9FAFB (Çok Açık Gri)
-| - Text Dark: #374151 (Koyu Gri)
-| - Border/Shadow: #E5E7EB
-|
-*/
-
 :root {
-    --ts-primary: #00A86B; /* Ana Yeşil */
-    --ts-accent: #00BCD4; /* Vurgu Mavi */
-    --ts-bg: #F9FAFB; /* Ana Arka Plan */
-    --ts-card-bg: #FFFFFF; /* Kart/Yüzey Arka Planı */
-    --ts-text-dark: #374151; /* Ana Metin */
-    --ts-text-muted: #6B7280; /* İkincil Metin */
-    --ts-border: #E5E7EB; /* Kenarlıklar */
+    --ts-primary: #00A86B;
+    --ts-accent: #00BCD4;
+    --ts-bg: #F9FAFB;
+    --ts-card-bg: #FFFFFF;
+    --ts-text-dark: #374151;
+    --ts-text-muted: #6B7280;
+    --ts-border: #E5E7EB;
     --ts-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px 0 rgba(0, 0, 0, 0.02);
     --font-primary: 'Inter', sans-serif;
 }
 
-/* ----------------------------------
- * Temel Sıfırlama ve Font Ayarları
- * ---------------------------------- */
 * {
     box-sizing: border-box;
 }
@@ -42,25 +25,19 @@ body {
 
 h1, h2, h3 {
     color: var(--ts-text-dark);
-    font-weight: 600; /* Başlıklar biraz daha kalın */
+    font-weight: 600;
     margin-top: 1.5rem;
     margin-bottom: 0.8rem;
 }
 
-/* ----------------------------------
- * Ana Düzen
- * ---------------------------------- */
 .container {
     width: 95%;
-    max-width: 1400px; /* Daha geniş ekran kullanımı */
+    max-width: 1400px;
     margin: 0 auto;
     padding: 20px 0 40px;
-    min-height: calc(100vh - 150px); /* Header ve Footer'ı hesaba katarak */
+    min-height: calc(100vh - 150px);
 }
 
-/* ----------------------------------
- * Header (app-header) ve Navbar
- * ---------------------------------- */
 .app-header {
     background-color: var(--ts-card-bg);
     border-bottom: 1px solid var(--ts-border);
@@ -146,11 +123,8 @@ h1, h2, h3 {
     color: var(--ts-accent);
 }
 
-/* ----------------------------------
- * Footer (app-footer)
- * ---------------------------------- */
 .app-footer {
-    background-color: var(--ts-card-bg); /* Footer'ı beyaz ve temiz tutalım */
+    background-color: var(--ts-card-bg);
     border-top: 1px solid var(--ts-border);
     padding: 20px 0;
     font-size: 0.85rem;
@@ -178,9 +152,6 @@ h1, h2, h3 {
     color: var(--ts-primary);
 }
 
-/* ----------------------------------
- * Bileşenler (Örn. Butonlar ve Kartlar)
- * ---------------------------------- */
 .btn {
     display: inline-flex;
     align-items: center;
@@ -202,7 +173,7 @@ h1, h2, h3 {
 }
 
 .btn-primary:hover {
-    background-color: #008f5c; /* Daha koyu yeşil */
+    background-color: #008f5c;
     box-shadow: 0 6px 8px rgba(0, 168, 107, 0.3);
 }
 
@@ -215,9 +186,8 @@ h1, h2, h3 {
     border: 1px solid var(--ts-border);
 }
 
-/* Harita Alanı İçin Stil (Leaflet) */
 #map {
-    height: 500px; /* Harita bileşenlerinin görünür olması için yükseklik */
+    height: 500px;
     width: 100%;
     border-radius: 8px;
     box-shadow: var(--ts-shadow);
@@ -225,9 +195,6 @@ h1, h2, h3 {
     border: 1px solid var(--ts-border);
 }
 
-/* ----------------------------------
- * Tarih Alanı (datepicker) Düzeni
- * ---------------------------------- */
 .date-group {
     margin-top: 15px;
 }
@@ -282,21 +249,15 @@ h1, h2, h3 {
     padding: 0 5px;
 }
 
-
-
-
-/* ----------------------------------
- * 1. Kahraman Alanı (Hero Section) Stili
- * ---------------------------------- */
 .hero-section {
     display: flex;
     justify-content: space-between;
     align-items: center;
     padding: 60px 0;
     margin-bottom: 40px;
-    background-color: var(--ts-card-bg); /* Hafif beyaz arka plan */
+    background-color: var(--ts-card-bg);
     border-radius: 12px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05); /* Yumuşak gölge */
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
 }
 
 .hero-content {
@@ -309,7 +270,7 @@ h1, h2, h3 {
     font-size: 2.5rem;
     line-height: 1.2;
     margin-top: 0;
-    color: #1F2937; /* Daha koyu başlık rengi */
+    color: #1F2937;
 }
 
 .hero-content .lead-text {
@@ -344,19 +305,16 @@ h1, h2, h3 {
     flex: 1;
     max-width: 45%;
     height: 350px;
-    background-color: var(--ts-border); /* Placeholder rengi */
+    background-color: var(--ts-border);
     border-radius: 8px;
     display: flex;
     justify-content: center;
     align-items: center;
     color: var(--ts-text-muted);
     font-style: italic;
-    overflow: hidden; /* Gerçek görsel eklendiğinde taşmayı engeller */
+    overflow: hidden;
 }
 
-/* ----------------------------------
- * 2. Özellikler ve Değer Alanları Stili
- * ---------------------------------- */
 .section-description {
     text-align: center;
     color: var(--ts-text-muted);
@@ -374,7 +332,6 @@ h1, h2, h3 {
     margin-bottom: 10px;
 }
 
-/* Özellik Kartları (Features) */
 .feature-grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -434,8 +391,6 @@ h1, h2, h3 {
     margin-left: 12px;
 }
 
-
-/* Değer Alanı (Value Proposition) */
 .value-grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -464,18 +419,12 @@ h1, h2, h3 {
     font-size: 0.95rem;
 }
 
-/* ----------------------------------
- * Yatay Çizgi Stili
- * ---------------------------------- */
 hr {
     border: none;
     border-top: 1px solid var(--ts-border);
     margin: 40px 0;
 }
 
-/* ----------------------------------
- * Mobil Uyum (Opsiyonel ama Önerilir)
- * ---------------------------------- */
 @media (max-width: 992px) {
     .hero-section {
         flex-direction: column;
@@ -503,5 +452,3 @@ hr {
         display: inline-block;
     }
 }
-
-

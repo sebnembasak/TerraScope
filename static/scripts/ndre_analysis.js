@@ -1,5 +1,3 @@
-// scripts/ndre_analysis.js
-
 document.addEventListener('DOMContentLoaded', function () {
     const form = document.getElementById('analysis-form');
 
@@ -30,10 +28,8 @@ document.addEventListener('DOMContentLoaded', function () {
             const data = await response.json();
 
             if (response.ok && data.ndre_heatmap && data.stats) {
-                // Haritayı göster
                 document.getElementById('ndre-heatmap').src = 'data:image/png;base64,' + data.ndre_heatmap;
 
-                // İstatistikleri göster
                 document.getElementById('stats').innerHTML = `
                     <h3>📊 Nicel İstatistikler</h3>
                     <table>
@@ -44,7 +40,6 @@ document.addEventListener('DOMContentLoaded', function () {
                     </table>
                 `;
 
-                // YORUMU GÖSTER
                 document.getElementById('commentary').innerHTML = data.commentary.replace(/\n/g, '<br>');
 
             } else if (data.error) {

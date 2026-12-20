@@ -8,16 +8,15 @@
 
 {% block content %}
     <style>
-        /* --- GENEL TASARIM VE DEĞİŞKENLER --- */
         :root {
-            --primary-color: #388e3c; /* Koyu Yeşil - Verim/Başarı */
-            --secondary-color: #6c757d; /* Gri - İkincil */
-            --success-color: #4caf50; /* Yeşil */
-            --danger-color: #f44336; /* Kırmızı - Açık/Risk */
-            --info-color: #ff9800; /* Turuncu - Uyarı */
-            --light-bg: #f8f9fa; /* Açık arka plan */
+            --primary-color: #388e3c;
+            --secondary-color: #6c757d;
+            --success-color: #4caf50;
+            --danger-color: #f44336;
+            --info-color: #ff9800;
+            --light-bg: #f8f9fa;
             --white: #ffffff;
-            --border-color: #e9ecef; /* Sınır rengi */
+            --border-color: #e9ecef;
 
             --font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             --border-radius: 8px;
@@ -55,7 +54,6 @@
             font-size: 0.95em;
         }
         
-        /* --- HARİTA --- */
         .map-view {
             height: 450px !important;
             margin-bottom: var(--spacing);
@@ -64,7 +62,6 @@
             background-color: #eee;
         }
 
-        /* --- KONTROL ALANI (FORM) --- */
         .analysis-controls {
             background-color: var(--white);
             padding: calc(var(--spacing) * 1.5);
@@ -125,12 +122,11 @@
             background-color: var(--white);
         }
         
-        /* Tarih Gruplama Stili */
         .date-period-group {
             padding: var(--spacing);
             border: 1px solid var(--border-color);
             border-radius: var(--border-radius);
-            background-color: #e8f5e9; /* Çok hafif yeşil tonu */
+            background-color: #e8f5e9;
         }
 
         .date-period-group h3 {
@@ -143,7 +139,6 @@
             padding-bottom: 10px;
         }
         
-        /* Buton Stili */
         .primary-action {
             width: 100%;
             padding: 15px 20px;
@@ -164,13 +159,12 @@
             box-shadow: 0 6px 8px rgba(0, 0, 0, 0.15);
         }
 
-        /* --- SONUÇ ALANI --- */
         .results-section h2 {
             color: var(--primary-color);
             margin-bottom: var(--spacing);
         }
 
-        .alert-yield { /* Yorum kutusu stili */
+        .alert-yield {
             padding: var(--spacing);
             margin-bottom: calc(var(--spacing) * 1.5);
             border-radius: var(--border-radius);

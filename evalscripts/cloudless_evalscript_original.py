@@ -1,7 +1,8 @@
+"""Cloud-free true-colour composite of the last 30 days with gamma correction only."""
+
 from evalscripts.base_evalscript import BaseEvalScript
 
 
-# Sebnem Basak
 class CloudlessEvalScriptOriginal(BaseEvalScript):
     def get_script(self):
         return """
@@ -62,7 +63,6 @@ class CloudlessEvalScriptOriginal(BaseEvalScript):
               bestSample = s;
             }
 
-            // Keep track of best fallback (lowest cloud score)
             if (score > fallbackScore) {
               fallbackScore = score;
               fallbackSample = s;
@@ -83,7 +83,6 @@ class CloudlessEvalScriptOriginal(BaseEvalScript):
               bestSample.dataMask
             ];
           } else if (fallbackSample) {
-            // Use fallback pixel if no cloud-free pixel found
             return [
               applyGamma(fallbackSample.B04),
               applyGamma(fallbackSample.B03),
@@ -91,7 +90,6 @@ class CloudlessEvalScriptOriginal(BaseEvalScript):
               fallbackSample.dataMask
             ];
           } else {
-            // No valid pixel at all
             return [0, 0, 0, 0];
           }
         }

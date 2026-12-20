@@ -1,13 +1,4 @@
-"""
-core/ml_pipeline.py
-
-Yeniden kullanılabilir ML pipeline: eğit / tahmin et / kaydet / yükle.
-
-Neden bu dosya:
-  disease_risk_service ve crop_classification_service her istekte
-  modeli sıfırdan eğitiyordu. Bu sınıf modeli bir kez eğitip diske
-  kaydeder; sonraki isteklerde doğrudan yükler.
-"""
+"""Random forest pipeline that is trained once, persisted and reused across requests."""
 
 from __future__ import annotations
 
@@ -35,16 +26,10 @@ MODELS_DIR = Path(__file__).resolve().parent.parent / "models"
 
 
 class MLPipeline:
-    """RandomForest tabanlı sınıflandırma pipeline'ı.
+    """Train, persist and serve a random forest classifier.
 
-    Kullanım — yeni model:
-        pipeline = MLPipeline()
-        pipeline.train(X, y, smote=True)
-        pipeline.save("models/disease_risk.joblib")
-
-    Kullanım — mevcut modeli yükle:
-        pipeline = MLPipeline(model_path="models/disease_risk.joblib")
-        predictions = pipeline.predict(X_new)
+    When ``model_path`` points to a readable model it is loaded; otherwise the pipeline starts
+    unfitted and :meth:`train` saves the new model to that path.
     """
 
     def __init__(
@@ -75,17 +60,17 @@ class MLPipeline:
         test_size: float = 0.2,
         verbose: bool = False,
     ) -> dict[str, Any]:
-        """Modeli eğitir.
+        """Fit the model on a stratified split and evaluate it on the held-out part.
 
         Args:
-            X:         Özellik matrisi (N, F)
-            y:         Etiket vektörü (N,)
-            smote:     Sınıf dengesizliği varsa SMOTE uygula (sadece train split'e)
-            test_size: Doğrulama için ayrılacak oran
-            verbose:   Sınıflandırma raporunu yazdır
+            X: ``(N, F)`` feature matrix.
+            y: ``(N,)`` labels.
+            smote: Oversample minority classes of the training split with SMOTE.
+            test_size: Fraction of samples held out for validation.
+            verbose: Log the validation report.
 
         Returns:
-            {'accuracy': float, 'report': str}
+            Validation ``accuracy`` and the scikit-learn classification ``report``.
         """
         X = np.asarray(X, dtype=np.float32)
         y = np.asarray(y)
@@ -122,34 +107,34 @@ class MLPipeline:
         return {"accuracy": accuracy, "report": report}
 
     def predict(self, X: np.ndarray) -> np.ndarray:
-        """Sınıf etiketleri döner."""
+        """Predict class labels."""
         return self._fitted_model().predict(np.asarray(X, dtype=np.float32))
 
     def predict_proba(self, X: np.ndarray) -> np.ndarray:
-        """Sınıf olasılıkları döner (N, n_classes)."""
+        """Predict class probabilities as an ``(N, n_classes)`` array."""
         return self._fitted_model().predict_proba(np.asarray(X, dtype=np.float32))
 
     def predict_risk_proba(self, X: np.ndarray) -> np.ndarray:
-        """İkili sınıflandırmada pozitif sınıf (Risk=1) olasılıklarını döner."""
+        """Return the probability of the positive (risk) class in a binary model."""
         proba = self.predict_proba(X)
         if proba.shape[1] < 2:
             return proba[:, 0]
         return proba[:, 1]
 
     def save(self, path: str) -> None:
-        """Modeli joblib ile diske yazar."""
+        """Persist the fitted model with joblib."""
         model = self._fitted_model()
         os.makedirs(Path(path).parent, exist_ok=True)
         joblib.dump(model, path)
 
     def load(self, path: str) -> None:
-        """Modeli diskten yükler."""
+        """Load a persisted model."""
         self._model = joblib.load(path)
         self._model_path = path
 
     @classmethod
     def from_file(cls, path: str) -> MLPipeline:
-        """Diskten yüklenmiş hazır pipeline döner."""
+        """Create a pipeline from a persisted model."""
         instance = cls()
         instance.load(path)
         return instance

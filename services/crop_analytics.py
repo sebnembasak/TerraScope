@@ -1,3 +1,5 @@
+"""Rule-based, growth-stage-aware risk assessment for individual crops."""
+
 from datetime import datetime
 
 import numpy as np
@@ -6,7 +8,7 @@ from services.config_data import CROP_CALENDAR_TR, THRESHOLDS
 
 
 class BaseCropAnalyzer:
-    """Tüm bitki analizörleri için temel sınıf."""
+    """Shared state and helpers for crop-specific risk analysers."""
 
     def __init__(self, spectral_data, current_date):
         self.data = spectral_data
@@ -17,7 +19,7 @@ class BaseCropAnalyzer:
         self.detailed_stats = {}
 
     def determine_phenological_stage(self, crop_name):
-        """Mevcut tarihin Türkiye takviminde hangi evreye denk geldiğini bulur."""
+        """Return the phenological stage of the analysis date for ``crop_name``."""
         calendar = CROP_CALENDAR_TR[crop_name]["phenology"]
         current_md = (self.date.month, self.date.day)
         found_stage = "dormant_or_harvested"
@@ -31,7 +33,7 @@ class BaseCropAnalyzer:
         return found_stage
 
     def get_stats(self, band_key):
-        """NaN hariç ortalama ve standart sapma hesaplar."""
+        """Return the mean and standard deviation of a band, ignoring NaN values."""
         arr = self.data.get(band_key)
         if arr is None:
             return 0.0, 0.0
@@ -191,14 +193,13 @@ class MisirAnalyzer(BaseCropAnalyzer):
                 self.messages.append("Vejetatif gelişim beklenen aralıkta.")
 
         elif stage == "R_stage":
-            # Su stresi kontrolü (ipek dönemi kritik)
             if mean_ndmi < silk_min:
                 self.risk_score = 90
                 self.diagnosis = "Kritik Su Stresi (İpek Dönemi)"
                 self.messages.append(
                     f"KRİTİK: NDMI ({mean_ndmi:.2f}) ipek döneminde tehlikeli seviyede. Tane bağlamama riski yüksek."
                 )
-            # NDVI doygunluğa ulaştıysa azot göstergesi olarak NDRE kullan
+            # Once NDVI saturates, NDRE is the more sensitive nitrogen indicator.
             elif mean_ndvi >= saturation:
                 if mean_ndre < n_risk:
                     self.risk_score = 75

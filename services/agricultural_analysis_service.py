@@ -1,3 +1,5 @@
+"""Seasonal crop health analysis from NDVI and EVI time series."""
+
 import base64
 from datetime import date, datetime
 from io import BytesIO
@@ -24,7 +26,7 @@ def _clear_mean(index_2d: np.ndarray) -> float:
 
 
 def _calculate_index_ratios(index_2d, thresholds_dict):
-    """Verilen eşiklere göre indeksin alan yüzdelerini hesaplar. (Toplamı %100'e normalleştirir)"""
+    """Return the percentage of valid pixels in each threshold class, summing to 100."""
     if index_2d.size == 0 or np.all(np.isnan(index_2d)):
         return {key: 0.0 for key in thresholds_dict}
     valid_mask = ~np.isnan(index_2d)
@@ -50,6 +52,7 @@ def _calculate_index_ratios(index_2d, thresholds_dict):
 
 
 def get_health_grade(mean_value):
+    """Map a mean NDVI to a letter grade."""
     if mean_value >= 0.6:
         return "A+ (Mükemmel)"
     elif mean_value >= 0.45:
@@ -65,8 +68,9 @@ def get_health_grade(mean_value):
 def generate_advanced_recommendations(
     ndvi_series, evi_series, ndvi_ratios, dates, anomalies_ndvi, trend_ndvi
 ):
+    """Build recommendations from the NDVI trend and the share of severely stressed area."""
     recs = []
-    trend_val = trend_ndvi * 100  # %'ye çevir
+    trend_val = trend_ndvi * 100
 
     if trend_val < -1.0:
         recs.append(
@@ -89,7 +93,7 @@ def generate_advanced_recommendations(
     return recs
 
 
-# --- EŞİK TANIMLARI ---
+# Upper bounds of each class, in ascending order.
 NDVI_THRESHOLDS_DICT = {
     "severe_stress": 0.2,
     "moderate_stress": 0.3,
