@@ -158,8 +158,8 @@ TerraScope aktif olarak geliştiriliyor. Sonuçlar tarımsal tavsiye değil, kar
   aralıklarıyla eğitilmiştir; çıktıları gösterim amaçlıdır.
 - Analizler çizilen poligonun sınırlayıcı kutusu (bbox) üzerinde çalışır; parsel dışındaki
   pikseller de hesaba katılır.
-- Zaman serileri her pencere için ayrı bir Process API isteğiyle oluşturuluyor; tam bir sezon
-  yaklaşık iki dakika sürüyor. Statistical API ile toplu sorgu yol haritasında.
+- Zaman serileri her pencere için ayrı bir Process API isteğiyle, eşzamanlı olarak oluşturuluyor;
+  tam bir sezon yaklaşık 20 saniye sürüyor.
 - Sonuçlar görsel olarak sunuluyor, henüz haritada coğrafi konumlu katman olarak gösterilmiyor.
 
 ## Yol haritası

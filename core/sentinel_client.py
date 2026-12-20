@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import datetime
 from collections.abc import Sequence
+from dataclasses import dataclass
 
 import numpy as np
 from sentinelhub import (
@@ -11,6 +12,7 @@ from sentinelhub import (
     BBox,
     DataCollection,
     MimeType,
+    SentinelHubDownloadClient,
     SentinelHubRequest,
     bbox_to_dimensions,
 )
@@ -21,6 +23,18 @@ from sentinel_hub_config import get_sentinel_hub_config
 from utils.normalizer import normalize
 
 BBoxCoords = Sequence[float]
+
+MAX_PARALLEL_REQUESTS = 6
+
+
+@dataclass(frozen=True)
+class IndexQuery:
+    """One evalscript output over a time range."""
+
+    start_date: str
+    end_date: str
+    index: str
+
 
 _CUBE_EVALSCRIPT = f"""//VERSION=3
 function setup() {{
@@ -77,8 +91,41 @@ class SentinelClient:
         Returns:
             An ``(H, W)`` or ``(H, W, C)`` array, or an empty array when nothing is returned.
         """
-        bbox = BBox(bbox=_as_bbox_tuple(bbox_coords), crs=CRS.WGS84)
-        request = SentinelHubRequest(
+        data = self._request(bbox_coords, start_date, end_date, mode, size).get_data()
+        return data[0] if data else np.array([])
+
+    def fetch_many(
+        self,
+        bbox_coords: BBoxCoords,
+        queries: Sequence[IndexQuery],
+        size: tuple[int, int] = (512, 512),
+        max_threads: int = MAX_PARALLEL_REQUESTS,
+    ) -> list[np.ndarray]:
+        """Fetch several evalscript outputs over one bounding box concurrently.
+
+        Returns:
+            One array per query, in query order.
+        """
+        if not queries:
+            return []
+        requests = [
+            self._request(bbox_coords, q.start_date, q.end_date, q.index, size) for q in queries
+        ]
+        client = SentinelHubDownloadClient(config=self._config)
+        data = client.download(
+            [request.download_list[0] for request in requests], max_threads=max_threads
+        )
+        return [np.asarray(item) for item in data]
+
+    def _request(
+        self,
+        bbox_coords: BBoxCoords,
+        start_date: str,
+        end_date: str,
+        mode: str,
+        size: tuple[int, int],
+    ) -> SentinelHubRequest:
+        return SentinelHubRequest(
             evalscript=get_evalscript(mode),
             input_data=[
                 SentinelHubRequest.input_data(
@@ -87,12 +134,10 @@ class SentinelClient:
                 )
             ],
             responses=[SentinelHubRequest.output_response("default", MimeType.TIFF)],
-            bbox=bbox,
+            bbox=BBox(bbox=_as_bbox_tuple(bbox_coords), crs=CRS.WGS84),
             size=size,
             config=self._config,
         )
-        data = request.get_data()
-        return data[0] if data else np.array([])
 
     def fetch_cube(
         self,
@@ -150,6 +195,20 @@ class SentinelClient:
 _default_client: SentinelClient | None = None
 
 
+def _client() -> SentinelClient:
+    global _default_client
+    if _default_client is None:
+        _default_client = SentinelClient()
+    return _default_client
+
+
+def _as_index_2d(raw: np.ndarray, index: str) -> np.ndarray:
+    if raw.size == 0:
+        return raw
+    data = normalize(raw, index)
+    return data[..., 0] if data.ndim == 3 else data
+
+
 def fetch_data(
     bbox_coords: BBoxCoords,
     start_date: str,
@@ -157,10 +216,7 @@ def fetch_data(
     mode: str,
 ) -> np.ndarray:
     """Fetch an evalscript output with a lazily created module-level client."""
-    global _default_client
-    if _default_client is None:
-        _default_client = SentinelClient()
-    return _default_client.fetch(bbox_coords, start_date, end_date, mode)
+    return _client().fetch(bbox_coords, start_date, end_date, mode)
 
 
 def fetch_index(
@@ -170,8 +226,10 @@ def fetch_index(
     index: str,
 ) -> np.ndarray:
     """Fetch an index raster, clean it with :func:`normalize` and return it as 2D."""
-    raw = fetch_data(bbox_coords, start_date, end_date, index)
-    if isinstance(raw, np.ndarray) and raw.size == 0:
-        return raw
-    data = normalize(raw, index)
-    return data[..., 0] if data.ndim == 3 else data
+    return _as_index_2d(fetch_data(bbox_coords, start_date, end_date, index), index)
+
+
+def fetch_indices(bbox_coords: BBoxCoords, queries: Sequence[IndexQuery]) -> list[np.ndarray]:
+    """Fetch several index rasters concurrently; same cleaning as :func:`fetch_index`."""
+    rasters = _client().fetch_many(bbox_coords, queries)
+    return [_as_index_2d(raw, query.index) for raw, query in zip(rasters, queries, strict=True)]

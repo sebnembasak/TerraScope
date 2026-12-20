@@ -6,8 +6,18 @@ import numpy as np
 
 from analyses.plot_utils import save_heatmap_base64
 from analyses.time_windows import lookback_window
+from core.sentinel_client import IndexQuery
 from services.base_service import BaseAnalysisService
 from utils.errors import NoDataError
+
+
+def _mask_non_vegetation(ndvi: np.ndarray) -> np.ndarray:
+    """Mask water, bare soil and saturated pixels."""
+    if ndvi.size == 0:
+        return np.full((512, 512), np.nan, dtype=np.float32)
+    ndvi = ndvi.astype(np.float32)
+    ndvi[(ndvi < 0.05) | (ndvi > 0.95)] = np.nan
+    return ndvi
 
 
 class YieldForecastService(BaseAnalysisService):
@@ -17,9 +27,17 @@ class YieldForecastService(BaseAnalysisService):
         Current NDVI is the latest clear observation in the window ending on ``current_date``;
         the reference is the maximum clear NDVI over the historical period.
         """
-        current_window = lookback_window(date.fromisoformat(current_date))
-        current_ndvi = self._fetch_ndvi(bbox, *(d.isoformat() for d in current_window), "ndvi")
-        max_ndvi = self._fetch_ndvi(bbox, historical_start_date, historical_end_date, "max_ndvi")
+        current_start, current_end = lookback_window(date.fromisoformat(current_date))
+        current_ndvi, max_ndvi = (
+            _mask_non_vegetation(raster)
+            for raster in self.fetch_indices(
+                bbox,
+                [
+                    IndexQuery(current_start.isoformat(), current_end.isoformat(), "ndvi"),
+                    IndexQuery(historical_start_date, historical_end_date, "max_ndvi"),
+                ],
+            )
+        )
 
         if current_ndvi.ndim != 2 or max_ndvi.ndim != 2:
             raise ValueError(
@@ -46,16 +64,6 @@ class YieldForecastService(BaseAnalysisService):
             "yield_gap_heatmap": heatmap_b64,
             "commentary": self._generate_commentary(mean_gap_percent),
         }
-
-    def _fetch_ndvi(self, bbox, start_date, end_date, index) -> np.ndarray:
-        """Fetch an NDVI map and mask water, bare soil and saturated pixels."""
-        ndvi = self.fetch_index(bbox, start_date, end_date, index)
-        if ndvi.size == 0:
-            return np.full((512, 512), np.nan)
-        ndvi = ndvi.astype(np.float32)
-        ndvi[ndvi < 0.05] = np.nan
-        ndvi[ndvi > 0.95] = np.nan
-        return ndvi
 
     def _calculate_yield_gap(self, current_ndvi: np.ndarray, max_ndvi: np.ndarray):
         """Return the per-pixel gap to the maximum in percent and its mean."""

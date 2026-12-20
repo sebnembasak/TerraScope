@@ -10,6 +10,7 @@ from matplotlib import pyplot as plt
 from analyses.analysis_functions import detect_anomalies, detect_trend
 from analyses.plot_utils import plot_heatmap, plot_histogram
 from analyses.time_windows import series_windows
+from core.sentinel_client import IndexQuery
 from services.base_service import BaseAnalysisService
 
 MIN_CLEAR_FRACTION = 0.5
@@ -142,18 +143,24 @@ class AnalysisService(BaseAnalysisService):
         windows = series_windows(date.fromisoformat(start_date), date.fromisoformat(end_date))
         dates = [last.isoformat() for _, last in windows]
 
-        ndvi_series, evi_series = [], []
-        for first, last in windows:
-            window = (first.isoformat(), last.isoformat())
-            ndvi_series.append(_clear_mean(self.fetch_index(bbox_coords, *window, "ndvi")))
-            evi_series.append(_clear_mean(self.fetch_index(bbox_coords, *window, "evi")))
+        queries = [
+            IndexQuery(first.isoformat(), last.isoformat(), index)
+            for first, last in windows
+            for index in ("ndvi", "evi")
+        ]
+        queries.append(IndexQuery(start_date, end_date, "max_ndvi"))
+        *window_rasters, max_ndvi_stats_data = self.fetch_indices(bbox_coords, queries)
+        ndvi_rasters, evi_rasters = window_rasters[0::2], window_rasters[1::2]
+
+        ndvi_series = [_clear_mean(raster) for raster in ndvi_rasters]
+        evi_series = [_clear_mean(raster) for raster in evi_rasters]
 
         anomalies_ndvi, _ = detect_anomalies(np.array(ndvi_series))
         trend_ndvi = detect_trend(ndvi_series)
 
-        ndvi_stats_data = self.fetch_index(bbox_coords, start_date, end_date, "ndvi")
-        evi_stats_data = self.fetch_index(bbox_coords, start_date, end_date, "evi")
-        max_ndvi_stats_data = self.fetch_index(bbox_coords, start_date, end_date, "max_ndvi")
+        # The latest window already holds the most recent clear observation per pixel, so the
+        # current-state statistics reuse it instead of rescanning the whole range.
+        ndvi_stats_data, evi_stats_data = ndvi_rasters[-1], evi_rasters[-1]
 
         stats = {}
         for name, data in [

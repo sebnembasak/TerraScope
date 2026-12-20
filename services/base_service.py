@@ -6,7 +6,9 @@ from collections.abc import Sequence
 
 import numpy as np
 
+from core.sentinel_client import IndexQuery
 from core.sentinel_client import fetch_index as _fetch_index
+from core.sentinel_client import fetch_indices as _fetch_indices
 
 
 class BaseAnalysisService:
@@ -21,3 +23,9 @@ class BaseAnalysisService:
     ) -> np.ndarray:
         """Fetch a cleaned 2D index raster from Sentinel Hub."""
         return _fetch_index(bbox, start_date, end_date, index)
+
+    def fetch_indices(
+        self, bbox: Sequence[float], queries: Sequence[IndexQuery]
+    ) -> list[np.ndarray]:
+        """Fetch several cleaned 2D index rasters concurrently, in query order."""
+        return _fetch_indices(bbox, queries)

@@ -180,8 +180,8 @@ agronomic advice:
   labelled field data. Their outputs are illustrative.
 - Analyses run on the bounding box of the drawn polygon, so pixels outside the parcel are
   included.
-- Time series are built from one Process API request per window, so a full season takes about
-  two minutes; batching them through the Statistical API is on the roadmap.
+- Time series are built from one Process API request per window, sent concurrently; a full
+  season takes about 20 seconds.
 - Results are rendered as images and are not yet georeferenced on the map.
 
 ## Roadmap

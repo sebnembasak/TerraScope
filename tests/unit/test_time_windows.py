@@ -69,31 +69,33 @@ def test_clear_mean_is_nan_when_mostly_cloudy():
 def test_time_series_requests_windows_instead_of_single_days(monkeypatch):
     requests = []
 
-    def fake_fetch(self, bbox, start, end, index):
-        requests.append((start, end, index))
-        return np.full((4, 4), 0.5)
+    def fake_fetch(self, bbox, queries):
+        requests.extend((q.start_date, q.end_date, q.index) for q in queries)
+        return [np.full((4, 4), 0.5) for _ in queries]
 
-    monkeypatch.setattr(agricultural_analysis_service.AnalysisService, "fetch_index", fake_fetch)
+    monkeypatch.setattr(agricultural_analysis_service.AnalysisService, "fetch_indices", fake_fetch)
 
     agricultural_analysis_service.AnalysisService().analyze(
         [32.45, 37.85, 32.50, 37.89], "2025-04-01", "2025-09-30"
     )
 
-    series = [(s, e) for s, e, index in requests if index == "ndvi"][:6]
+    series = [(s, e) for s, e, index in requests if index == "ndvi"]
     assert len(series) == 6
     assert all(s != e for s, e in series)
     assert series[0][0] == "2025-04-01"
     assert series[-1][1] == "2025-09-30"
+    assert requests[-1] == ("2025-04-01", "2025-09-30", "max_ndvi")
+    assert len(requests) == 13
 
 
 def test_yield_gap_uses_lookback_and_historical_maximum(monkeypatch):
     requests = []
 
-    def fake_fetch(self, bbox, start, end, index):
-        requests.append((start, end, index))
-        return np.full((4, 4), 0.8 if index == "max_ndvi" else 0.6)
+    def fake_fetch(self, bbox, queries):
+        requests.extend((q.start_date, q.end_date, q.index) for q in queries)
+        return [np.full((4, 4), 0.8 if q.index == "max_ndvi" else 0.6) for q in queries]
 
-    monkeypatch.setattr(yield_forecast_service.YieldForecastService, "fetch_index", fake_fetch)
+    monkeypatch.setattr(yield_forecast_service.YieldForecastService, "fetch_indices", fake_fetch)
 
     result = yield_forecast_service.YieldForecastService().analyze_yield_gap(
         [32.45, 37.85, 32.50, 37.89], "2025-06-15", "2024-04-01", "2024-09-30"
