@@ -24,7 +24,7 @@ vegetation, moisture, stress and change analyses for an area you draw on a map.
 | **Vegetation stress** | Pixel-level stress classification | NDVI + NDRE + MSI, Random Forest |
 | **Parcel risk** | Crop- and growth-stage-aware risk score for wheat, maize, sunflower and cotton | Cloud-masked 10 m cube (SCL), phenology calendar |
 | **Yield gap** | Current vegetation versus the best historical state of the same field | NDVI vs. historical maximum |
-| **Fire damage** | Burn extent and severity after a fire date | dNBR |
+| **Fire damage** | Burn extent and severity after a fire date, 90 days before vs 15 days after | dNBR, USGS severity classes |
 | **Land cover change** | Bare soil, landslide, deforestation and urban green space mapping | Dedicated evalscripts |
 
 ## Architecture

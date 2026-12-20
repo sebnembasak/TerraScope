@@ -1,95 +1,100 @@
 """Burn severity mapping from pre- and post-fire NBR."""
 
-from datetime import datetime
+from datetime import date, timedelta
 
-import numpy as np
-import pandas as pd
+from matplotlib.colors import ListedColormap
 
 from analyses.analysis_functions import calculate_area_size
-from analyses.plot_utils import generate_image, plot_heatmap
-from core.sentinel_client import fetch_data
+from analyses.burn_severity import SEVERITY_CLASSES, classify, summarize
+from analyses.plot_utils import generate_image
+from core.sentinel_client import IndexQuery, fetch_data
 from services.base_service import BaseAnalysisService
-from utils.normalizer import normalize_nbr
+from utils.errors import NoDataError
+
+PRE_FIRE_DAYS = 90
+POST_FIRE_DAYS = 15
+
+_SEVERITY_CMAP = ListedColormap([c.color for c in SEVERITY_CLASSES])
+
+
+def fire_windows(fire_date: date) -> tuple[tuple[date, date], tuple[date, date]]:
+    """Return the inclusive pre-fire and post-fire acquisition windows around ``fire_date``.
+
+    Each window composites the most recent clear observation per pixel, so the pre-fire window
+    ends the day before the fire and the post-fire window spans several Sentinel-2 revisits.
+    """
+    pre = (fire_date - timedelta(days=PRE_FIRE_DAYS), fire_date - timedelta(days=1))
+    post = (fire_date, fire_date + timedelta(days=POST_FIRE_DAYS - 1))
+    return pre, post
 
 
 class FireAnalysisService(BaseAnalysisService):
     def analyze(self, bbox_coords, fire_date):
-        """Map dNBR around ``fire_date`` and return the burnt area as an HTML report."""
-        baseline_start = datetime.strptime(fire_date, "%Y-%m-%d") - pd.DateOffset(months=3)
-        baseline_end = datetime.strptime(fire_date, "%Y-%m-%d") - pd.DateOffset(days=3)
-        post_fire_start = datetime.strptime(fire_date, "%Y-%m-%d")
-        post_fire_end = datetime.strptime(fire_date, "%Y-%m-%d") + pd.DateOffset(days=3)
-
-        baseline_nbr = fetch_data(
+        """Classify burn severity around ``fire_date`` and return an HTML report."""
+        (pre_start, pre_end), (post_start, post_end) = fire_windows(date.fromisoformat(fire_date))
+        pre_nbr, post_nbr = self.fetch_indices(
             bbox_coords,
-            baseline_start.strftime("%Y-%m-%d"),
-            baseline_end.strftime("%Y-%m-%d"),
-            "nbr",
+            [
+                IndexQuery(pre_start.isoformat(), pre_end.isoformat(), "nbr"),
+                IndexQuery(post_start.isoformat(), post_end.isoformat(), "nbr"),
+            ],
         )
-        post_nbr = fetch_data(
-            bbox_coords,
-            post_fire_start.strftime("%Y-%m-%d"),
-            post_fire_end.strftime("%Y-%m-%d"),
-            "nbr",
-        )
+        if pre_nbr.size == 0 or post_nbr.size == 0:
+            raise NoDataError("Yangın öncesi veya sonrası için uydu görüntüsü bulunamadı.")
 
-        baseline_nbr_normalized = normalize_nbr(baseline_nbr)
-        post_nbr_normalized = normalize_nbr(post_nbr)
-        delta_nbr = baseline_nbr_normalized - post_nbr_normalized
-        threshold = np.mean(delta_nbr) + np.std(delta_nbr)
-        burnt_mask = delta_nbr > threshold
-
-        dNBR_img = generate_image(delta_nbr, "dNBR Haritası", True, cmap="RdBu_r", vmin=-1, vmax=1)
-        burnt_mask_img = generate_image(
-            burnt_mask, "Yanmış Alan Maskelemesi", True, cmap="Reds", vmin=0, vmax=1
-        )
-
-        burned_area_data = fetch_data(
-            bbox_coords,
-            post_fire_start.strftime("%Y-%m-%d"),
-            post_fire_end.strftime("%Y-%m-%d"),
-            "burned_area",
-        )
-        # The burned-area evalscript paints burnt pixels pure red over a true-colour image.
-        burned_area_img = generate_image(burned_area_data, "Yanmış Alan Haritalaması")
-
-        if burned_area_data.ndim == 3 and burned_area_data.shape[2] >= 3:
-            red = burned_area_data[..., 0].astype(np.float32)
-            green = burned_area_data[..., 1].astype(np.float32)
-            # UINT8 responses arrive in 0-255.
-            if np.nanmax(red) > 1.5:
-                red = red / 255.0
-                green = green / 255.0
-            burnt_mask_pixel = (red >= 0.95) & (green < 0.10)
-            burnt_pixel_count = int(np.sum(burnt_mask_pixel))
-            total_pixel_count = red.size
-        else:
-            burnt_pixel_count = int(np.sum(burnt_mask))
-            total_pixel_count = burnt_mask.size
-        burnt_area_percentage = (burnt_pixel_count / total_pixel_count) * 100
+        delta_nbr = pre_nbr - post_nbr
+        summary = summarize(delta_nbr)
+        if summary.valid_fraction == 0:
+            raise NoDataError(
+                "Seçilen dönemlerde bulutsuz gözlem bulunamadı. Farklı bir tarih deneyin."
+            )
 
         total_area = calculate_area_size(bbox_coords)
-        burnt_area = burnt_area_percentage * total_area / 100
+        analysed_area = total_area * summary.valid_fraction
+        burned_area = analysed_area * summary.burned_fraction
 
-        heatmap_img = plot_heatmap(delta_nbr, "dNBR Heatmap")
-        analysis_html = f"""
+        dnbr_img = generate_image(delta_nbr, "dNBR Haritası", True, cmap="RdBu_r", vmin=-1, vmax=1)
+        severity_img = generate_image(
+            classify(delta_nbr),
+            "Yangın Şiddeti (USGS dNBR sınıfları)",
+            cmap=_SEVERITY_CMAP,
+            vmin=-0.5,
+            vmax=len(SEVERITY_CLASSES) - 0.5,
+        )
+        burned_area_img = generate_image(
+            fetch_data(bbox_coords, post_start.isoformat(), post_end.isoformat(), "burned_area"),
+            "Yanmış Alan Görünümü",
+        )
+
+        rows = "".join(
+            f"<tr><td><span style='display:inline-block;width:12px;height:12px;"
+            f"background:{cls.color};margin-right:6px'></span>{cls.label}</td>"
+            f"<td>%{share * 100:.2f}</td><td>{analysed_area * share:.2f} km²</td></tr>"
+            for cls, share in zip(SEVERITY_CLASSES, summary.class_fractions, strict=True)
+        )
+
+        return f"""
             <h3>Yangın Analizi</h3>
+            <p>Yangın öncesi: {pre_start:%d.%m.%Y} – {pre_end:%d.%m.%Y} ·
+               Yangın sonrası: {post_start:%d.%m.%Y} – {post_end:%d.%m.%Y}</p>
 
-            <h4>Yanmış Alan Görüntüsü</h4>
-            <img src='data:image/png;base64,{burned_area_img}' alt='Yanmış Alan Görüntüsü'>
+            <h4>Yangın Şiddeti</h4>
+            <img src='data:image/png;base64,{severity_img}' alt='Yangın şiddeti haritası'>
+            <table>
+                <tr><th>Sınıf</th><th>Pay</th><th>Alan</th></tr>
+                {rows}
+            </table>
 
-            <h4>Yanmış Alan Maskelemesi</h4>
-            <img src='data:image/png;base64,{burnt_mask_img}' alt='Yanmış Alan Maskesi'>
+            <h4>dNBR Haritası</h4>
+            <img src='data:image/png;base64,{dnbr_img}' alt='dNBR haritası'>
 
-            <h4>dNBR Görüntüsü</h4>
-            <img src='data:image/png;base64,{dNBR_img}' alt='dNBR Görüntüsü'>
+            <h4>Yanmış Alan Görünümü</h4>
+            <img src='data:image/png;base64,{burned_area_img}' alt='Yanmış alan görünümü'>
 
-            <h4>dNBR Heatmap</h4>
-            <img src='data:image/png;base64,{heatmap_img}' alt='dNBR Heatmap'>
-
-            <h4>Yanmış Alan Analizi</h4>
-            <p>Toplam Alan: {total_area:.2f} km²</p>
-            <p>Yanmış Alan: {burnt_area:.2f} km²</p>
-            <p>Yanmış Alan Yüzdesi: {burnt_area_percentage:.2f}%</p>
+            <h4>Özet</h4>
+            <p>Toplam alan: {total_area:.2f} km²</p>
+            <p>Bulutsuz analiz edilen alan: {analysed_area:.2f} km²
+               (%{summary.valid_fraction * 100:.1f})</p>
+            <p>Yanmış alan (dNBR ≥ 0.1): {burned_area:.2f} km²
+               (%{summary.burned_fraction * 100:.2f})</p>
         """
-        return analysis_html

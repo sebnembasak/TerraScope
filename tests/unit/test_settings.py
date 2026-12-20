@@ -31,3 +31,14 @@ def test_production_reads_overrides_from_environment(monkeypatch: pytest.MonkeyP
 def test_unknown_profile_is_rejected() -> None:
     with pytest.raises(ConfigurationError):
         load_config("staging")
+
+
+def test_debug_logging_never_emits_oauth_tokens():
+    import logging
+
+    from utils.logging_config import configure_logging
+
+    configure_logging("DEBUG")
+
+    for name in ("oauthlib", "requests_oauthlib", "requests_oauthlib.oauth2_session"):
+        assert not logging.getLogger(name).isEnabledFor(logging.DEBUG)

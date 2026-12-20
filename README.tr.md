@@ -24,7 +24,7 @@ TerraScope, Sentinel-2 L2A görüntülerini Sentinel Hub Process API üzerinden 
 | **Bitki stresi** | Piksel bazlı stres sınıflandırması | NDVI + NDRE + MSI, Random Forest |
 | **Parsel riski** | Buğday, mısır, ayçiçeği ve pamuk için ürüne ve gelişim dönemine duyarlı risk skoru | Bulut maskeli 10 m küp (SCL), fenoloji takvimi |
 | **Verim açığı** | Güncel bitki örtüsünü aynı tarlanın geçmişteki en iyi durumuyla karşılaştırır | NDVI ve geçmiş maksimum |
-| **Yangın hasarı** | Yangın tarihinden sonra yanan alan ve şiddeti | dNBR |
+| **Yangın hasarı** | Yangın tarihinden sonra yanan alan ve şiddeti; 90 gün öncesi ile 15 gün sonrası | dNBR, USGS şiddet sınıfları |
 | **Arazi örtüsü değişimi** | Çıplak toprak, heyelan, ormansızlaşma ve kentsel yeşil alan | Özel evalscript'ler |
 
 ## Mimari
