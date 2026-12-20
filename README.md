@@ -110,7 +110,7 @@ flask --app wsgi run --debug
 ### Production
 
 ```bash
-TERRASCOPE_ENV=production TERRASCOPE_SECRET_KEY=... gunicorn wsgi:app
+TERRASCOPE_ENV=production TERRASCOPE_SECRET_KEY=... gunicorn --timeout 180 wsgi:app
 ```
 
 `GET /health` returns `{"status": "ok"}` for liveness checks.
@@ -180,12 +180,13 @@ agronomic advice:
   labelled field data. Their outputs are illustrative.
 - Analyses run on the bounding box of the drawn polygon, so pixels outside the parcel are
   included.
-- Some time series use narrow acquisition windows that can miss Sentinel-2 overpasses.
+- Time series are built from one Process API request per window, so a full season takes about
+  two minutes; batching them through the Statistical API is on the roadmap.
 - Results are rendered as images and are not yet georeferenced on the map.
 
 ## Roadmap
 
-- Time series from cloud-free mosaics via the Statistical API
+- Faster time series via the Statistical API and response caching
 - Polygon-accurate analysis and georeferenced result layers on the map
 - Structured JSON results for every analysis, rendered by templates
 - Classifiers trained on real labelled data with spatial cross-validation

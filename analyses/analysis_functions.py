@@ -62,9 +62,8 @@ def detect_anomalies(series, threshold=2.0):
     mask = ~np.isnan(series)
     valid_series = series[mask]
 
-    if len(valid_series) < 3:
-        # Anomali tespiti için yeterli veri yok
-        return np.array([]), np.array([])
+    if len(valid_series) < 3 or np.ptp(valid_series) == 0:
+        return np.array([], dtype=int), np.array([])
 
     zs = zscore(valid_series, nan_policy="omit")
     anomalies_local = np.where(np.abs(zs) > threshold)[0]

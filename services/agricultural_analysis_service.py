@@ -1,6 +1,5 @@
 import base64
-import warnings
-from datetime import datetime
+from datetime import date, datetime
 from io import BytesIO
 
 import numpy as np
@@ -8,10 +7,20 @@ from matplotlib import pyplot as plt
 
 from analyses.analysis_functions import detect_anomalies, detect_trend
 from analyses.plot_utils import plot_heatmap, plot_histogram
+from analyses.time_windows import series_windows
 from services.base_service import BaseAnalysisService
 
-warnings.filterwarnings("ignore", category=np.VisibleDeprecationWarning)
-warnings.filterwarnings("ignore", category=RuntimeWarning)
+MIN_CLEAR_FRACTION = 0.5
+
+
+def _clear_mean(index_2d: np.ndarray) -> float:
+    """Mean of the clear pixels, or NaN when clouds hide most of the area."""
+    if index_2d.size == 0:
+        return float("nan")
+    valid = np.isfinite(index_2d)
+    if valid.mean() < MIN_CLEAR_FRACTION:
+        return float("nan")
+    return float(index_2d[valid].mean())
 
 
 def _calculate_index_ratios(index_2d, thresholds_dict):
@@ -126,36 +135,22 @@ def plot_time_series(dates, series, ylabel, title):
 
 class AnalysisService(BaseAnalysisService):
     def analyze(self, bbox_coords, start_date, end_date):
-        start = datetime.strptime(start_date, "%Y-%m-%d")
-        end = datetime.strptime(end_date, "%Y-%m-%d")
-        num_points = 6
-        delta = (end - start) / (num_points - 1)
-        dates = [(start + i * delta).strftime("%Y-%m-%d") for i in range(num_points)]
+        windows = series_windows(date.fromisoformat(start_date), date.fromisoformat(end_date))
+        dates = [last.isoformat() for _, last in windows]
 
         ndvi_series, evi_series = [], []
-        ANOMALY_VALUE = np.nan
-
-        for d in dates:
-            ndvi_2d = self.fetch_index(bbox_coords, d, d, "ndvi")
-            evi_2d = self.fetch_index(bbox_coords, d, d, "evi")
-            mean_ndvi = np.nanmean(ndvi_2d)
-
-            if np.isnan(mean_ndvi) or mean_ndvi < -0.15 or mean_ndvi > 0.95:
-                ndvi_series.append(ANOMALY_VALUE)
-                evi_series.append(ANOMALY_VALUE)
-            else:
-                ndvi_series.append(mean_ndvi)
-                evi_series.append(np.nanmean(evi_2d))
+        for first, last in windows:
+            window = (first.isoformat(), last.isoformat())
+            ndvi_series.append(_clear_mean(self.fetch_index(bbox_coords, *window, "ndvi")))
+            evi_series.append(_clear_mean(self.fetch_index(bbox_coords, *window, "evi")))
 
         anomalies_ndvi, _ = detect_anomalies(np.array(ndvi_series))
         trend_ndvi = detect_trend(ndvi_series)
 
-        # 2. Tek görüntü çekimi + normalizasyon (görselleştirme için)
         ndvi_stats_data = self.fetch_index(bbox_coords, start_date, end_date, "ndvi")
         evi_stats_data = self.fetch_index(bbox_coords, start_date, end_date, "evi")
         max_ndvi_stats_data = self.fetch_index(bbox_coords, start_date, end_date, "max_ndvi")
 
-        # 4. İstatistikler
         stats = {}
         for name, data in [
             ("NDVI", ndvi_stats_data),
@@ -173,12 +168,10 @@ class AnalysisService(BaseAnalysisService):
                     "max": np.nanmax(data),
                 }
 
-        # 5. Oran Hesaplamaları
         ndvi_ratios = _calculate_index_ratios(ndvi_stats_data, NDVI_THRESHOLDS_DICT)
         evi_ratios = _calculate_index_ratios(evi_stats_data, EVI_THRESHOLDS_DICT)
         max_ndvi_ratios = _calculate_index_ratios(max_ndvi_stats_data, MAX_NDVI_THRESHOLDS_DICT)
 
-        # 6. Görselleştirme
         plots = {}
         for name, data, color in [
             ("NDVI", ndvi_stats_data, "g"),
@@ -194,7 +187,6 @@ class AnalysisService(BaseAnalysisService):
             ndvi_series, evi_series, ndvi_ratios, dates, anomalies_ndvi, trend_ndvi
         )
 
-        # 7. HTML Raporu
         ndvi_mean = stats["NDVI"]["mean"]
         evi_mean = stats["EVI"]["mean"]
         ndvi_stddev = stats["NDVI"]["stddev"]

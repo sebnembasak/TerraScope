@@ -1,17 +1,23 @@
+from datetime import date
+
 import numpy as np
 
 from analyses.plot_utils import save_heatmap_base64
+from analyses.time_windows import lookback_window
 from services.base_service import BaseAnalysisService
 from utils.errors import NoDataError
 
 
 class YieldForecastService(BaseAnalysisService):
     def analyze_yield_gap(self, bbox, current_date, historical_start_date, historical_end_date):
+        """Compare current NDVI with the historical per-pixel maximum to estimate a yield gap.
+
+        Current NDVI is the latest clear observation in the window ending on ``current_date``;
+        the reference is the maximum clear NDVI over the historical period.
         """
-        Güncel NDVI ile geçmişteki maksimum NDVI'ı kıyaslayarak potansiyel verim açığını hesaplar.
-        """
-        current_ndvi = self._fetch_ndvi(bbox, current_date, current_date)
-        max_ndvi = self._fetch_ndvi(bbox, historical_start_date, historical_end_date)
+        current_window = lookback_window(date.fromisoformat(current_date))
+        current_ndvi = self._fetch_ndvi(bbox, *(d.isoformat() for d in current_window), "ndvi")
+        max_ndvi = self._fetch_ndvi(bbox, historical_start_date, historical_end_date, "max_ndvi")
 
         if current_ndvi.ndim != 2 or max_ndvi.ndim != 2:
             raise ValueError(
@@ -39,9 +45,9 @@ class YieldForecastService(BaseAnalysisService):
             "commentary": self._generate_commentary(mean_gap_percent),
         }
 
-    def _fetch_ndvi(self, bbox, start_date, end_date) -> np.ndarray:
-        """NDVI çeker, normalize eder; su/bulut/saturasyon piksellerini maskeler."""
-        ndvi = self.fetch_index(bbox, start_date, end_date, "ndvi")
+    def _fetch_ndvi(self, bbox, start_date, end_date, index) -> np.ndarray:
+        """Fetch an NDVI map and mask water, bare soil and saturated pixels."""
+        ndvi = self.fetch_index(bbox, start_date, end_date, index)
         if ndvi.size == 0:
             return np.full((512, 512), np.nan)
         ndvi = ndvi.astype(np.float32)

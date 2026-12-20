@@ -111,7 +111,7 @@ flask --app wsgi run --debug
 ### Üretim
 
 ```bash
-TERRASCOPE_ENV=production TERRASCOPE_SECRET_KEY=... gunicorn wsgi:app
+TERRASCOPE_ENV=production TERRASCOPE_SECRET_KEY=... gunicorn --timeout 180 wsgi:app
 ```
 
 `GET /health`, sağlık kontrolü için `{"status": "ok"}` döner.
@@ -158,12 +158,13 @@ TerraScope aktif olarak geliştiriliyor. Sonuçlar tarımsal tavsiye değil, kar
   aralıklarıyla eğitilmiştir; çıktıları gösterim amaçlıdır.
 - Analizler çizilen poligonun sınırlayıcı kutusu (bbox) üzerinde çalışır; parsel dışındaki
   pikseller de hesaba katılır.
-- Bazı zaman serileri Sentinel-2 geçişlerini kaçırabilecek dar pencerelerle çekiliyor.
+- Zaman serileri her pencere için ayrı bir Process API isteğiyle oluşturuluyor; tam bir sezon
+  yaklaşık iki dakika sürüyor. Statistical API ile toplu sorgu yol haritasında.
 - Sonuçlar görsel olarak sunuluyor, henüz haritada coğrafi konumlu katman olarak gösterilmiyor.
 
 ## Yol haritası
 
-- Statistical API ile bulutsuz mozaiklerden zaman serisi
+- Statistical API ve önbellekle daha hızlı zaman serisi
 - Poligona tam uyumlu analiz ve haritada coğrafi konumlu sonuç katmanları
 - Her analiz için yapılandırılmış JSON sonuç, şablonlarla gösterim
 - Gerçek etiketli veriyle ve mekânsal çapraz doğrulamayla eğitilmiş sınıflandırıcılar
