@@ -1,0 +1,205 @@
+# TerraScope
+
+[![CI](https://github.com/sebnembasak/TerraScope/actions/workflows/ci.yml/badge.svg)](https://github.com/sebnembasak/TerraScope/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/python-3.12-blue)
+![License](https://img.shields.io/badge/license-MIT-green)
+
+**Satellite-based crop monitoring for agricultural parcels.**
+TerraScope pulls Sentinel-2 L2A imagery through the Sentinel Hub Process API and turns it into
+vegetation, moisture, stress and change analyses for an area you draw on a map.
+
+[Türkçe README](README.tr.md)
+
+---
+
+## Features
+
+| Analysis | What it does | Indices / method |
+|---|---|---|
+| **Imagery viewer** | True colour, false colour, SWIR and index visualisations for any date range | Evalscript per mode |
+| **Vegetation health** | Time series, distribution and trend of vegetation vigour | NDVI, EVI, max NDVI, z-score, linear trend |
+| **Change detection** | Compares two periods and highlights significant declines | ΔNDVI with an absolute threshold (K-Means / Isolation Forest optional) |
+| **Chlorophyll & nitrogen** | Canopy chlorophyll status | NDRE |
+| **Moisture** | Water content and moisture anomalies | NDMI, Isolation Forest |
+| **Vegetation stress** | Pixel-level stress classification | NDVI + NDRE + MSI, Random Forest |
+| **Parcel risk** | Crop- and growth-stage-aware risk score for wheat, maize, sunflower and cotton | Cloud-masked 10 m cube (SCL), phenology calendar |
+| **Yield gap** | Current vegetation versus the best historical state of the same field | NDVI vs. historical maximum |
+| **Fire damage** | Burn extent and severity after a fire date | dNBR |
+| **Land cover change** | Bare soil, landslide, deforestation and urban green space mapping | Dedicated evalscripts |
+
+## Architecture
+
+```mermaid
+flowchart LR
+    UI["Browser<br/>Leaflet map + forms"] -->|JSON: bbox, dates| API["Flask blueprints<br/>Pydantic validation"]
+    API --> SVC["Analysis services"]
+    SVC --> CLIENT["SentinelClient"]
+    CLIENT -->|"evalscript (FLOAT32)"| SH[("Sentinel Hub<br/>Process API")]
+    CLIENT --> NORM["Index normalisation"]
+    NORM --> SVC
+    SVC --> ML["Statistics & ML<br/>NumPy · scikit-learn"]
+    ML --> OUT["Stats + charts<br/>(base64 PNG)"]
+    OUT --> API
+```
+
+- **`routes/`** — one blueprint per page/endpoint. Request bodies are validated with Pydantic
+  (`routes/schemas.py`); every error is returned as `{"error", "code", "details?"}` and stack
+  traces never leave the server (`routes/error_handlers.py`).
+- **`services/`** — analysis logic. Services raise domain errors (`utils/errors.py`) such as
+  `NoDataError` (HTTP 422) instead of returning ad-hoc error payloads.
+- **`core/`** — Sentinel Hub client, index formulas and a reusable Random Forest pipeline.
+- **`evalscripts/`** — Sentinel Hub evalscripts, selected through a registry.
+- **`config/`** — environment profiles (`development`, `testing`, `production`) and thresholds.
+
+## Spectral indices
+
+| Index | Formula (Sentinel-2 bands) | Used for |
+|---|---|---|
+| NDVI | (B08 − B04) / (B08 + B04) | Vegetation vigour |
+| EVI | 2.5 · (B08 − B04) / (B08 + 6·B04 − 7.5·B02 + 1) | Vigour in dense canopies |
+| NDRE | (B8A − B05) / (B8A + B05) | Chlorophyll, nitrogen |
+| NDMI | (B08 − B11) / (B08 + B11) | Canopy water content |
+| MSI | B11 / B08 | Moisture stress |
+| NBR / dNBR | (B08 − B12) / (B08 + B12); NBR<sub>pre</sub> − NBR<sub>post</sub> | Burn severity |
+
+The 10 m parcel cube uses the narrow NIR band B8A for every index and masks clouds and cloud
+shadows with the Scene Classification Layer (SCL).
+
+## Getting started
+
+### Requirements
+
+- Python 3.12
+- A Sentinel Hub account with an OAuth client
+  ([Sentinel Hub](https://www.sentinel-hub.com/) or the free
+  [Copernicus Data Space Ecosystem](https://dataspace.copernicus.eu/))
+
+### Setup
+
+```bash
+git clone https://github.com/sebnembasak/TerraScope.git
+cd TerraScope
+make install            # creates .venv and installs runtime + dev dependencies
+cp .env.example .env    # then fill in SH_CLIENT_ID and SH_CLIENT_SECRET
+make models             # trains the bundled classifiers into models/
+make run                # http://127.0.0.1:5000
+```
+
+Without `make`:
+
+```bash
+python3.12 -m venv .venv && source .venv/bin/activate
+pip install -r requirements-dev.txt
+python -m scripts.train_models
+flask --app wsgi run --debug
+```
+
+### Configuration
+
+| Variable | Required | Description |
+|---|---|---|
+| `SH_CLIENT_ID`, `SH_CLIENT_SECRET` | yes | Sentinel Hub OAuth client |
+| `SH_INSTANCE_ID` | no | Only needed for OGC services |
+| `TERRASCOPE_ENV` | no | `development` (default), `testing` or `production` |
+| `TERRASCOPE_SECRET_KEY` | in production | Flask secret key |
+| `TERRASCOPE_LOG_LEVEL` | no | Overrides the profile's log level |
+| `TERRASCOPE_CORS_ORIGINS` | no | Comma-separated origins allowed to call the API |
+
+### Production
+
+```bash
+TERRASCOPE_ENV=production TERRASCOPE_SECRET_KEY=... gunicorn wsgi:app
+```
+
+`GET /health` returns `{"status": "ok"}` for liveness checks.
+
+## API
+
+All analysis endpoints accept a JSON body and return JSON. `bbox` is
+`[min_lon, min_lat, max_lon, max_lat]` in WGS84 (a comma-separated string is also accepted);
+the area is limited to 2,500 km². Dates use `YYYY-MM-DD`.
+
+| Endpoint | Body |
+|---|---|
+| `POST /get_satellite_image` | `bbox`, `start_date`, `end_date`, `mode` |
+| `POST /agricultural_analysis` | `bbox`, `start_date`, `end_date` |
+| `POST /ndvi_anomaly` | `bbox`, `start_date_1`, `end_date_1`, `start_date_2`, `end_date_2`, `method?`, `contamination?` |
+| `POST /ndre_analysis` | `bbox`, `start_date`, `end_date` |
+| `POST /moisture_analysis` | `bbox`, `start_date`, `end_date`, `contamination?` |
+| `POST /disease_risk` | `bbox`, `start_date`, `end_date` |
+| `POST /parcel_risk` | `bbox`, `end_date`, `crop_type` (`bugday`, `misir`, `aycicegi`, `pamuk`) |
+| `POST /yield_forecast_analysis` | `bbox`, `current_date`, `historical_start_date`, `historical_end_date` |
+| `POST /fire_analysis` | `bbox`, `fire_date` |
+| `POST /green_city_analysis` | `bbox`, `start_date`, `end_date`, `mode` |
+
+Example:
+
+```bash
+curl -X POST http://127.0.0.1:5000/ndvi_anomaly \
+  -H "Content-Type: application/json" \
+  -d '{"bbox": [32.45, 37.85, 32.50, 37.89],
+       "start_date_1": "2025-05-01", "end_date_1": "2025-05-20",
+       "start_date_2": "2025-07-01", "end_date_2": "2025-07-20"}'
+```
+
+Error responses:
+
+| Status | `code` | When |
+|---|---|---|
+| 400 | `INVALID_REQUEST` | Missing or invalid fields (see `details`) |
+| 422 | `NO_DATA` | No usable imagery for the area and dates |
+| 502 | `UPSTREAM_ERROR` | Sentinel Hub request failed |
+| 500 | `INTERNAL_ERROR` | Unexpected server error |
+
+## Development
+
+```bash
+make check      # ruff lint + format check, mypy, pytest
+make format     # apply ruff formatting
+pre-commit install
+```
+
+Tests do not call Sentinel Hub; external requests are replaced with fakes. CI runs the same
+checks on every push and pull request.
+
+## Data and models
+
+Datasets and trained models are not stored in the repository.
+
+- **Imagery** is fetched on demand from Sentinel Hub.
+- **Classifiers** (`models/*.joblib`) are generated locally with `make models`.
+
+## Limitations
+
+TerraScope is under active development. Results should be treated as decision support, not as
+agronomic advice:
+
+- The stress and crop-type classifiers are trained on **synthetic** index ranges, not on
+  labelled field data. Their outputs are illustrative.
+- Analyses run on the bounding box of the drawn polygon, so pixels outside the parcel are
+  included.
+- Several single-index evalscripts do not mask clouds yet, and some time series use narrow
+  acquisition windows that can miss Sentinel-2 overpasses.
+- Results are rendered as images and are not yet georeferenced on the map.
+
+## Roadmap
+
+- Cloud masking and B8A consistency across all evalscripts; time series from cloud-free
+  mosaics via the Statistical API
+- Polygon-accurate analysis and georeferenced result layers on the map
+- Structured JSON results for every analysis, rendered by templates
+- Classifiers trained on real labelled data with spatial cross-validation
+- Request caching, rate limiting and a containerised deployment
+- Saved parcels and analysis history
+
+## Acknowledgements
+
+- Contains modified Copernicus Sentinel data, processed with Sentinel Hub.
+- Map rendering by [Leaflet](https://leafletjs.com/) with OpenStreetMap tiles
+  (© OpenStreetMap contributors).
+- Index evalscripts adapted from the
+  [Sentinel Hub custom scripts](https://custom-scripts.sentinel-hub.com/) collection.
+
+## License
+
+[MIT](LICENSE) © 2026 Şebnem Başak

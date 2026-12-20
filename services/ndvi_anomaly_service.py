@@ -1,0 +1,212 @@
+"""NDVI change analysis between two periods with decline anomaly detection."""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Sequence
+from typing import Any
+
+import numpy as np
+
+from analyses.anomaly_detection import (
+    detect_anomalies_isoforest,
+    detect_anomalies_kmeans,
+    detect_anomalies_threshold,
+)
+from analyses.plot_utils import save_heatmap_base64, save_histogram_base64
+from core.sentinel_client import fetch_index
+from utils.errors import InvalidRequestError, NoDataError
+
+DEFAULT_METHOD = "threshold"
+DEFAULT_CONTAMINATION = 0.02
+
+HIGH_RISK_ANOMALY_PERCENT = 10.0
+MEDIUM_RISK_ANOMALY_PERCENT = 3.0
+DOMINANT_TREND_PERCENT = 50.0
+
+_Detector = Callable[[np.ndarray, float], np.ndarray]
+
+_DETECTORS: dict[str, _Detector] = {
+    "threshold": lambda diff, _contamination: detect_anomalies_threshold(diff),
+    "kmeans": lambda diff, _contamination: detect_anomalies_kmeans(diff),
+    "isoforest": lambda diff, contamination: detect_anomalies_isoforest(
+        diff, contamination=contamination, direction="negative"
+    ),
+}
+
+
+def _validate_parameters(method: str, contamination: float | None) -> float:
+    if method not in _DETECTORS:
+        raise InvalidRequestError(
+            f"Geçersiz anomali metodu: {method!r}. Geçerli seçenekler: {', '.join(_DETECTORS)}."
+        )
+    if contamination is None:
+        return DEFAULT_CONTAMINATION
+    if not 0 < contamination <= 0.5:
+        raise InvalidRequestError("Anomali hassasiyeti (0, 0.5] aralığında olmalıdır.")
+    return float(contamination)
+
+
+def _difference_map(earlier: np.ndarray, later: np.ndarray) -> np.ndarray:
+    if earlier.size == 0 or later.size == 0:
+        raise NoDataError()
+    if earlier.shape != later.shape:
+        raise NoDataError("İki dönemin uydu görüntüleri aynı boyutta değil; analiz yapılamadı.")
+
+    diff = np.asarray(later, dtype=np.float64) - np.asarray(earlier, dtype=np.float64)
+    diff[~np.isfinite(diff)] = np.nan
+    if not np.any(np.isfinite(diff)):
+        raise NoDataError()
+    return diff
+
+
+def _mean_or_zero(values: np.ndarray) -> float:
+    return float(np.mean(values)) if values.size else 0.0
+
+
+def compute_change_stats(diff_map: np.ndarray, anomaly_mask: np.ndarray) -> dict[str, float]:
+    """Summarise a difference map; every value is finite and JSON-serialisable.
+
+    Args:
+        diff_map: NDVI difference map with NaN for invalid pixels.
+        anomaly_mask: Anomaly mask of the same shape.
+
+    Returns:
+        Change statistics in NDVI units and percentages of valid pixels.
+    """
+    valid = np.isfinite(diff_map)
+    values = diff_map[valid]
+    total = values.size
+    negative = values[values < 0]
+    positive = values[values > 0]
+
+    return {
+        "mean_difference": round(float(np.mean(values)), 4),
+        "std_difference": round(float(np.std(values)), 4),
+        "anomaly_ratio_percent": round(float(np.sum(anomaly_mask[valid] == 1)) / total * 100, 2),
+        "negative_change_percent": round(negative.size / total * 100, 2),
+        "mean_negative_change": round(_mean_or_zero(negative), 4),
+        "positive_change_percent": round(positive.size / total * 100, 2),
+        "mean_positive_change": round(_mean_or_zero(positive), 4),
+        "valid_pixel_count": int(total),
+    }
+
+
+def generate_commentary(stats: dict[str, float], start_date: str, end_date: str) -> str:
+    """Build the Turkish summary shown to the user.
+
+    Args:
+        stats: Output of :func:`compute_change_stats`.
+        start_date: Start of the earlier period.
+        end_date: End of the later period.
+
+    Returns:
+        Multi-line commentary text.
+    """
+    anomaly_ratio = stats["anomaly_ratio_percent"]
+    negative = stats["negative_change_percent"]
+    positive = stats["positive_change_percent"]
+    high_risk = anomaly_ratio > HIGH_RISK_ANOMALY_PERCENT
+
+    lines = [f"Analiz Özeti ({start_date} - {end_date})", ""]
+
+    if high_risk:
+        lines.append(
+            f"YÜKSEK RİSK: Taranan alanın %{anomaly_ratio:.2f}'lik kısmında belirgin NDVI düşüşü "
+            "var. Bu alanlarda saha ve kök kontrolü yapılmalıdır."
+        )
+    elif anomaly_ratio > MEDIUM_RISK_ANOMALY_PERCENT:
+        lines.append(
+            f"ORTA RİSK: Alanın %{anomaly_ratio:.2f}'lik kısmında belirgin NDVI düşüşü var. "
+            "Lokal sulama veya besin sorunları olabilir; izlemeye devam edin."
+        )
+    else:
+        lines.append(
+            "DÜŞÜK RİSK: Belirgin NDVI düşüşü gösteren alan oranı düşüktür. "
+            "Alan genel olarak stabil görünmektedir."
+        )
+
+    lines += ["", "---", ""]
+
+    if negative > positive and negative > DOMINANT_TREND_PERCENT:
+        lines.append(
+            f"Baskın eğilim: GERİLEME. Alanın %{negative:.2f}'sinde ortalama "
+            f"{stats['mean_negative_change']:.4f} NDVI düşüşü görüldü. Bu, mevsimsel olgunlaşma "
+            "veya yaygın strese işaret edebilir."
+        )
+    elif positive > negative and positive > DOMINANT_TREND_PERCENT:
+        lines.append(
+            f"Baskın eğilim: İYİLEŞME. Alanın %{positive:.2f}'sinde ortalama "
+            f"{stats['mean_positive_change']:.4f} NDVI artışı görüldü. Bu, sulama veya gübreleme "
+            "sonrası canlanmaya işaret edebilir."
+        )
+    else:
+        lines.append(
+            "Dengeli değişim: İyileşme ve gerileme alanları dengelidir. "
+            "Bölgesel yönetim gerektirir."
+        )
+
+    lines += ["", "---", ""]
+
+    if high_risk:
+        lines.append(
+            "Öneri: Düşüş görülen bölgeler için değişken oranlı gübreleme (VRT) planlayın ve "
+            "sulama sistemini kontrol edin."
+        )
+    else:
+        lines.append(
+            "Öneri: Normal tarımsal uygulamalara devam edin ve haftalık izlemeyi sürdürün."
+        )
+
+    return "\n".join(lines)
+
+
+def ndvi_anomaly_analysis(
+    bbox: Sequence[float],
+    start_date_1: str,
+    end_date_1: str,
+    start_date_2: str,
+    end_date_2: str,
+    method: str = DEFAULT_METHOD,
+    contamination: float | None = DEFAULT_CONTAMINATION,
+) -> dict[str, Any]:
+    """Compare NDVI between two periods and flag pixels with a significant decline.
+
+    Args:
+        bbox: ``(min_lon, min_lat, max_lon, max_lat)`` in WGS84.
+        start_date_1: Start of the earlier period (``YYYY-MM-DD``).
+        end_date_1: End of the earlier period.
+        start_date_2: Start of the later period.
+        end_date_2: End of the later period.
+        method: ``"threshold"`` (absolute decline), ``"kmeans"`` or ``"isoforest"``.
+        contamination: Expected outlier share, used only by ``"isoforest"``.
+
+    Returns:
+        Base64 images, change statistics and commentary.
+
+    Raises:
+        InvalidRequestError: Unknown method or contamination outside ``(0, 0.5]``.
+        NoDataError: Missing, mismatched or fully invalid imagery.
+    """
+    contamination = _validate_parameters(method, contamination)
+
+    earlier = fetch_index(bbox, start_date_1, end_date_1, "ndvi")
+    later = fetch_index(bbox, start_date_2, end_date_2, "ndvi")
+    diff_map = _difference_map(earlier, later)
+
+    anomaly_mask = _DETECTORS[method](diff_map, contamination)
+    stats = compute_change_stats(diff_map, anomaly_mask)
+
+    display_mask = np.where(np.isfinite(diff_map), anomaly_mask, np.nan)
+
+    return {
+        "difference_heatmap": save_heatmap_base64(
+            diff_map, title="NDVI Fark Haritası", cmap="RdYlGn"
+        ),
+        "anomaly_heatmap": save_heatmap_base64(
+            display_mask, title="Belirgin NDVI Düşüşü (Kırmızı = Düşüş)", cmap="Reds"
+        ),
+        "diff_histogram": save_histogram_base64(diff_map, title="NDVI Fark Dağılımı"),
+        "stats": stats,
+        "commentary": generate_commentary(stats, start_date_1, end_date_2),
+        "method": method,
+    }

@@ -1,0 +1,81 @@
+import numpy as np
+
+from analyses.plot_utils import save_heatmap_base64
+from services.base_service import BaseAnalysisService
+from utils.errors import NoDataError
+
+
+class YieldForecastService(BaseAnalysisService):
+    def analyze_yield_gap(self, bbox, current_date, historical_start_date, historical_end_date):
+        """
+        Güncel NDVI ile geçmişteki maksimum NDVI'ı kıyaslayarak potansiyel verim açığını hesaplar.
+        """
+        current_ndvi = self._fetch_ndvi(bbox, current_date, current_date)
+        max_ndvi = self._fetch_ndvi(bbox, historical_start_date, historical_end_date)
+
+        if current_ndvi.ndim != 2 or max_ndvi.ndim != 2:
+            raise ValueError(
+                "Beklenen 2D NDVI haritaları, ancak şekiller: "
+                f"{current_ndvi.shape} ve {max_ndvi.shape}"
+            )
+
+        if np.all(np.isnan(current_ndvi)) or np.all(np.isnan(max_ndvi)):
+            raise NoDataError(
+                "Belirtilen tarih aralıklarında NDVI verisi bulunamadı. "
+                "Lütfen tarihleri kontrol edin."
+            )
+
+        yield_gap_map, mean_gap_percent = self._calculate_yield_gap(current_ndvi, max_ndvi)
+
+        heatmap_b64 = save_heatmap_base64(
+            yield_gap_map,
+            title="Potansiyel Verim Açığı Haritası (Max NDVI'a Göre)",
+            cmap="RdYlGn_r",
+        )
+
+        return {
+            "mean_yield_gap_percent": float(round(mean_gap_percent, 2)),
+            "yield_gap_heatmap": heatmap_b64,
+            "commentary": self._generate_commentary(mean_gap_percent),
+        }
+
+    def _fetch_ndvi(self, bbox, start_date, end_date) -> np.ndarray:
+        """NDVI çeker, normalize eder; su/bulut/saturasyon piksellerini maskeler."""
+        ndvi = self.fetch_index(bbox, start_date, end_date, "ndvi")
+        if ndvi.size == 0:
+            return np.full((512, 512), np.nan)
+        ndvi = ndvi.astype(np.float32)
+        ndvi[ndvi < 0.05] = np.nan
+        ndvi[ndvi > 0.95] = np.nan
+        return ndvi
+
+    def _calculate_yield_gap(self, current_ndvi: np.ndarray, max_ndvi: np.ndarray):
+        """Mevcut NDVI ile Max NDVI arasındaki yüzdesel farkı hesaplar."""
+        valid = (~np.isnan(current_ndvi)) & (~np.isnan(max_ndvi))
+        if not np.any(valid):
+            return np.full(current_ndvi.shape, np.nan), 0.0
+
+        cur = current_ndvi[valid]
+        maxv = np.maximum(max_ndvi[valid], cur)  # max < current durumunu düzelt
+        denom = np.maximum(maxv, 0.001)
+        gap = np.clip((maxv - cur) / denom * 100, 0, 100)
+
+        full_map = np.full(current_ndvi.shape, np.nan)
+        full_map[valid] = gap
+        return full_map, float(np.nanmean(gap))
+
+    def _generate_commentary(self, mean_gap_percent: float) -> str:
+        c = (
+            "Verim Açığı Tahmini Raporu\n\n"
+            f"Ortalama Potansiyel Verim Açığı: %{mean_gap_percent:.2f}\n\n"
+        )
+        if mean_gap_percent < 5:
+            c += "Mükemmel: Araziniz geçmişteki en iyi performansına çok yakın."
+        elif mean_gap_percent < 15:
+            c += "Hafif açık: Sulama ve gübreleme optimizasyonu önerilir."
+        elif mean_gap_percent < 30:
+            c += "Orta düzey açık: Bitkiler stres altında olabilir. Alan bazlı müdahale önerilir."
+        else:
+            c += "Yüksek açık: Kritik düzeyde verim kaybı. Acil müdahale gerekebilir."
+        c += "\n\n---\nBu analiz, NDVI geçmiş maksimum değerine göre normalize edilmiştir."
+        return c

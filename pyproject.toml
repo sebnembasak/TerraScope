@@ -1,0 +1,59 @@
+[project]
+name = "terrascope"
+version = "0.1.0"
+description = "Sentinel-2 based spectral analysis of agricultural parcels."
+requires-python = ">=3.12"
+dependencies = [
+    "flask>=3.1",
+    "flask-cors>=6.0",
+    "geopy>=2.5",
+    "gunicorn>=27.0",
+    "imbalanced-learn>=0.14",
+    "joblib>=1.6",
+    "matplotlib>=3.11",
+    "numpy>=1.26,<2",
+    "pandas>=3.0",
+    "pydantic>=2.14",
+    "python-dotenv>=1.2",
+    "scikit-learn>=1.10",
+    "scipy>=1.17",
+    "seaborn>=0.13",
+    "sentinelhub>=3.12",
+]
+
+[project.optional-dependencies]
+dev = [
+    "mypy>=2.5",
+    "pytest>=9.2",
+    "ruff>=0.17",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["data", "model", "models"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+# Turkish text uses the dotless i; prose also uses typographic dashes, quotes and signs.
+allowed-confusables = ["ı", "–", "−", "×", "’"]
+
+[tool.ruff.lint.per-file-ignores]
+# Evalscripts embed Sentinel Hub JavaScript and reference notes verbatim.
+"evalscripts/*.py" = ["E501"]
+# These services still build HTML reports inline; the limit applies once they return data.
+"services/agricultural_analysis_service.py" = ["E501"]
+"services/crop_analytics.py" = ["E501"]
+"services/crop_classification_service.py" = ["E501"]
+"services/green_city_service.py" = ["E501"]
+"services/moisture_analysis_service.py" = ["E501"]
+"services/ndre_analysis_service.py" = ["E501"]
+"services/parcel_risk_service.py" = ["E501"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.mypy]
+python_version = "3.12"
+ignore_missing_imports = true

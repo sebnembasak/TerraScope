@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+
+{% block title %}TerraScope - Akıllı Tarım ve Uydu Veri Analizi Platformu{% endblock %}
+
+{% block content %}
+<style>
+    /* CSS Kodu: Resmi kabın tüm alanını kapla (aspect ratio korunur, gerekirse kırpılır) */
+    .hero-image-placeholder {
+        width: 100%;
+        height: 400; /* Görselin yüksekliğini biraz artırdım, duruma göre ayarlayabilirsiniz */
+        border: 1px solid #ccc; /* Sınır, yer tutucuyu görselleştirmek için (isteğe bağlı) */
+        overflow: hidden; /* Taşmayı gizle, böylece resmin kırpılan kısımları görünmez */
+    }
+
+    .logo-icon {
+        /* Resmi, bulunduğu kabın (hero-image-placeholder) alanını tamamen kaplar */
+        width: 42px;
+        height: 42px;
+         /* EN ÖNEMLİ ÖZELLİK: Resmi tüm alanı kaplayacak şe
+
+        kilde ölçekler */
+        /* object-position: center; ekleyerek resmin hangi noktasından kırpılacağını belirleyebilirsiniz, varsayılan olarak ortadır. */
+    }
+</style>
+
+
+    <section class="hero-section">
+        <div class="hero-content" style="padding: 20px">
+            <h1>Tarımınızı Uydu Gücüyle Dönüştürün.</h1>
+            <p class="lead-text">
+                TerraScope, uydu görüntüleme ve gelişmiş veri analizi ile çiftçilere, tarım profesyonellerine ve şehir planlamacılarına akıllı çözümler sunar. Daha bilinçli kararlar alın, verimliliği artırın.
+            </p>
+            <div class="hero-actions">
+                <a href="{{ url_for('agricultural_analysis.agricultural_analysis_page') }}" class="btn btn-primary btn-large">
+                    <i class="fas fa-seedling"></i> Analizlere Başlayın
+                </a>
+                <a href="{{ url_for('education.education') }}" class="btn btn-secondary btn-large">
+                    <i class="fas fa-book-open"></i> Eğitim Kaynakları
+                </a>
+            </div>
+        </div>
+        <div class="hero-image-placeholder">
+            <img src="{{ url_for('static', filename='images/img1.png') }}" alt="TerraScope Logo" style="object-fit: cover; width: 100%; height: 100%;" />
+        </div>
+    </section>
+
+    <hr>
+
+    <section class="features-section">
+        <h2>🔬 Temel Analizlerimiz</h2>
+        <p class="section-description">Platformumuzun en çok kullanılan ve en değerli tarım çözümlerini keşfedin.</p>
+
+        <div class="feature-grid">
+            <div class="feature-card">
+                <i class="fas fa-chart-line feature-icon primary-color"></i>
+                <h3>Tarım Analizi</h3>
+                <p>Bitki sağlığı, büyüme aşaması ve genel tarla performansı hakkında anlık ve tarihsel veriler alın.</p>
+                <a href="{{ url_for('agricultural_analysis.agricultural_analysis_page') }}" class="feature-link">Detaylı İncele <i class="fas fa-arrow-right"></i></a>
+            </div>
+
+            <div class="feature-card">
+                <i class="fas fa-fire-alt feature-icon accent-color"></i>
+                <h3>Yangın Riski Analizi</h3>
+                <p>Potansiyel yangın risklerini önceden belirleyin ve acil müdahale planları oluşturarak kayıpları minimize edin.</p>
+                <a href="{{ url_for('fire_analysis.fire_analysis_page') }}" class="feature-link">Detaylı İncele <i class="fas fa-arrow-right"></i></a>
+            </div>
+
+            <div class="feature-card">
+                <i class="fas fa-database feature-icon primary-color"></i>
+                <h3>Hassas Veri Analizi</h3>
+                <p>NDVI Anomalisi, Nem ve NDRE gibi gelişmiş göstergelerle parsel bazında hassas tarım kararları alın.</p>
+                <a href="{{ url_for('ndre_analysis.ndre_analysis_page') }}" class="feature-link">Tüm Verilere Erişin <i class="fas fa-arrow-right"></i></a>
+            </div>
+        </div>
+    </section>
+
+    <hr>
+
+    <section class="value-proposition-section">
+        <h2>🚀 Neden TerraScope?</h2>
+        <div class="value-grid">
+            <div class="value-item">
+                <i class="fas fa-satellite value-icon"></i>
+                <h4>Gerçek Zamanlı Veri</h4>
+                <p>Yüksek çözünürlüklü uydu verileri sayesinde en güncel bilgilere ulaşın.</p>
+            </div>
+            <div class="value-item">
+                <i class="fas fa-brain value-icon"></i>
+                <h4>Yapay Zeka Destekli</h4>
+                <p>Veri analizi ve risk tahminleri, gelişmiş makine öğrenimi algoritmalarıyla yapılır.</p>
+            </div>
+            <div class="value-item">
+                <i class="fas fa-leaf value-icon"></i>
+                <h4>Sürdürülebilir Tarım</h4>
+                <p>Kaynak kullanımını optimize ederek çevreye duyarlı ve sürdürülebilir tarımı destekleyin.</p>
+            </div>
+        </div>
+    </section>
+
+
+{% endblock %}

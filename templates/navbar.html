@@ -1,0 +1,184 @@
+<nav class="navbar">
+    <div class="logo">
+        <a href="{{ url_for('home.index') }}">
+            <img src="{{ url_for('static', filename='images/logoNoBac.png') }}" alt="TerraScope Logo" class="logo-icon" />
+            <span class="logo-text">TerraScope</span>
+        </a>
+    </div>
+
+    <ul class="nav-links">
+        <li class="nav-item">
+            <a class="nav-link" href="{{ url_for('agricultural_analysis.agricultural_analysis_page') }}">
+                <i class="fas fa-leaf"></i> <span>Tarım</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" href="{{ url_for('fire_analysis.fire_analysis_page') }}">
+                <i class="fas fa-fire-alt"></i> <span>Yangın</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" href="{{ url_for('disease_risk.disease_risk_page') }}">
+                <i class="fas fa-bacteria"></i> <span>Hastalık</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" href="{{ url_for('moisture_analysis.moisture_analysis_page') }}">
+                <i class="fas fa-tint"></i> <span>Nem</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" href="{{ url_for('ndre_analysis.ndre_analysis_page') }}">
+                <i class="fas fa-chart-area"></i> <span>NDRE</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" href="{{ url_for('ndvi_anomaly.ndvi_anomaly_page') }}">
+                <i class="fas fa-exclamation-triangle"></i> <span>NDVI</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" href="{{ url_for('parcel_risk.parcel_risk_page') }}">
+                <i class="fas fa-map-marked-alt"></i> <span>Parsel</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" href="{{ url_for('yield_forecast_analysis.yield_forecast_page') }}">
+                <i class="fas fa-chart-line"></i> <span>Verim</span>
+            </a>
+        </li>
+    </ul>
+
+    <div class="nav-utility">
+        <a class="nav-link education-link" href="{{ url_for('education.education') }}">
+            <i class="fas fa-graduation-cap"></i>
+        </a>
+        <a class="nav-link contact-link" href="{{ url_for('contact.contact') }}">
+            <i class="fas fa-envelope"></i>
+        </a>
+        <div class="user-divider"></div>
+        <a class="user-profile" href="#">
+            <img src="https://ui-avatars.com/api/?name=User&background=2ecc71&color=fff" alt="Profile" />
+        </a>
+    </div>
+</nav>
+
+<style>
+:root {
+    --ts-primary: #2ecc71;
+    --ts-primary-dark: #27ae60;
+    --ts-bg-nav: #ffffff;
+    --ts-text-main: #2c3e50;
+    --ts-text-muted: #7f8c8d;
+    --ts-shadow-soft: 0 4px 15px rgba(0,0,0,0.05);
+    --ts-transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.navbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.5rem 2rem;
+    background: var(--ts-bg-nav);
+    box-shadow: var(--ts-shadow-soft);
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    height: 70px;
+}
+
+/* Logo Stili */
+.logo a {
+    display: flex;
+    align-items: center;
+    text-decoration: none;
+    gap: 10px;
+}
+
+.logo-icon {
+    width: 42px;
+    height: 42px;
+    transition: var(--ts-transition);
+}
+
+.logo-text {
+    font-size: 1.4rem;
+    font-weight: 800;
+    color: var(--ts-text-main);
+    letter-spacing: -0.5px;
+}
+
+/* Navigasyon Linkleri */
+.nav-links {
+    display: flex;
+    list-style: none;
+    gap: 5px;
+    margin: 0;
+    padding: 0;
+}
+
+.nav-link {
+    display: flex;
+    flex-direction: column; /* İkon üstte metin altta modern görünüm */
+    align-items: center;
+    padding: 8px 12px;
+    text-decoration: none;
+    color: var(--ts-text-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+    border-radius: 8px;
+    transition: var(--ts-transition);
+    min-width: 70px;
+}
+
+.nav-link i {
+    font-size: 1.2rem;
+    margin-bottom: 4px;
+}
+
+.nav-link:hover {
+    color: var(--ts-primary);
+    background: rgba(46, 204, 113, 0.08);
+    transform: translateY(-2px);
+}
+
+/* Aktif Sayfa Belirteci (Opsiyonel) */
+.nav-link.active {
+    color: var(--ts-primary);
+    background: rgba(46, 204, 113, 0.1);
+}
+
+/* Sağ Alan (Utility) */
+.nav-utility {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.user-divider {
+    width: 1px;
+    height: 30px;
+    background: #eee;
+    margin: 0 5px;
+}
+
+.user-profile img {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    transition: var(--ts-transition);
+}
+
+.user-profile:hover img {
+    border-color: var(--ts-primary);
+}
+
+/* Responsive Uyarı: Çok fazla öğe olduğu için mobil görünümde mutlaka hamburger menüye geçilmeli */
+@media (max-width: 1100px) {
+    .nav-link span {
+        display: none; /* Ekran daralınca sadece ikonlar kalsın */
+    }
+    .nav-links { gap: 2px; }
+}
+</style>

@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    body {
+        background: #f4f7fb;
+    }
+
+    .glass-card {
+        background: rgba(255,255,255,0.85);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border-radius: 18px;
+        border: 1px solid rgba(255,255,255,0.4);
+        box-shadow: 0 20px 40px rgba(0,0,0,.08);
+    }
+
+    .map-header {
+        background: linear-gradient(135deg, #1e293b, #0f172a);
+        color: #fff;
+        padding: 1rem 1.5rem;
+        font-weight: 600;
+        letter-spacing: .4px;
+    }
+
+    .map-hint {
+        font-size: .75rem;
+        background: rgba(255,255,255,.15);
+        padding: .35rem .6rem;
+        border-radius: 8px;
+    }
+
+    #map {
+        height: 75vh;
+        border-radius: 0 0 18px 18px;
+    }
+
+    .panel-title {
+        font-weight: 600;
+        letter-spacing: .3px;
+        color: #14532d;
+    }
+
+    .form-label {
+        font-size: .75rem;
+        text-transform: uppercase;
+        letter-spacing: .08em;
+        color: #64748b;
+        margin-bottom: .3rem;
+    }
+
+    .form-select,
+    .form-control {
+        border-radius: 12px;
+        border: 1px solid #e2e8f0;
+        padding: .6rem .75rem;
+        font-size: .9rem;
+    }
+
+    .form-select:focus,
+    .form-control:focus {
+        border-color: #22c55e;
+        box-shadow: 0 0 0 3px rgba(34,197,94,.15);
+    }
+
+    #submit-btn {
+        border-radius: 14px;
+        font-weight: 600;
+        letter-spacing: .3px;
+        padding: .75rem;
+        background: linear-gradient(135deg, #22c55e, #16a34a);
+        border: none;
+        transition: all .25s ease;
+    }
+
+    #submit-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 25px rgba(34,197,94,.35);
+    }
+
+    #report-area {
+        background: rgba(255,255,255,.7);
+        border-radius: 18px;
+        padding: 1.5rem;
+        box-shadow: inset 0 0 0 1px rgba(255,255,255,.5);
+    }
+
+    .empty-state {
+        text-align: center;
+        color: #94a3b8;
+        margin-top: 4rem;
+    }
+
+    .empty-state i {
+        font-size: 3rem;
+        margin-bottom: 1rem;
+        opacity: .5;
+    }
+
+    .empty-state p {
+        font-size: .95rem;
+        line-height: 1.6;
+    }
+</style>
+
+<div class="container-fluid px-4 mt-4">
+    <div class="row g-4">
+
+        <!-- MAP -->
+        <div class="col-md-7">
+            <div class="glass-card h-100">
+                <div class="map-header d-flex justify-content-between align-items-center">
+                    <span>
+                        <i class="fas fa-map-marked-alt me-2"></i>
+                        Parsel Seçimi
+                    </span>
+                    <span class="map-hint">
+                        Dikdörtgen / Poligon
+                    </span>
+                </div>
+                <div>
+                    <div id="map"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CONTROL PANEL -->
+        <div class="col-md-5 d-flex flex-column gap-4">
+
+            <div class="glass-card p-4">
+                <div class="panel-title mb-3">
+                    <i class="fas fa-leaf me-2"></i>
+                    Tarımsal Analiz
+                </div>
+
+                <form id="analysis-form">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Ürün Türü</label>
+                            <select id="crop_type" class="form-select">
+                                <option value="bugday">Buğday</option>
+                                <option value="aycicegi">Ayçiçeği</option>
+                                <option value="pamuk">Pamuk</option>
+                                <option value="misir">Mısır</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Analiz Tarihi</label>
+                            <input type="date" id="end_date" class="form-control">
+                        </div>
+                    </div>
+
+                    <input type="hidden" id="bbox" name="bbox">
+
+                    <button type="submit" id="submit-btn" class="w-100 mt-4">
+                        <i class="fas fa-satellite me-2"></i>
+                        Analizi Başlat
+                    </button>
+                </form>
+            </div>
+
+            <div id="report-area" class="flex-grow-1">
+                <div class="empty-state">
+                    <i class="fas fa-seedling"></i>
+                    <p>
+                        Haritadan bir alan seçin<br>
+                        analizi başlatın ve<br>
+                        <strong>akıllı tarımsal raporu</strong> burada görün
+                    </p>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<script src="{{ url_for('static', filename='scripts/map.js') }}"></script>
+<script src="{{ url_for('static', filename='scripts/parcel_risk_analysis.js') }}"></script>
+{% endblock %}

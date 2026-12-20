@@ -1,0 +1,341 @@
+{% extends "base.html" %}
+
+{% block title %}TerraScope Kullanım Kılavuzu ve Eğitim{% endblock %}
+
+{% block head %}
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css" crossorigin="anonymous" />
+{% endblock %}
+
+{% block content %}
+    <style>
+        /* --- GENEL STİLLER --- */
+        :root {
+            --primary-color: #004d40; /* Koyu Çam Yeşili */
+            --secondary-color: #6c757d;
+            --accent-color: #e65100; /* Turuncu Vurgu */
+            --light-bg: #f8f9fa;
+            --white: #ffffff;
+            --border-color: #e9ecef;
+            --spacing: 20px;
+            --font-family: 'Inter', sans-serif;
+        }
+
+        .guide-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: var(--spacing);
+        }
+
+        .page-header {
+            text-align: center;
+            margin-bottom: calc(var(--spacing) * 2);
+            padding-bottom: var(--spacing);
+            border-bottom: 3px solid var(--primary-color);
+        }
+
+        .page-header h1 {
+            color: var(--primary-color);
+            font-weight: 800;
+            margin-bottom: 5px;
+        }
+
+        /* --- SEKMELER (TABS) --- */
+        .tabs {
+            display: flex;
+            flex-wrap: wrap;
+            border-bottom: 1px solid var(--border-color);
+            margin-bottom: var(--spacing);
+        }
+
+        .tab-button {
+            padding: 12px 20px;
+            cursor: pointer;
+            border: none;
+            background-color: var(--light-bg);
+            color: var(--secondary-color);
+            font-weight: 600;
+            border-radius: 8px 8px 0 0;
+            transition: all 0.3s;
+            margin-right: 5px;
+            margin-bottom: -1px;
+            border: 1px solid var(--border-color);
+            border-bottom: none;
+        }
+
+        .tab-button.active {
+            background-color: var(--white);
+            color: var(--primary-color);
+            border-top: 3px solid var(--primary-color);
+            border-left: 1px solid var(--border-color);
+            border-right: 1px solid var(--border-color);
+            box-shadow: 0 -2px 5px rgba(0, 0, 0, 0.05);
+            padding-top: 14px;
+        }
+
+        .tab-content {
+            background-color: var(--white);
+            padding: calc(var(--spacing) * 1.5);
+            border-radius: var(--border-radius);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+            min-height: 400px;
+        }
+
+        /* --- İÇERİK STİLLERİ --- */
+        .content-header {
+            color: var(--accent-color);
+            border-bottom: 2px dashed var(--border-color);
+            padding-bottom: 10px;
+            margin-bottom: var(--spacing);
+            font-size: 1.8em;
+            font-weight: 700;
+        }
+
+        .module-card {
+            background-color: var(--light-bg);
+            padding: var(--spacing);
+            border-radius: 8px;
+            margin-bottom: var(--spacing);
+            border-left: 5px solid var(--primary-color);
+        }
+
+        .module-card h3 {
+            color: var(--primary-color);
+            margin-top: 0;
+            font-size: 1.4em;
+            margin-bottom: 10px;
+        }
+
+        .module-card ul {
+            list-style-type: none;
+            padding-left: 0;
+        }
+
+        .module-card li {
+            margin-bottom: 8px;
+            color: var(--secondary-color);
+            font-size: 0.95em;
+        }
+
+        .module-card li strong {
+            color: var(--text-color);
+            margin-right: 5px;
+        }
+
+        /* İndeks Kartları */
+        .index-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: var(--spacing);
+            margin-top: var(--spacing);
+        }
+
+        .index-card {
+            padding: var(--spacing);
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            transition: transform 0.3s;
+        }
+
+        .index-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .ndvi-card { border-top: 5px solid #28a745; background-color: #e9ffe9; }
+        .ndre-card { border-top: 5px solid #ffc107; background-color: #fff8e6; }
+        .ndmi-card { border-top: 5px solid #17a2b8; background-color: #e6f7fa; }
+
+        .index-card h4 {
+            font-size: 1.2em;
+            margin-top: 0;
+        }
+
+        /* Görselleştirme Alanı */
+        .visual-demo {
+            text-align: center;
+            margin: calc(var(--spacing) * 2) 0;
+        }
+        .visual-demo img {
+            max-width: 90%;
+            height: auto;
+            border-radius: var(--border-radius);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            margin-top: var(--spacing);
+        }
+
+        /* Uyarılar/Öneriler */
+        .tip-box {
+            padding: var(--spacing);
+            border-left: 4px solid var(--accent-color);
+            background-color: #fff3e0;
+            border-radius: 6px;
+            margin-top: var(--spacing);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .tabs { flex-direction: column; }
+            .tab-button { width: 100%; margin-bottom: 5px; }
+        }
+    </style>
+
+    <div class="guide-container">
+        <header class="page-header">
+            <h1><i class="fas fa-book-reader"></i> TerraScope Kullanım Kılavuzu ve Eğitim</h1>
+            <p class="subtitle">Uygulamanın modüler analiz yeteneklerini ve kullanılan temel uzaktan algılama metotlarını keşfedin.</p>
+        </header>
+
+        <div class="tabs">
+            <button class="tab-button active" onclick="openTab(event, 'Giris')"><i class="fas fa-flag"></i> Başlangıç Kılavuzu</button>
+            <button class="tab-button" onclick="openTab(event, 'Indeksler')"><i class="fas fa-chart-area"></i> Temel İndeksler (NDVI, NDRE)</button>
+            <button class="tab-button" onclick="openTab(event, 'Moduller')"><i class="fas fa-cubes"></i> Analiz Modülleri</button>
+            <button class="tab-button" onclick="openTab(event, 'Yontemler')"><i class="fas fa-brain"></i> Yapay Zeka Metotları</button>
+        </div>
+
+        <div id="Giris" class="tab-content">
+            <h2 class="content-header"><i class="fas fa-compass"></i> TerraScope'a Başlarken</h2>
+            <p>TerraScope, size akıllı tarım kararları vermeniz için tasarlanmış modüler bir platform sunar. Analizlere başlamak için 3 basit adım izlenir:</p>
+
+            <div class="metric-grid">
+                <div class="index-card ndre-card">
+                    <h4>1. Haritada Alan Seçimi</h4>
+                    <p>Öncelikle Harita üzerinde bir parsel sınırı çizin veya yükleyin (çoğunlukla dikdörtgen çizimi kullanılır). Uygulama, analizi yalnızca bu seçili coğrafi alan için yürütecektir.</p>
+                    <i class="fas fa-map-marked-alt fa-3x" style="color:#e65100; margin-top: 15px;"></i>
+                </div>
+                <div class="index-card ndmi-card">
+                    <h4>2. Tarih ve Analiz Modu Seçimi</h4>
+                    <p>İhtiyacınız olan Tarih Aralığını ve yapmak istediğiniz Analiz Modunu (NDVI, NDMI, vb.) ana kontrol panelinden seçin.</p>
+                    <i class="fas fa-calendar-alt fa-3x" style="color:#17a2b8; margin-top: 15px;"></i>
+                </div>
+                <div class="index-card ndvi-card">
+                    <h4>3. Görüntü Al ve Analiz Et</h4>
+                    <p>Görüntü Verisini Al butonu ile uydu görselini çekin. Ardından Gelişmiş Analiz Yap butonu ile detaylı raporu ve uzman önerilerini alın.</p>
+                    <i class="fas fa-chart-area fa-3x" style="color:#28a745; margin-top: 15px;"></i>
+                </div>
+            </div>
+
+            <div class="tip-box">
+                <i class="fas fa-lightbulb"></i> İpucu: Gelişmiş analizler (Hastalık Riski, Verim Açığı), genellikle tek bir tarih aralığı yerine "Geçmiş Performans" ile "Mevcut Durum" kıyaslaması gerektirir.
+            </div>
+        </div>
+
+        <div id="Indeksler" class="tab-content" style="display:none;">
+            <h2 class="content-header"><i class="fas fa-seedling"></i> Temel Tarımsal İndeksler</h2>
+            <p>Uygulamanın temelini oluşturan, bitki sağlığı ve nem durumunu gösteren kritik indeksler:</p>
+
+            <div class="index-grid">
+                <div class="index-card ndvi-card">
+                    <h4>1. NDVI (Normalized Difference Vegetation Index)</h4>
+                    <p><strong>Ne İşe Yarar:</strong> Bitki sağlığını ve yeşillik yoğunluğunu ölçer. Genel büyüme ve stresin ilk göstergesidir.</p>
+                    <p><strong>Değer Aralığı:</strong> -1.0 (Su/Kar) ile 1.0 (Yoğun Bitki Örtüsü). Tipik sağlıklı tarım alanı: 0.40 - 0.85 arasıdır.</p>
+                    <p><strong>Hesaplama:</strong> NIR - Red / NIR + Red</p>
+                </div>
+                <div class="index-card ndre-card">
+                    <h4>2. NDRE (Normalized Difference Red Edge)</h4>
+                    <p><strong>Ne İşe Yarar:</strong> Klorofil ve Azot seviyesini hassasça ölçer. Özellikle bitkiler olgunlaştığında (yüksek biyokütle) NDVI'ın doygunluğunu aşmak için kritiktir.</p>
+                    <p><strong>Önemi:</strong> Erken dönem Azot eksikliğini ve besin stresini saptamada daha etkilidir.</p>
+                    <p><strong>Hesaplama:</strong> NIR - Red Edge \ NIR + Red Edge</p>
+                </div>
+                <div class="index-card ndmi-card">
+                    <h4>3. NDMI (Normalized Difference Moisture Index)</h4>
+                    <p><strong>Ne İşe Yarar:</strong> Bitki ve toprak nem içeriğini gösterir. Sulama yönetiminde ve kuraklık takibinde temel araçtır.</p>
+                    <p><strong>Önemi:</strong> Su stresi veya aşırı sulamadan kaynaklanan sorunları tespit etmenizi sağlar.</p>
+                    <p><strong>Hesaplama:</strong> NIR - SWIR \ NIR + SWIR</p>
+                </div>
+            </div>
+
+            <div class="visual-demo">
+                <p style="font-style: italic; color: var(--primary-color);">Görselleştirme Örneği: NDVI Değerlerinin Uzamsal Dağılımı (Kırmızı = Düşük Sağlık, Yeşil = Yüksek Sağlık)</p>
+                <img src="{{ url_for('static', filename='images/ndvi.png') }}" alt="NDVI Demo Haritası" />
+            </div>
+        </div>
+
+        <div id="Moduller" class="tab-content" style="display:none;">
+            <h2 class="content-header"><i class="fas fa-cogs"></i> TerraScope Analiz Modülleri</h2>
+
+            <div class="module-card">
+                <h3>1. Zaman Serisi ve İstatistiksel Analiz</h3>
+                <ul>
+                    <li><strong>İşlev:</strong> Belirli bir dönemdeki NDVI/EVI değişimlerini izler ve trendleri (Polyfit) çıkarır.</li>
+                    <li><strong>Kullanım Amacı:</strong> Arazinin mevsimsel gelişim hızını ve genel sağlık notunu belirler.</li>
+                    <li><strong>Çıktı:</strong> Zaman Serisi Grafiği, Alanın Stres Oranları, Histogram ve Isı Haritası.</li>
+                </ul>
+            </div>
+            <div class="module-card" style="border-left-color: var(--danger-color);">
+                <h3>2. Hastalık Riski Analizi (ML)</h3>
+                <ul>
+                    <li><strong>İşlev:</strong> NDVI, NDRE, NDMI gibi birden fazla indeks verisini kullanarak Random Forest (Rastgele Orman) ile piksel bazında risk sınıflandırması yapar.</li>
+                    <li><strong>Kullanım Amacı:</strong> Erken dönem hastalık, zararlı veya ciddi stres riskine sahip kritik alanları belirler.</li>
+                    <li><strong>Çıktı:</strong> Risk Haritası ve Güven Haritası (Müdahale önceliklendirmesi için).</li>
+                </ul>
+            </div>
+            <div class="module-card" style="border-left-color: var(--info-color);">
+                <h3>3. Verim Tahmini ve Açık Analizi</h3>
+                <ul>
+                    <li><strong>İşlev:</strong> Mevcut NDVI'ı (Güncel Tarih) geçmişteki en iyi performansla (Max NDVI) karşılaştırır.</li>
+                    <li><strong>Kullanım Amacı:</strong> Arazinin potansiyel verimine göre ne kadar geride olduğunu (% yüzdesel açık) tahmin eder.</li>
+                    <li><strong>Çıktı:</strong> Verim Açığı Haritası (Kırmızı=Yüksek Açık) ve Kritik Eylem Önerileri.</li>
+                </ul>
+            </div>
+        </div>
+
+        <div id="Yontemler" class="tab-content" style="display:none;">
+            <h2 class="content-header"><i class="fas fa-microscope"></i> Yapay Zeka ve İstatistik Metotları</h2>
+
+            <div class="module-card" style="border-left-color: #007BFF;">
+                <h3>Isolation Forest ve K-Means (Anomali Tespiti)</h3>
+                <p><strong>Ne İşe Yarar:</strong> Veri kümesindeki normalden olağan dışı davranışları (uç değerleri) tespit eder.</p>
+                <ul>
+                    <li><strong>Isolation Forest:</strong> Yüksek boyutlu verilerde bile hızlı ve etkili anomali skorları üretir. (Örn: Nem veya NDVI değişimindeki kritik sapmalar.)</li>
+                    <li><strong>K-Means:</strong> Normal ve anormal değişim bölgelerini istatistiksel olarak iki veya daha fazla gruba ayırır.</li>
+                </ul>
+            </div>
+
+            <div class="module-card" style="border-left-color: #FD7E14;">
+                <h3>Random Forest ve SMOTE (Sınıflandırma)</h3>
+                <p><strong>Ne İşe Yarar:</strong> Yüksek doğrulukla piksel bazında risk sınıflandırması yapar (Hastalık Analizi).</p>
+                <ul>
+                    <li><strong>Random Forest:</strong> Çok sayıda karar ağacı kullanarak hataları minimize eder ve genel tahmin gücünü artırır.</li>
+                    <li><strong>SMOTE (Sentetik Azınlık Örneklemesi):</strong> Yüksek riskli (azınlık) parsellerin yetersiz olduğu durumlarda sentetik örnekler üreterek modelin bu kritik sınıfları doğru öğrenmesini sağlar.</li>
+                </ul>
+            </div>
+
+            <div class="module-card" style="border-left-color: #28A745;">
+                <h3>Polyfit (Trend Analizi)</h3>
+                <p><strong>Ne İşe Yarar:</strong> NDVI zaman serisi verilerinde uzun vadeli artış/azalış eğilimlerini (trendleri) belirlemek için polinomlar kullanır.</p>
+                <p><strong>Önemi:</strong> Bitki sağlığının hızla kötüleşip kötüleşmediğini veya istikrarlı bir şekilde iyileşip iyileşmediğini gösteren kritik bir göstergedir.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function openTab(evt, tabName) {
+            var i, tabcontent, tablinks;
+
+            // Tüm içerikleri gizle
+            tabcontent = document.getElementsByClassName("tab-content");
+            for (i = 0; i < tabcontent.length; i++) {
+                tabcontent[i].style.display = "none";
+            }
+
+            // Tüm butonlardaki aktif sınıfı kaldır
+            tablinks = document.getElementsByClassName("tab-button");
+            for (i = 0; i < tablinks.length; i++) {
+                tablinks[i].className = tablinks[i].className.replace(" active", "");
+            }
+
+            // Seçilen içeriği göster ve butonu aktif yap
+            document.getElementById(tabName).style.display = "block";
+            evt.currentTarget.className += " active";
+        }
+
+        // Sayfa yüklendiğinde varsayılan sekmeyi aç
+        document.addEventListener('DOMContentLoaded', function() {
+            // İlk sekme olan "Giris" sekmesini otomatik aç
+            document.querySelector('.tab-button').click();
+
+            // Eğer resim için yer tutucu kullanıyorsanız, buraya resim URL'si ekleyin
+            // Örneğin: var ndviDemoImage = document.getElementById('ndvi-demo-img');
+            // if (ndviDemoImage) { ndviDemoImage.src = "{{ url_for('static', filename='images/ndvi.png') }}"; }
+        });
+    </script>
+{% endblock %}

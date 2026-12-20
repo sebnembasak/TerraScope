@@ -1,0 +1,374 @@
+{% extends "base.html" %}
+
+{% block title %}Tarım Analizi{% endblock %}
+
+{% block head %}
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css" crossorigin="anonymous" />
+{% endblock %}
+
+{% block content %}
+    <style>
+        /* --- GENEL TASARIM VE DEĞİŞKENLER --- */
+        :root {
+            --primary-color: #004d40; /* Koyu Çam Yeşili - Ana Aksiyon */
+            --secondary-color: #6c757d; /* Gri - İkincil */
+            --success-color: #28a745; /* Yeşil */
+            --danger-color: #dc3545; /* Kırmızı */
+            --info-color: #17a2b8; /* Turkuaz */
+            --light-bg: #f8f9fa; /* Açık arka plan */
+            --white: #ffffff;
+            --border-color: #e9ecef; /* Sınır rengi */
+
+            --font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            --border-radius: 8px;
+            --spacing: 15px;
+        }
+
+        body {
+            font-family: var(--font-family);
+            background-color: var(--light-bg);
+            color: #333;
+            line-height: 1.6;
+        }
+
+        /* --- BAŞLIK STİLİ --- */
+        .analysis-header {
+            padding: var(--spacing);
+            text-align: center;
+            border-bottom: 2px solid var(--primary-color);
+            margin-bottom: calc(var(--spacing) * 2);
+        }
+
+        .analysis-header h1 {
+            color: var(--primary-color);
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .subtitle {
+            color: var(--secondary-color);
+            font-size: 0.95em;
+        }
+
+        .analysis-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 var(--spacing);
+        }
+
+        /* --- ANA DÜZEN (Harita + Kontrol) --- */
+        .analysis-layout {
+            display: flex;
+            gap: var(--spacing);
+            margin-bottom: calc(var(--spacing) * 2);
+            align-items: flex-start; /* Üstten hizala */
+        }
+
+        /* Harita ve Bilgi Bölümü */
+        .map-section {
+            flex: 2; /* Daha geniş alan kaplar */
+            display: flex;
+            flex-direction: column;
+            gap: var(--spacing);
+        }
+
+        /* Kontrol Form Bölümü */
+        .control-panel {
+            flex: 1; /* Daha dar alan kaplar */
+        }
+
+        .card {
+            background-color: var(--white);
+            padding: var(--spacing);
+            border-radius: var(--border-radius);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        }
+
+        /* Harita Stili */
+        .map-card {
+            min-height: 450px;
+            height: 450px !important;
+            padding: 0; /* Haritanın tam kartı doldurması için */
+        }
+
+        #map {
+            width: 100%;
+            height: 100%;
+            border-radius: var(--border-radius);
+        }
+
+        /* Bölge Bilgisi Stili */
+        #region-info h2 {
+            font-size: 1.1em;
+            color: var(--secondary-color);
+            border-bottom: 1px dashed var(--border-color);
+            padding-bottom: 8px;
+            margin-top: 0;
+            margin-bottom: var(--spacing);
+        }
+
+        .info-text {
+            color: var(--danger-color);
+            font-weight: 500;
+        }
+
+        /* --- FORM STİLLERİ --- */
+        .form-card h2 {
+            font-size: 1.2em;
+            color: var(--primary-color);
+            margin-top: 0;
+            margin-bottom: calc(var(--spacing) * 1.5);
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .data-form {
+            display: flex;
+            flex-direction: column;
+            gap: var(--spacing);
+        }
+
+        .form-group label {
+            font-weight: 500;
+            margin-bottom: 5px;
+            display: block;
+            color: #555;
+            font-size: 0.9em;
+        }
+
+        .form-group select,
+        .date-group input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #ccc;
+            border-radius: calc(var(--border-radius) / 2);
+            font-size: 1em;
+            transition: all 0.3s;
+            background-color: var(--light-bg);
+            box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.05);
+        }
+
+        .form-group select:focus,
+        .date-group input:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(0, 77, 64, 0.15);
+            outline: none;
+            background-color: var(--white);
+        }
+
+        .date-group {
+            display: flex;
+            gap: var(--spacing);
+        }
+
+        .date-group .form-group {
+            flex: 1;
+        }
+
+        /* Buton Stili */
+        .btn-full-width {
+            width: 100%;
+            padding: 15px 20px;
+            margin-top: calc(var(--spacing) / 2);
+            background-color: var(--primary-color);
+            color: var(--white);
+            border: none;
+            border-radius: var(--border-radius);
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.3s, transform 0.1s;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn-full-width:hover {
+            background-color: #00332d;
+            box-shadow: 0 6px 8px rgba(0, 0, 0, 0.15);
+        }
+
+        /* --- SONUÇ ALANI --- */
+        .analysis-results-section {
+            margin-top: var(--spacing);
+        }
+
+        .analysis-results-section h2 {
+            color: var(--primary-color);
+            padding-bottom: 10px;
+            border-bottom: 1px dashed var(--border-color);
+            margin-bottom: var(--spacing);
+        }
+
+        .image-display {
+            position: relative;
+            min-height: 300px; /* Yer tutucu için */
+            background-color: #e9ecef;
+            border-radius: var(--border-radius);
+            overflow: hidden;
+            margin-bottom: var(--spacing);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #satellite-image {
+            display: none; /* Başlangıçta gizli */
+            width: 100%;
+            height: auto;
+            max-height: 500px;
+            object-fit: contain;
+            transition: opacity 0.5s;
+        }
+
+        .image-placeholder-text {
+            color: var(--secondary-color);
+            font-style: italic;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .analysis-controls {
+            text-align: center;
+            margin-bottom: calc(var(--spacing) * 2);
+        }
+
+        .btn-lg {
+            padding: 15px 30px;
+            font-size: 1.1em;
+            background-color: var(--info-color);
+            color: var(--white);
+            border: none;
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        .btn-lg:hover {
+            background-color: #117a8b;
+        }
+
+        .results-box {
+            min-height: 100px;
+            padding: var(--spacing);
+            border: 1px dashed var(--border-color);
+            border-radius: var(--border-radius);
+            background-color: var(--light-bg);
+        }
+
+        .empty-state {
+            color: var(--secondary-color);
+            text-align: center;
+            font-style: italic;
+        }
+
+        /* --- RESPONSIVE DÜZEN --- */
+        @media (max-width: 992px) {
+            .analysis-layout {
+                flex-direction: column;
+            }
+            .map-section, .control-panel {
+                flex: none;
+                width: 100%;
+            }
+        }
+    </style>
+
+    <div class="analysis-container">
+        <div class="analysis-header">
+            <h1><i class="fas fa-map-marked-alt"></i> Tarım Analizi: Uydu Verisi</h1>
+            <p class="subtitle">Tarlalarınızın sağlık durumunu, arazi kullanımını ve çevresel risklerini analiz edin. Lütfen haritada bir alan çizerek başlayın.</p>
+        </div>
+
+        <div class="analysis-layout">
+
+            <div class="map-section">
+                <div id="map" class="card map-card"></div>
+
+                <div id="region-info" class="card">
+                    <h2><i class="fas fa-ruler-combined"></i> Seçili Bölge Bilgisi</h2>
+                    <p id="area-size" class="info-text">Henüz bir alan seçilmedi. Haritada bir alan çizin (Örn: Dikdörtgen).</p>
+                </div>
+            </div>
+
+            <div class="control-panel">
+                <div class="card form-card">
+                    <h2><i class="fas fa-satellite-dish"></i> Görüntü Alım Kontrolü</h2>
+                    <form id="image-form" method="POST" class="data-form">
+
+                        <div class="form-group">
+                            <label for="mode"><i class="fas fa-layer-group"></i> Analiz Modu:</label>
+                            <select id="mode" name="mode">
+                                <optgroup label="Bitki Sağlığı Endeksleri">
+                                    <option value="ndvi">NDVI (Normalleştirilmiş Bitki Örtüsü)</option>
+                                    <option value="evi">EVI (Gelişmiş Bitki Örtüsü)</option>
+                                    <option value="ndre">NDRE (Kırmızı Kenar)</option>
+                                    <option value="max_ndvi">Max NDVI (Maksimum Sağlık)</option>
+                                </optgroup>
+                                <optgroup label="Su ve Nem Analizi">
+                                    <option value="ndmi">NDMI (Normalleştirilmiş Fark Nem İndeksi)</option>
+                                    <option value="msi">MSI (Nem Stresi İndeksi)</option>
+                                </optgroup>
+                                <optgroup label="Temel Görüntüleme">
+                                    <option value="true_color">Gerçek Renk</option>
+                                    <option value="false_color">Sahte Renk (Bitki Vurgusu)</option>
+                                    <option value="truecoloroptimizedl2a">Optimized Gerçek Renk</option>
+                                    <option value="swir">SWIR (Kısa Dalga Kızılötesi)</option>
+                                </optgroup>
+                                <optgroup label="Arazi Risk ve Kullanım Analizi">
+                                    <option value="nbr">NBR (Yanmış Alan İndeksi)</option>
+                                    <option value="barren_soil">Çorak Toprak Analizi</option>
+                                    <option value="landslide">Heyelan Bölgesi</option>
+                                    <option value="forest_cut">Ormansızlaşma</option>
+                                    <option value="lda">Arazi Kullanım</option>
+                                </optgroup>
+                                <optgroup label="Özel İşlemler">
+                                    <option value="cloudless">Bulutsuz Kompozit</option>
+                                    <option value="cloudlesssentinel">Bulutsuz Sentinel</option>
+                                    <option value="greencity">Yeşil Şehir Analizi</option>
+                                </optgroup>
+                            </select>
+                        </div>
+
+                        <div class="date-group">
+                            <div class="form-group">
+                                <label for="start_date">Başlangıç Tarihi:</label>
+                                <input type="date" id="start_date" name="start_date" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="end_date">Bitiş Tarihi:</label>
+                                <input type="date" id="end_date" name="end_date" required>
+                            </div>
+                        </div>
+
+                        <input type="hidden" id="bbox" name="bbox">
+                        <button type="submit" class="btn-full-width">
+                            <i class="fas fa-download"></i> Görüntü Verisini Al ve Haritada Göster
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="analysis-results-section card">
+            <h2><i class="fas fa-image"></i> Uydu Görüntü ve Analiz Sonuçları</h2>
+
+            <div class="image-display">
+                <img id="satellite-image" src="" alt="Uydu Görüntüsü Yüklenecek" style="display: none;">
+                <p class="image-placeholder-text" id="image-placeholder">Lütfen haritada bir bölge seçin ve görüntü almak için butona tıklayın.</p>
+            </div>
+
+            <div class="analysis-controls">
+                <button id="analyze-button" class="btn btn-lg">
+                    <i class="fas fa-chart-area"></i> Gelişmiş Analiz Yap (Seçili Görüntü Üzerinde)
+                </button>
+            </div>
+
+            <div id="analysis-results" class="results-box">
+                <p class="empty-state">Analiz sonuçlarını görmek için yukarıdaki butona tıklayın.</p>
+            </div>
+        </div>
+    </div>
+
+<script src="{{ url_for('static', filename='scripts/map.js') }}"></script>
+<script src="{{ url_for('static', filename='scripts/analysis_agricultural.js') }}"></script>
+
+{% endblock %}

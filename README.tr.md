@@ -1,0 +1,183 @@
+# TerraScope
+
+[![CI](https://github.com/sebnembasak/TerraScope/actions/workflows/ci.yml/badge.svg)](https://github.com/sebnembasak/TerraScope/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/python-3.12-blue)
+![Lisans](https://img.shields.io/badge/lisans-MIT-green)
+
+**Tarım parselleri için uydu tabanlı ürün izleme.**
+TerraScope, Sentinel-2 L2A görüntülerini Sentinel Hub Process API üzerinden çeker ve haritada
+çizdiğiniz alan için bitki örtüsü, nem, stres ve değişim analizleri üretir.
+
+[English README](README.md)
+
+---
+
+## Özellikler
+
+| Analiz | Ne yapar | İndeks / yöntem |
+|---|---|---|
+| **Görüntü görüntüleyici** | Gerçek renk, sahte renk, SWIR ve indeks görselleri | Moda özel evalscript |
+| **Bitki sağlığı** | Bitki canlılığının zaman serisi, dağılımı ve eğilimi | NDVI, EVI, max NDVI, z-skoru, doğrusal eğilim |
+| **Değişim tespiti** | İki dönemi karşılaştırır, anlamlı düşüşleri işaretler | Mutlak eşikli ΔNDVI (K-Means / Isolation Forest opsiyonel) |
+| **Klorofil ve azot** | Kanopi klorofil durumu | NDRE |
+| **Nem** | Su içeriği ve nem anomalileri | NDMI, Isolation Forest |
+| **Bitki stresi** | Piksel bazlı stres sınıflandırması | NDVI + NDRE + MSI, Random Forest |
+| **Parsel riski** | Buğday, mısır, ayçiçeği ve pamuk için ürüne ve gelişim dönemine duyarlı risk skoru | Bulut maskeli 10 m küp (SCL), fenoloji takvimi |
+| **Verim açığı** | Güncel bitki örtüsünü aynı tarlanın geçmişteki en iyi durumuyla karşılaştırır | NDVI ve geçmiş maksimum |
+| **Yangın hasarı** | Yangın tarihinden sonra yanan alan ve şiddeti | dNBR |
+| **Arazi örtüsü değişimi** | Çıplak toprak, heyelan, ormansızlaşma ve kentsel yeşil alan | Özel evalscript'ler |
+
+## Mimari
+
+```mermaid
+flowchart LR
+    UI["Tarayıcı<br/>Leaflet harita + formlar"] -->|JSON: bbox, tarihler| API["Flask blueprint'leri<br/>Pydantic doğrulama"]
+    API --> SVC["Analiz servisleri"]
+    SVC --> CLIENT["SentinelClient"]
+    CLIENT -->|"evalscript (FLOAT32)"| SH[("Sentinel Hub<br/>Process API")]
+    CLIENT --> NORM["İndeks normalizasyonu"]
+    NORM --> SVC
+    SVC --> ML["İstatistik ve ML<br/>NumPy · scikit-learn"]
+    ML --> OUT["İstatistik + grafikler<br/>(base64 PNG)"]
+    OUT --> API
+```
+
+- **`routes/`** — her sayfa/endpoint için bir blueprint. İstek gövdeleri Pydantic ile doğrulanır
+  (`routes/schemas.py`); tüm hatalar `{"error", "code", "details?"}` biçiminde döner, hata
+  ayrıntıları (stack trace) sunucudan dışarı çıkmaz (`routes/error_handlers.py`).
+- **`services/`** — analiz mantığı. Servisler özel hata sözlükleri döndürmek yerine
+  `NoDataError` (HTTP 422) gibi alan hataları fırlatır (`utils/errors.py`).
+- **`core/`** — Sentinel Hub istemcisi, indeks formülleri ve yeniden kullanılabilir Random
+  Forest pipeline'ı.
+- **`evalscripts/`** — bir kayıt (registry) üzerinden seçilen Sentinel Hub evalscript'leri.
+- **`config/`** — ortam profilleri (`development`, `testing`, `production`) ve eşikler.
+
+## Spektral indeksler
+
+| İndeks | Formül (Sentinel-2 bantları) | Kullanım |
+|---|---|---|
+| NDVI | (B08 − B04) / (B08 + B04) | Bitki canlılığı |
+| EVI | 2.5 · (B08 − B04) / (B08 + 6·B04 − 7.5·B02 + 1) | Yoğun kanopide canlılık |
+| NDRE | (B8A − B05) / (B8A + B05) | Klorofil, azot |
+| NDMI | (B08 − B11) / (B08 + B11) | Kanopi su içeriği |
+| MSI | B11 / B08 | Nem stresi |
+| NBR / dNBR | (B08 − B12) / (B08 + B12); NBR<sub>önce</sub> − NBR<sub>sonra</sub> | Yangın şiddeti |
+
+10 m parsel küpü tüm indekslerde dar NIR bandı B8A'yı kullanır; bulut ve bulut gölgelerini
+Sahne Sınıflandırma Katmanı (SCL) ile maskeler.
+
+## Kurulum
+
+### Gereksinimler
+
+- Python 3.12
+- OAuth client'ı olan bir Sentinel Hub hesabı
+  ([Sentinel Hub](https://www.sentinel-hub.com/) veya ücretsiz
+  [Copernicus Data Space Ecosystem](https://dataspace.copernicus.eu/))
+
+### Adımlar
+
+```bash
+git clone https://github.com/sebnembasak/TerraScope.git
+cd TerraScope
+make install            # .venv oluşturur, bağımlılıkları kurar
+cp .env.example .env    # SH_CLIENT_ID ve SH_CLIENT_SECRET değerlerini girin
+make models             # sınıflandırıcıları models/ altına eğitir
+make run                # http://127.0.0.1:5000
+```
+
+`make` olmadan:
+
+```bash
+python3.12 -m venv .venv && source .venv/bin/activate
+pip install -r requirements-dev.txt
+python -m scripts.train_models
+flask --app wsgi run --debug
+```
+
+### Yapılandırma
+
+| Değişken | Zorunlu | Açıklama |
+|---|---|---|
+| `SH_CLIENT_ID`, `SH_CLIENT_SECRET` | evet | Sentinel Hub OAuth client'ı |
+| `SH_INSTANCE_ID` | hayır | Yalnızca OGC servisleri için |
+| `TERRASCOPE_ENV` | hayır | `development` (varsayılan), `testing` veya `production` |
+| `TERRASCOPE_SECRET_KEY` | üretimde | Flask gizli anahtarı |
+| `TERRASCOPE_LOG_LEVEL` | hayır | Profilin log seviyesini değiştirir |
+| `TERRASCOPE_CORS_ORIGINS` | hayır | API'yi çağırabilecek origin'ler (virgülle ayrılmış) |
+
+### Üretim
+
+```bash
+TERRASCOPE_ENV=production TERRASCOPE_SECRET_KEY=... gunicorn wsgi:app
+```
+
+`GET /health`, sağlık kontrolü için `{"status": "ok"}` döner.
+
+## API
+
+Tüm analiz endpoint'leri JSON gövde alır ve JSON döner. `bbox` WGS84'te
+`[min_lon, min_lat, max_lon, max_lat]` biçimindedir (virgülle ayrılmış metin de kabul edilir);
+alan en fazla 2.500 km² olabilir. Tarihler `YYYY-AA-GG` biçimindedir. Endpoint listesi ve örnek
+istek için [İngilizce README](README.md#api) bölümüne bakın.
+
+Hata yanıtları:
+
+| Durum | `code` | Ne zaman |
+|---|---|---|
+| 400 | `INVALID_REQUEST` | Eksik veya geçersiz alan (`details` içinde) |
+| 422 | `NO_DATA` | Alan ve tarihler için kullanılabilir görüntü yok |
+| 502 | `UPSTREAM_ERROR` | Sentinel Hub isteği başarısız |
+| 500 | `INTERNAL_ERROR` | Beklenmeyen sunucu hatası |
+
+## Geliştirme
+
+```bash
+make check      # ruff lint + format kontrolü, mypy, pytest
+make format     # ruff ile biçimlendirme
+pre-commit install
+```
+
+Testler Sentinel Hub'ı çağırmaz; dış istekler sahte (fake) nesnelerle değiştirilir. CI aynı
+kontrolleri her push ve pull request'te çalıştırır.
+
+## Veri ve modeller
+
+Veri setleri ve eğitilmiş modeller depoda tutulmaz.
+
+- **Görüntüler** ihtiyaç anında Sentinel Hub'dan çekilir.
+- **Sınıflandırıcılar** (`models/*.joblib`) yerelde `make models` ile üretilir.
+
+## Sınırlamalar
+
+TerraScope aktif olarak geliştiriliyor. Sonuçlar tarımsal tavsiye değil, karar destek amaçlıdır:
+
+- Stres ve ürün türü sınıflandırıcıları etiketli saha verisiyle değil, **sentetik** indeks
+  aralıklarıyla eğitilmiştir; çıktıları gösterim amaçlıdır.
+- Analizler çizilen poligonun sınırlayıcı kutusu (bbox) üzerinde çalışır; parsel dışındaki
+  pikseller de hesaba katılır.
+- Bazı tek indeksli evalscript'ler henüz bulut maskelemiyor; bazı zaman serileri Sentinel-2
+  geçişlerini kaçırabilecek dar pencerelerle çekiliyor.
+- Sonuçlar görsel olarak sunuluyor, henüz haritada coğrafi konumlu katman olarak gösterilmiyor.
+
+## Yol haritası
+
+- Tüm evalscript'lerde bulut maskesi ve B8A tutarlılığı; Statistical API ile bulutsuz
+  mozaiklerden zaman serisi
+- Poligona tam uyumlu analiz ve haritada coğrafi konumlu sonuç katmanları
+- Her analiz için yapılandırılmış JSON sonuç, şablonlarla gösterim
+- Gerçek etiketli veriyle ve mekânsal çapraz doğrulamayla eğitilmiş sınıflandırıcılar
+- İstek önbelleği, hız sınırlama ve konteyner tabanlı yayın
+- Kayıtlı parseller ve analiz geçmişi
+
+## Teşekkür ve atıflar
+
+- Değiştirilmiş Copernicus Sentinel verisi içerir; Sentinel Hub ile işlenmiştir.
+- Harita: [Leaflet](https://leafletjs.com/), OpenStreetMap katmanları
+  (© OpenStreetMap katkıcıları).
+- İndeks evalscript'leri [Sentinel Hub custom scripts](https://custom-scripts.sentinel-hub.com/)
+  koleksiyonundan uyarlanmıştır.
+
+## Lisans
+
+[MIT](LICENSE) © 2026 Şebnem Başak

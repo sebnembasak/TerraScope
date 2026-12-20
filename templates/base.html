@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="{{ url_for('static', filename='images/logoNoBac.png') }}" type="image/png">
+    <title>{% block title %}TerraScope - Akıllı Tarım Platformu{% endblock %}</title>
+
+    <!-- Google Fonts: Inter - Modern, nötr ve profesyonel bir font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Font Awesome: İkonlar için -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <!-- Özel TerraScope CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles/agri_base.css') }}">
+
+    <!-- Harita görselleştirmesi (Leaflet) -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css"
+          xintegrity="sha512-Rksm5RenBEKSFL7qBL+tGdsAhmB+I6+sILuKjsdIqHE6C+EW2V8LjT+bVpWc8QtA+VDMccK6ymwM8k+z9SPlkGg=="
+          crossorigin=""/>
+</head>
+<body>
+
+    <header class="app-header">
+        {% include 'navbar.html' %}
+    </header>
+
+    <!-- Ana İçerik Alanı - Daha fazla boşluk (padding) ve temiz bir arka plan önerilir -->
+    <div class="container main-content-area">
+        {% block content %}
+        <!-- Sayfaya özel içerik (Gösterge tablosu, Harita görünümleri, Veri formları) buraya gelir -->
+        {% endblock %}
+    </div>
+
+    <!-- Ortak Alt Bilgi (Footer) - Daha sade ve teknik bir görünüm -->
+<footer class="app-footer">
+    <div class="footer-content">
+        <p><strong>&copy; 2025 TerraScope</strong> | Akıllı Tarım Çözümleri</p>
+        <div class="footer-links">
+            <a href="#"><i class="fas fa-headset" style="margin-right: 5px;"></i> Şebnem Başak</a>
+            <a href="#"><i class="fas fa-file-alt" style="margin-right: 5px;"></i> Gizlilik Politikası</a>
+        </div>
+    </div>
+</footer>
+
+    <!-- Ortak JS Kütüphaneleri -->
+    <script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"
+            xintegrity="sha512-XQoYMqMTK8LvdxFBxH5tI85fB39S3lB6j3lC0N2Xn5s1/s11z+r9jP0K5G2zP2f1t1l3V9g9"
+            crossorigin=""></script>
+    <script src="{{ url_for('static', filename='scripts/main.js') }}"></script>
+    <script src="{{ url_for('static', filename='scripts/map.js') }}"></script>
+</body>
+</html>

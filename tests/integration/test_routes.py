@@ -1,0 +1,169 @@
+from __future__ import annotations
+
+from typing import Any
+
+import pytest
+from flask.testing import FlaskClient
+from sentinelhub.exceptions import DownloadFailedException
+
+from routes import disease_risk_route, ndvi_anomaly_route
+from utils.errors import NoDataError
+
+VALID_BBOX = [32.40, 37.80, 32.50, 37.90]
+VALID_RANGE = {"bbox": VALID_BBOX, "start_date": "2025-06-01", "end_date": "2025-06-30"}
+
+PAGES = [
+    "/",
+    "/education",
+    "/contact",
+    "/data_analyze",
+    "/agricultural_analysis",
+    "/disease_risk",
+    "/fire_analysis",
+    "/green_city_analysis",
+    "/moisture_analysis",
+    "/ndre_analysis",
+    "/ndvi_anomaly",
+    "/parcel_risk",
+    "/yield_forecast_analysis",
+]
+
+
+@pytest.mark.parametrize("path", PAGES)
+def test_pages_render(client: FlaskClient, path: str) -> None:
+    assert client.get(path).status_code == 200
+
+
+def test_health(client: FlaskClient) -> None:
+    response = client.get("/health")
+    assert response.status_code == 200
+    assert response.get_json() == {"status": "ok"}
+
+
+def test_removed_debug_endpoint_is_gone(client: FlaskClient) -> None:
+    assert client.get("/test_connection").status_code == 404
+
+
+def test_non_json_body_is_rejected(client: FlaskClient) -> None:
+    response = client.post("/disease_risk", data="bbox=1,2,3,4")
+    assert response.status_code == 400
+    assert response.get_json()["code"] == "INVALID_REQUEST"
+
+
+@pytest.mark.parametrize(
+    ("payload", "field"),
+    [
+        ({"bbox": "x", "start_date": "2025-06-01", "end_date": "2025-06-30"}, "bbox"),
+        (
+            {
+                "bbox": [32.5, 37.8, 32.4, 37.9],
+                **{k: VALID_RANGE[k] for k in ("start_date", "end_date")},
+            },
+            "bbox",
+        ),
+        ({"bbox": [20, 30, 40, 50], "start_date": "2025-06-01", "end_date": "2025-06-30"}, "bbox"),
+        ({"bbox": VALID_BBOX, "start_date": "2025-13-01", "end_date": "2025-06-30"}, "start_date"),
+        ({"bbox": VALID_BBOX, "start_date": "2025-06-01", "end_date": "2999-01-01"}, "end_date"),
+        ({"bbox": VALID_BBOX, "end_date": "2025-06-30"}, "start_date"),
+        ({**VALID_RANGE, "start_date": "2025-07-01"}, ""),
+    ],
+)
+def test_invalid_payload_returns_field_details(
+    client: FlaskClient, payload: dict[str, Any], field: str
+) -> None:
+    response = client.post("/disease_risk", json=payload)
+    body = response.get_json()
+
+    assert response.status_code == 400
+    assert body["code"] == "INVALID_REQUEST"
+    assert field in {detail["field"] for detail in body["details"]}
+    assert "traceback" not in body
+
+
+def test_bbox_accepts_comma_separated_string(
+    client: FlaskClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    captured: dict[str, Any] = {}
+
+    def fake_analysis(bbox: Any, start: str, end: str) -> dict[str, Any]:
+        captured.update(bbox=bbox, start=start, end=end)
+        return {"stats": {}}
+
+    monkeypatch.setattr(disease_risk_route, "disease_risk_analysis", fake_analysis)
+    response = client.post("/disease_risk", json={**VALID_RANGE, "bbox": "32.4,37.8,32.5,37.9"})
+
+    assert response.status_code == 200
+    assert captured == {
+        "bbox": (32.4, 37.8, 32.5, 37.9),
+        "start": "2025-06-01",
+        "end": "2025-06-30",
+    }
+
+
+def test_unexpected_error_hides_internals(
+    client: FlaskClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def explode(*_: Any) -> None:
+        raise RuntimeError("internal secret detail")
+
+    monkeypatch.setattr(disease_risk_route, "disease_risk_analysis", explode)
+    response = client.post("/disease_risk", json=VALID_RANGE)
+
+    assert response.status_code == 500
+    assert response.get_json()["code"] == "INTERNAL_ERROR"
+    assert "internal secret detail" not in response.get_data(as_text=True)
+
+
+def test_no_data_maps_to_422(client: FlaskClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    def no_data(*_: Any) -> None:
+        raise NoDataError()
+
+    monkeypatch.setattr(disease_risk_route, "disease_risk_analysis", no_data)
+    response = client.post("/disease_risk", json=VALID_RANGE)
+
+    assert response.status_code == 422
+    assert response.get_json()["code"] == "NO_DATA"
+
+
+def test_sentinel_hub_failure_maps_to_502(
+    client: FlaskClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def upstream_down(*_: Any) -> None:
+        raise DownloadFailedException("token expired")
+
+    monkeypatch.setattr(disease_risk_route, "disease_risk_analysis", upstream_down)
+    response = client.post("/disease_risk", json=VALID_RANGE)
+
+    assert response.status_code == 502
+    assert response.get_json()["code"] == "UPSTREAM_ERROR"
+
+
+def test_ndvi_anomaly_defaults_to_threshold_method(
+    client: FlaskClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    captured: dict[str, Any] = {}
+
+    def fake_analysis(*args: Any, **kwargs: Any) -> dict[str, Any]:
+        captured.update(kwargs)
+        return {"stats": {}}
+
+    monkeypatch.setattr(ndvi_anomaly_route, "ndvi_anomaly_analysis", fake_analysis)
+    response = client.post(
+        "/ndvi_anomaly",
+        json={
+            "bbox": VALID_BBOX,
+            "start_date_1": "2025-05-01",
+            "end_date_1": "2025-05-15",
+            "start_date_2": "2025-06-01",
+            "end_date_2": "2025-06-15",
+        },
+    )
+
+    assert response.status_code == 200
+    assert captured == {"method": "threshold", "contamination": 0.02}
+
+
+def test_method_not_allowed_is_json_for_api_calls(client: FlaskClient) -> None:
+    response = client.post("/education", json={})
+    assert response.status_code == 405
+    assert response.get_json()["code"] == "HTTP_405"
