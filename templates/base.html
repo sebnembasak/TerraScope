@@ -43,6 +43,6 @@
             xintegrity="sha512-XQoYMqMTK8LvdxFBxH5tI85fB39S3lB6j3lC0N2Xn5s1/s11z+r9jP0K5G2zP2f1t1l3V9g9"
             crossorigin=""></script>
     <script src="{{ url_for('static', filename='scripts/main.js') }}"></script>
-    <script src="{{ url_for('static', filename='scripts/map.js') }}"></script>
+    {% block scripts %}{% endblock %}
 </body>
 </html>

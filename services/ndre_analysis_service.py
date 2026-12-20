@@ -1,10 +1,9 @@
 """Chlorophyll and nitrogen status assessment from NDRE."""
 
-from collections.abc import Sequence
-
 import numpy as np
 
 from analyses.plot_utils import save_heatmap_base64
+from core.area import AreaLike
 from core.sentinel_client import fetch_index
 
 
@@ -32,7 +31,7 @@ def generate_ndre_commentary(stats, date_range):
     return comment
 
 
-def ndre_analysis(bbox: Sequence[float], start_date: str, end_date: str) -> dict:
+def ndre_analysis(bbox: AreaLike, start_date: str, end_date: str) -> dict:
     """Map NDRE over the date range and summarise it with statistics and commentary."""
     ndre_2d = fetch_index(bbox, start_date, end_date, "ndre")
 

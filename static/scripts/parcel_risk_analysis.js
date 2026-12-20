@@ -32,6 +32,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     },
                     body: JSON.stringify({
                         bbox: bboxValue.split(',').map(Number),
+                        geometry: drawnGeometry(),
                         crop_type: cropType,
                         end_date: endDate
                     })

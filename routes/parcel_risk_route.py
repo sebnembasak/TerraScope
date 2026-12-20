@@ -18,6 +18,6 @@ def parcel_risk_page() -> ResponseReturnValue:
 def parcel_risk() -> ResponseReturnValue:
     params = parse_body(ParcelRiskRequest)
     result = AdvancedParcelRiskService().analyze_parcel(
-        bbox=params.bbox, crop_type=params.crop_type, date=params.end_date.isoformat()
+        bbox=params.area, crop_type=params.crop_type, date=params.end_date.isoformat()
     )
     return jsonify(result)

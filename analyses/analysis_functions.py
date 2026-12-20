@@ -4,12 +4,12 @@ import os
 import sys
 
 import numpy as np
-from geopy.distance import geodesic
 from scipy.stats import zscore
 from sentinelhub import CRS, BBox, DataCollection, MimeType, SentinelHubRequest
 
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 from analyses.evalscript_utils import get_evalscript
+from core.area import as_area
 from sentinel_hub_config import get_sentinel_hub_config
 
 NDVI_THRESHOLDS = {
@@ -21,12 +21,8 @@ NDVI_THRESHOLDS = {
 
 
 def calculate_area_size(bbox_coords):
-    """Return the approximate area of a WGS84 bounding box in square kilometres."""
-    lon_min, lat_min, lon_max, lat_max = bbox_coords
-    side1 = geodesic((lat_min, lon_min), (lat_min, lon_max)).meters
-    side2 = geodesic((lat_min, lon_min), (lat_max, lon_min)).meters
-    area_size_sq_m = side1 * side2
-    return area_size_sq_m / 1000000.0
+    """Return the geodesic area of a bounding box or polygon area in square kilometres."""
+    return as_area(bbox_coords).area_km2
 
 
 def fetch_data(bbox, start_date, end_date, mode):

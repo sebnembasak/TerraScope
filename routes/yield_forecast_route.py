@@ -18,7 +18,7 @@ def yield_forecast_page() -> ResponseReturnValue:
 def yield_forecast_analysis() -> ResponseReturnValue:
     params = parse_body(YieldForecastRequest)
     result = YieldForecastService().analyze_yield_gap(
-        params.bbox,
+        params.area,
         params.current_date.isoformat(),
         params.historical_start_date.isoformat(),
         params.historical_end_date.isoformat(),

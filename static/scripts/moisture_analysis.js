@@ -12,6 +12,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         const payload = {
             bbox: bboxVal.split(',').map(Number),
+            geometry: drawnGeometry(),
             start_date: document.getElementById('start_date').value,
             end_date: document.getElementById('end_date').value,
             contamination: parseFloat(document.getElementById('contamination').value)

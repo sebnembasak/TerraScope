@@ -10,18 +10,24 @@ from matplotlib import pyplot as plt
 from analyses.analysis_functions import detect_anomalies, detect_trend
 from analyses.plot_utils import plot_heatmap, plot_histogram
 from analyses.time_windows import series_windows
+from core.area import as_area
 from core.sentinel_client import IndexQuery
 from services.base_service import BaseAnalysisService
 
 MIN_CLEAR_FRACTION = 0.5
 
 
-def _clear_mean(index_2d: np.ndarray) -> float:
-    """Mean of the clear pixels, or NaN when clouds hide most of the area."""
+def _clear_mean(index_2d: np.ndarray, inside_fraction: float = 1.0) -> float:
+    """Mean of the clear pixels, or NaN when clouds hide most of the area.
+
+    Args:
+        index_2d: Index raster; pixels outside the area or under clouds are NaN.
+        inside_fraction: Share of the raster covered by the area of interest.
+    """
     if index_2d.size == 0:
         return float("nan")
     valid = np.isfinite(index_2d)
-    if valid.mean() < MIN_CLEAR_FRACTION:
+    if valid.mean() < MIN_CLEAR_FRACTION * inside_fraction:
         return float("nan")
     return float(index_2d[valid].mean())
 
@@ -152,8 +158,9 @@ class AnalysisService(BaseAnalysisService):
         *window_rasters, max_ndvi_stats_data = self.fetch_indices(bbox_coords, queries)
         ndvi_rasters, evi_rasters = window_rasters[0::2], window_rasters[1::2]
 
-        ndvi_series = [_clear_mean(raster) for raster in ndvi_rasters]
-        evi_series = [_clear_mean(raster) for raster in evi_rasters]
+        inside = as_area(bbox_coords).inside_fraction
+        ndvi_series = [_clear_mean(raster, inside) for raster in ndvi_rasters]
+        evi_series = [_clear_mean(raster, inside) for raster in evi_rasters]
 
         anomalies_ndvi, _ = detect_anomalies(np.array(ndvi_series))
         trend_ndvi = detect_trend(ndvi_series)

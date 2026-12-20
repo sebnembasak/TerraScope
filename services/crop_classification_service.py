@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
-
 import numpy as np
 import pandas as pd
 
 from analyses.plot_utils import save_heatmap_base64
+from core.area import AreaLike
 from core.ml_pipeline import MODELS_DIR, MLPipeline
 from core.sentinel_client import fetch_index
 
@@ -72,7 +71,7 @@ def train_and_predict_crop_type(input_features: np.ndarray):
     return predictions, max_prob
 
 
-def crop_classification_analysis(bbox: Sequence[float], start_date: str, end_date: str) -> dict:
+def crop_classification_analysis(bbox: AreaLike, start_date: str, end_date: str) -> dict:
     """Classify each pixel's crop type from NDVI, NDRE and EVI with a random forest."""
     ndvi_2d = fetch_index(bbox, start_date, end_date, "ndvi")
     ndre_2d = fetch_index(bbox, start_date, end_date, "ndre")

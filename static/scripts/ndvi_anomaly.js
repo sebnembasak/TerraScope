@@ -23,6 +23,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         const payload = {
             bbox: bboxVal.split(',').map(Number),
+            geometry: drawnGeometry(),
             start_date_1: document.getElementById('start_date_1').value,
             end_date_1: document.getElementById('end_date_1').value,
             start_date_2: document.getElementById('start_date_2').value,

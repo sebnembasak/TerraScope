@@ -16,9 +16,9 @@ def get_image() -> ResponseReturnValue:
     params = parse_body(SatelliteImageRequest)
     try:
         image = ImageFetcher().fetch_image(
-            params.bbox, params.start_date.isoformat(), params.end_date.isoformat(), params.mode
+            params.area, params.start_date.isoformat(), params.end_date.isoformat(), params.mode
         )
     except ValueError as exc:
         # The evalscript registry raises ValueError for modes it does not know.
         raise InvalidRequestError(f"Desteklenmeyen görüntü modu: {params.mode!r}.") from exc
-    return jsonify({"image": image, "area_size": calculate_area_size(params.bbox)})
+    return jsonify({"image": image, "area_size": calculate_area_size(params.area)})

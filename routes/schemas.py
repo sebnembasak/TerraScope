@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import math
 from datetime import date
-from typing import Annotated, Literal, Self
+from typing import Annotated, Any, Literal, Self
 
 from flask import request
 from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, Field, model_validator
 
+from core.area import AreaOfInterest
 from utils.errors import InvalidRequestError
 
 # Sentinel-2A launch date; earlier requests can never return imagery.
@@ -73,10 +74,48 @@ def _ensure_ordered(start: date, end: date, label: str) -> None:
         raise ValueError(f"{label}: başlangıç tarihi bitiş tarihinden sonra olamaz")
 
 
+MAX_POLYGON_VERTICES = 2_000
+
+
 class AnalysisRequest(BaseModel):
+    """Common request fields: the area as a ``bbox``, a GeoJSON ``geometry``, or both.
+
+    When a geometry is given its bounds replace the bounding box and every analysis is
+    restricted to the pixels inside it.
+    """
+
     model_config = ConfigDict(frozen=True, extra="ignore")
 
     bbox: BBox
+    geometry: dict[str, Any] | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def _bbox_from_geometry(cls, data: Any) -> Any:
+        if not isinstance(data, dict) or data.get("geometry") is None:
+            return data
+        area = AreaOfInterest.from_geojson(data["geometry"])
+        return {**data, "bbox": list(area.bbox)}
+
+    @model_validator(mode="after")
+    def _check_geometry(self) -> Self:
+        if self.geometry is not None:
+            polygon = AreaOfInterest.from_geojson(self.geometry).polygon
+            assert polygon is not None
+            vertices = sum(
+                len(part.exterior.coords) + sum(len(r.coords) for r in part.interiors)
+                for part in getattr(polygon, "geoms", [polygon])
+            )
+            if vertices > MAX_POLYGON_VERTICES:
+                raise ValueError(f"poligon en fazla {MAX_POLYGON_VERTICES} köşe içerebilir")
+        return self
+
+    @property
+    def area(self) -> AreaOfInterest:
+        """The requested area, clipped to the polygon when one was sent."""
+        if self.geometry is not None:
+            return AreaOfInterest.from_geojson(self.geometry)
+        return AreaOfInterest(self.bbox)
 
 
 class DateRangeRequest(AnalysisRequest):

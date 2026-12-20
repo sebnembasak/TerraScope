@@ -18,7 +18,7 @@ def moisture_analysis_page() -> ResponseReturnValue:
 def moisture_analysis_endpoint() -> ResponseReturnValue:
     params = parse_body(MoistureRequest)
     result = moisture_analysis(
-        params.bbox,
+        params.area,
         params.start_date.isoformat(),
         params.end_date.isoformat(),
         params.contamination,

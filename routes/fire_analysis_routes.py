@@ -17,5 +17,5 @@ def fire_analysis_page() -> ResponseReturnValue:
 @bp.post("/fire_analysis")
 def fire_analysis() -> ResponseReturnValue:
     params = parse_body(FireAnalysisRequest)
-    html = FireAnalysisService().analyze(params.bbox, params.fire_date.isoformat())
+    html = FireAnalysisService().analyze(params.area, params.fire_date.isoformat())
     return jsonify({"fire_analysis_results": html})

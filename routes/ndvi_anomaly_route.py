@@ -18,7 +18,7 @@ def ndvi_anomaly_page() -> ResponseReturnValue:
 def ndvi_anomaly() -> ResponseReturnValue:
     params = parse_body(NdviAnomalyRequest)
     result = ndvi_anomaly_analysis(
-        params.bbox,
+        params.area,
         params.start_date_1.isoformat(),
         params.end_date_1.isoformat(),
         params.start_date_2.isoformat(),

@@ -11,6 +11,7 @@ from sentinelhub import (
     CRS,
     BBox,
     DataCollection,
+    Geometry,
     MimeType,
     SentinelHubDownloadClient,
     SentinelHubRequest,
@@ -18,11 +19,12 @@ from sentinelhub import (
 )
 
 from analyses.evalscript_utils import get_evalscript
+from core.area import AreaLike, as_area
 from evalscripts.spectral_indices import CLEAR_PIXEL_JS
 from sentinel_hub_config import get_sentinel_hub_config
 from utils.normalizer import normalize
 
-BBoxCoords = Sequence[float]
+BBoxCoords = AreaLike
 
 MAX_PARALLEL_REQUESTS = 6
 
@@ -60,9 +62,11 @@ function evaluatePixel(samples, scenes) {{
 """
 
 
-def _as_bbox_tuple(coords: BBoxCoords) -> tuple[float, float, float, float]:
-    min_lon, min_lat, max_lon, max_lat = (float(value) for value in coords)
-    return min_lon, min_lat, max_lon, max_lat
+def _spatial_args(area: BBoxCoords) -> tuple[BBox, Geometry | None]:
+    """Request extent plus, for polygon areas, the geometry that masks pixels outside it."""
+    aoi = as_area(area)
+    geometry = Geometry(aoi.polygon, crs=CRS.WGS84) if aoi.polygon is not None else None
+    return BBox(bbox=aoi.bbox, crs=CRS.WGS84), geometry
 
 
 class SentinelClient:
@@ -125,6 +129,7 @@ class SentinelClient:
         mode: str,
         size: tuple[int, int],
     ) -> SentinelHubRequest:
+        bbox, geometry = _spatial_args(bbox_coords)
         return SentinelHubRequest(
             evalscript=get_evalscript(mode),
             input_data=[
@@ -134,9 +139,10 @@ class SentinelClient:
                 )
             ],
             responses=[SentinelHubRequest.output_response("default", MimeType.TIFF)],
-            bbox=BBox(bbox=_as_bbox_tuple(bbox_coords), crs=CRS.WGS84),
             size=size,
             config=self._config,
+            bbox=bbox,
+            geometry=geometry,
         )
 
     def fetch_cube(
@@ -154,7 +160,7 @@ class SentinelClient:
             Arrays keyed by ``ndvi``, ``ndre``, ``ndmi``, ``ccci``, ``nir`` and ``red``, or
             ``None`` when no pixel has a clear observation.
         """
-        bbox = BBox(bbox=_as_bbox_tuple(bbox_coords), crs=CRS.WGS84)
+        bbox, geometry = _spatial_args(bbox_coords)
         size = bbox_to_dimensions(bbox, resolution=10)
 
         date_obj = datetime.datetime.strptime(target_date, "%Y-%m-%d")
@@ -169,9 +175,10 @@ class SentinelClient:
                 )
             ],
             responses=[SentinelHubRequest.output_response("default", MimeType.TIFF)],
-            bbox=bbox,
             size=size,
             config=self._config,
+            bbox=bbox,
+            geometry=geometry,
         )
 
         data = request.get_data()

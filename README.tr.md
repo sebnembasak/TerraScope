@@ -31,7 +31,7 @@ TerraScope, Sentinel-2 L2A görüntülerini Sentinel Hub Process API üzerinden 
 
 ```mermaid
 flowchart LR
-    UI["Tarayıcı<br/>Leaflet harita + formlar"] -->|JSON: bbox, tarihler| API["Flask blueprint'leri<br/>Pydantic doğrulama"]
+    UI["Tarayıcı<br/>Leaflet harita + formlar"] -->|JSON: poligon, tarihler| API["Flask blueprint'leri<br/>Pydantic doğrulama"]
     API --> SVC["Analiz servisleri"]
     SVC --> CLIENT["SentinelClient"]
     CLIENT -->|"evalscript (FLOAT32)"| SH[("Sentinel Hub<br/>Process API")]
@@ -118,9 +118,11 @@ TERRASCOPE_ENV=production TERRASCOPE_SECRET_KEY=... gunicorn --timeout 180 wsgi:
 
 ## API
 
-Tüm analiz endpoint'leri JSON gövde alır ve JSON döner. `bbox` WGS84'te
-`[min_lon, min_lat, max_lon, max_lat]` biçimindedir (virgülle ayrılmış metin de kabul edilir);
-alan en fazla 2.500 km² olabilir. Tarihler `YYYY-AA-GG` biçimindedir. Endpoint listesi ve örnek
+Tüm analiz endpoint'leri JSON gövde alır ve JSON döner. Alan `bbox` olarak WGS84'te
+`[min_lon, min_lat, max_lon, max_lat]` biçiminde (virgülle ayrılmış metin de kabul edilir) ya da
+`geometry` olarak GeoJSON `Polygon`/`MultiPolygon` biçiminde verilir. Geometri verilirse bbox'ın
+yerini alır ve her analiz yalnızca poligonun içindeki piksellerle yapılır. Alan en fazla
+2.500 km² olabilir. Tarihler `YYYY-AA-GG` biçimindedir. Endpoint listesi ve örnek
 istek için [İngilizce README](README.md#api) bölümüne bakın.
 
 Hata yanıtları:
@@ -156,8 +158,6 @@ TerraScope aktif olarak geliştiriliyor. Sonuçlar tarımsal tavsiye değil, kar
 
 - Stres ve ürün türü sınıflandırıcıları etiketli saha verisiyle değil, **sentetik** indeks
   aralıklarıyla eğitilmiştir; çıktıları gösterim amaçlıdır.
-- Analizler çizilen poligonun sınırlayıcı kutusu (bbox) üzerinde çalışır; parsel dışındaki
-  pikseller de hesaba katılır.
 - Zaman serileri her pencere için ayrı bir Process API isteğiyle, eşzamanlı olarak oluşturuluyor;
   tam bir sezon yaklaşık 20 saniye sürüyor.
 - Sonuçlar görsel olarak sunuluyor, henüz haritada coğrafi konumlu katman olarak gösterilmiyor.
@@ -165,7 +165,7 @@ TerraScope aktif olarak geliştiriliyor. Sonuçlar tarımsal tavsiye değil, kar
 ## Yol haritası
 
 - Statistical API ve önbellekle daha hızlı zaman serisi
-- Poligona tam uyumlu analiz ve haritada coğrafi konumlu sonuç katmanları
+- Haritada coğrafi konumlu sonuç katmanları
 - Her analiz için yapılandırılmış JSON sonuç, şablonlarla gösterim
 - Gerçek etiketli veriyle ve mekânsal çapraz doğrulamayla eğitilmiş sınıflandırıcılar
 - İstek önbelleği, hız sınırlama ve konteyner tabanlı yayın

@@ -18,6 +18,6 @@ def disease_risk_page() -> ResponseReturnValue:
 def disease_risk() -> ResponseReturnValue:
     params = parse_body(DateRangeRequest)
     result = disease_risk_analysis(
-        params.bbox, params.start_date.isoformat(), params.end_date.isoformat()
+        params.area, params.start_date.isoformat(), params.end_date.isoformat()
     )
     return jsonify(result)

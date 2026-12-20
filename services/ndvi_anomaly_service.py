@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable
 from typing import Any
 
 import numpy as np
@@ -13,6 +13,7 @@ from analyses.anomaly_detection import (
     detect_anomalies_threshold,
 )
 from analyses.plot_utils import save_heatmap_base64, save_histogram_base64
+from core.area import AreaLike
 from core.sentinel_client import fetch_index
 from utils.errors import InvalidRequestError, NoDataError
 
@@ -161,7 +162,7 @@ def generate_commentary(stats: dict[str, float], start_date: str, end_date: str)
 
 
 def ndvi_anomaly_analysis(
-    bbox: Sequence[float],
+    bbox: AreaLike,
     start_date_1: str,
     end_date_1: str,
     start_date_2: str,

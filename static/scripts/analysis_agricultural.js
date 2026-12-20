@@ -31,7 +31,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const response = await fetch('/get_satellite_image', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ bbox: bboxArray, start_date, end_date, mode})
+                body: JSON.stringify({ bbox: bboxArray, geometry: drawnGeometry(), start_date, end_date, mode})
             });
 
             const data = await response.json();
@@ -92,7 +92,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const response = await fetch('/agricultural_analysis', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ bbox: bboxArray, start_date, end_date, mode })
+                body: JSON.stringify({ bbox: bboxArray, geometry: drawnGeometry(), start_date, end_date, mode })
             });
 
             const data = await response.json().catch(() => ({}));

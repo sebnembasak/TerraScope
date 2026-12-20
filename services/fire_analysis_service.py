@@ -4,9 +4,9 @@ from datetime import date, timedelta
 
 from matplotlib.colors import ListedColormap
 
-from analyses.analysis_functions import calculate_area_size
 from analyses.burn_severity import SEVERITY_CLASSES, classify, summarize
 from analyses.plot_utils import generate_image
+from core.area import as_area
 from core.sentinel_client import IndexQuery, fetch_data
 from services.base_service import BaseAnalysisService
 from utils.errors import NoDataError
@@ -49,8 +49,9 @@ class FireAnalysisService(BaseAnalysisService):
                 "Seçilen dönemlerde bulutsuz gözlem bulunamadı. Farklı bir tarih deneyin."
             )
 
-        total_area = calculate_area_size(bbox_coords)
-        analysed_area = total_area * summary.valid_fraction
+        area = as_area(bbox_coords)
+        total_area = area.area_km2
+        analysed_area = area.bbox_area_km2 * summary.valid_fraction
         burned_area = analysed_area * summary.burned_fraction
 
         dnbr_img = generate_image(delta_nbr, "dNBR Haritası", True, cmap="RdBu_r", vmin=-1, vmax=1)
@@ -94,7 +95,7 @@ class FireAnalysisService(BaseAnalysisService):
             <h4>Özet</h4>
             <p>Toplam alan: {total_area:.2f} km²</p>
             <p>Bulutsuz analiz edilen alan: {analysed_area:.2f} km²
-               (%{summary.valid_fraction * 100:.1f})</p>
+               (%{min(100.0, analysed_area / total_area * 100):.1f})</p>
             <p>Yanmış alan (dNBR ≥ 0.1): {burned_area:.2f} km²
                (%{summary.burned_fraction * 100:.2f})</p>
         """

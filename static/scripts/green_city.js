@@ -10,6 +10,7 @@ document.getElementById('green-sentinel-form').addEventListener('submit', async 
 
     const payload = {
         bbox: bboxValue.split(',').map(Number),
+        geometry: drawnGeometry(),
         mode: document.getElementById('mode').value,
         start_date: document.getElementById('start_date').value,
         end_date: document.getElementById('end_date').value,

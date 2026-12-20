@@ -17,5 +17,5 @@ def ndre_analysis_page() -> ResponseReturnValue:
 @bp.post("/ndre_analysis")
 def ndre_analysis_endpoint() -> ResponseReturnValue:
     params = parse_body(DateRangeRequest)
-    result = ndre_analysis(params.bbox, params.start_date.isoformat(), params.end_date.isoformat())
+    result = ndre_analysis(params.area, params.start_date.isoformat(), params.end_date.isoformat())
     return jsonify(result)

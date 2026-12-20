@@ -23,7 +23,7 @@ document.addEventListener('DOMContentLoaded', function() {
             const response = await fetch('/fire_analysis', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ bbox, fire_date })
+                body: JSON.stringify({ bbox, geometry: drawnGeometry(), fire_date })
             });
 
             if (!response.ok) {

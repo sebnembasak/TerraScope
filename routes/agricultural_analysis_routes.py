@@ -18,6 +18,6 @@ def agricultural_analysis_page() -> ResponseReturnValue:
 def agricultural_analysis() -> ResponseReturnValue:
     params = parse_body(DateRangeRequest)
     html = AnalysisService().analyze(
-        params.bbox, params.start_date.isoformat(), params.end_date.isoformat()
+        params.area, params.start_date.isoformat(), params.end_date.isoformat()
     )
     return jsonify({"analysis_html": html})

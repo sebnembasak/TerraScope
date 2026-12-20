@@ -1,11 +1,10 @@
 """Canopy moisture assessment and moisture anomaly detection from NDMI."""
 
-from collections.abc import Sequence
-
 import numpy as np
 
 from analyses.anomaly_detection import detect_anomalies_isoforest
 from analyses.plot_utils import save_heatmap_base64
+from core.area import AreaLike
 from core.sentinel_client import fetch_index
 
 
@@ -37,7 +36,7 @@ def generate_moisture_commentary(stats, date_range):
 
 
 def moisture_analysis(
-    bbox: Sequence[float], start_date: str, end_date: str, contamination: float = 0.05
+    bbox: AreaLike, start_date: str, end_date: str, contamination: float = 0.05
 ) -> dict:
     """Map NDMI over the date range and flag its most extreme pixels as anomalies."""
     ndmi_2d = fetch_index(bbox, start_date, end_date, "ndmi")

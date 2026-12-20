@@ -1,3 +1,8 @@
+function drawnGeometry() {
+    var input = document.getElementById('bbox');
+    return input && input.dataset.geometry ? JSON.parse(input.dataset.geometry) : null;
+}
+
 function loadScript(src, callback) {
     var script = document.createElement('script');
     script.type = 'text/javascript';
@@ -49,11 +54,29 @@ loadScript('https://unpkg.com/leaflet@1.7.1/dist/leaflet.js', function() {
         });
         map.addControl(drawControl);
 
+        function setArea(layer) {
+            var input = document.getElementById('bbox');
+            if (!layer) {
+                input.value = '';
+                delete input.dataset.geometry;
+                return;
+            }
+            input.value = layer.getBounds().toBBoxString();
+            input.dataset.geometry = JSON.stringify(layer.toGeoJSON().geometry);
+        }
+
         map.on(L.Draw.Event.CREATED, function (event) {
-            var layer = event.layer;
-            drawnItems.addLayer(layer);
-            var bbox = layer.getBounds().toBBoxString().split(',').map(Number);
-            document.getElementById('bbox').value = bbox.join(',');
+            drawnItems.clearLayers();
+            drawnItems.addLayer(event.layer);
+            setArea(event.layer);
+        });
+
+        map.on(L.Draw.Event.EDITED, function (event) {
+            event.layers.eachLayer(setArea);
+        });
+
+        map.on(L.Draw.Event.DELETED, function () {
+            setArea(drawnItems.getLayers()[0]);
         });
     });
 });

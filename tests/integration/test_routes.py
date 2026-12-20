@@ -85,8 +85,8 @@ def test_bbox_accepts_comma_separated_string(
 ) -> None:
     captured: dict[str, Any] = {}
 
-    def fake_analysis(bbox: Any, start: str, end: str) -> dict[str, Any]:
-        captured.update(bbox=bbox, start=start, end=end)
+    def fake_analysis(area: Any, start: str, end: str) -> dict[str, Any]:
+        captured.update(bbox=tuple(area), start=start, end=end)
         return {"stats": {}}
 
     monkeypatch.setattr(disease_risk_route, "disease_risk_analysis", fake_analysis)
@@ -167,3 +167,48 @@ def test_method_not_allowed_is_json_for_api_calls(client: FlaskClient) -> None:
     response = client.post("/education", json={})
     assert response.status_code == 405
     assert response.get_json()["code"] == "HTTP_405"
+
+
+SQUARE = {
+    "type": "Polygon",
+    "coordinates": [[[32.4, 37.8], [32.5, 37.8], [32.5, 37.9], [32.4, 37.9], [32.4, 37.8]]],
+}
+
+
+def test_geometry_replaces_bbox_and_reaches_the_service(
+    client: FlaskClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    captured: dict[str, Any] = {}
+
+    def fake_analysis(area: Any, start: str, end: str) -> dict[str, Any]:
+        captured["area"] = area
+        return {"stats": {}}
+
+    monkeypatch.setattr(disease_risk_route, "disease_risk_analysis", fake_analysis)
+    response = client.post(
+        "/disease_risk",
+        json={**VALID_RANGE, "bbox": "0,0,1,1", "geometry": SQUARE},
+    )
+
+    assert response.status_code == 200
+    area = captured["area"]
+    assert area.bbox == pytest.approx((32.4, 37.8, 32.5, 37.9))
+    assert area.polygon is not None
+
+
+@pytest.mark.parametrize(
+    "geometry",
+    [
+        {"type": "Point", "coordinates": [32.4, 37.8]},
+        {
+            "type": "Polygon",
+            "coordinates": [[[32.4, 37.8], [32.5, 37.9], [32.5, 37.8], [32.4, 37.9], [32.4, 37.8]]],
+        },
+        {"type": "Polygon"},
+    ],
+)
+def test_invalid_geometry_is_rejected(client: FlaskClient, geometry: dict[str, Any]) -> None:
+    response = client.post("/disease_risk", json={**VALID_RANGE, "geometry": geometry})
+
+    assert response.status_code == 400
+    assert response.get_json()["code"] == "INVALID_REQUEST"

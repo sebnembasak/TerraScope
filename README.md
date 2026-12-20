@@ -31,7 +31,7 @@ vegetation, moisture, stress and change analyses for an area you draw on a map.
 
 ```mermaid
 flowchart LR
-    UI["Browser<br/>Leaflet map + forms"] -->|JSON: bbox, dates| API["Flask blueprints<br/>Pydantic validation"]
+    UI["Browser<br/>Leaflet map + forms"] -->|JSON: polygon, dates| API["Flask blueprints<br/>Pydantic validation"]
     API --> SVC["Analysis services"]
     SVC --> CLIENT["SentinelClient"]
     CLIENT -->|"evalscript (FLOAT32)"| SH[("Sentinel Hub<br/>Process API")]
@@ -117,9 +117,11 @@ TERRASCOPE_ENV=production TERRASCOPE_SECRET_KEY=... gunicorn --timeout 180 wsgi:
 
 ## API
 
-All analysis endpoints accept a JSON body and return JSON. `bbox` is
-`[min_lon, min_lat, max_lon, max_lat]` in WGS84 (a comma-separated string is also accepted);
-the area is limited to 2,500 km². Dates use `YYYY-MM-DD`.
+All analysis endpoints accept a JSON body and return JSON. The area is given as `bbox`,
+`[min_lon, min_lat, max_lon, max_lat]` in WGS84 (a comma-separated string is also accepted),
+or as `geometry`, a GeoJSON `Polygon` or `MultiPolygon`. A geometry replaces the bounding box
+and restricts every analysis to the pixels inside it. The area is limited to 2,500 km². Dates
+use `YYYY-MM-DD`.
 
 | Endpoint | Body |
 |---|---|
@@ -178,8 +180,6 @@ agronomic advice:
 
 - The stress and crop-type classifiers are trained on **synthetic** index ranges, not on
   labelled field data. Their outputs are illustrative.
-- Analyses run on the bounding box of the drawn polygon, so pixels outside the parcel are
-  included.
 - Time series are built from one Process API request per window, sent concurrently; a full
   season takes about 20 seconds.
 - Results are rendered as images and are not yet georeferenced on the map.
@@ -187,7 +187,7 @@ agronomic advice:
 ## Roadmap
 
 - Faster time series via the Statistical API and response caching
-- Polygon-accurate analysis and georeferenced result layers on the map
+- Georeferenced result layers on the map
 - Structured JSON results for every analysis, rendered by templates
 - Classifiers trained on real labelled data with spatial cross-validation
 - Request caching, rate limiting and a containerised deployment

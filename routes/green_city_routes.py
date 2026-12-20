@@ -18,6 +18,6 @@ def green_city_page() -> ResponseReturnValue:
 def green_city_analysis() -> ResponseReturnValue:
     params = parse_body(GreenCityRequest)
     html = GreenCityService().analyze(
-        params.bbox, params.start_date.isoformat(), params.end_date.isoformat(), params.mode
+        params.area, params.start_date.isoformat(), params.end_date.isoformat(), params.mode
     )
     return jsonify({"analysis_html": html})
