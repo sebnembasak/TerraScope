@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import date
 
 import numpy as np
 
@@ -14,8 +15,9 @@ from config.thresholds import (
     VEGETATION_NDVI,
 )
 from core.area import AreaLike
-from core.imagery import ImagerySource, IndexQuery
+from core.imagery import IndexQuery
 from core.ml_pipeline import MODELS_DIR, MLPipeline
+from services.base_service import BaseAnalysisService
 from services.coverage import require_mostly_clear
 from services.notices import SYNTHETIC_MODEL_NOTICE
 from services.results import CommentedResult
@@ -64,13 +66,16 @@ def _create_training_data() -> tuple[np.ndarray, np.ndarray]:
     return X, y
 
 
-def get_pipeline(*, retrain: bool = False) -> MLPipeline:
-    """Load the persisted model, training and saving it first when missing or ``retrain``."""
-    pipeline = MLPipeline(model_path=str(_MODEL_PATH))
-    if retrain or not pipeline.is_fitted:
-        X, y = _create_training_data()
-        pipeline.train(X, y, smote=False)
-    return pipeline
+def train_model() -> tuple[MLPipeline, float]:
+    """Train and save the model; also return its accuracy on held-out synthetic data."""
+    pipeline = MLPipeline(_MODEL_PATH)
+    accuracy = pipeline.train(*_create_training_data())
+    return pipeline, accuracy
+
+
+def _load_model() -> MLPipeline:
+    pipeline = MLPipeline(_MODEL_PATH)
+    return pipeline if pipeline.is_fitted else train_model()[0]
 
 
 def generate_risk_commentary(stats: DiseaseRiskStats) -> str:
@@ -105,60 +110,59 @@ def generate_risk_commentary(stats: DiseaseRiskStats) -> str:
     return "\n".join(lines)
 
 
-def disease_risk_analysis(
-    imagery: ImagerySource, bbox: AreaLike, start_date: str, end_date: str
-) -> CommentedResult[DiseaseRiskStats]:
-    """Classify vegetated pixels as healthy or stressed and summarise the risky area.
+class DiseaseRiskService(BaseAnalysisService):
+    def analyze(self, area: AreaLike, start: date, end: date) -> CommentedResult[DiseaseRiskStats]:
+        """Classify vegetated pixels as healthy or stressed and summarise the risky area.
 
-    Raises:
-        NoDataError: If clouds hide most of the area or nothing in it is vegetated.
-    """
-    ndvi_2d, ndre_2d, msi_2d = imagery.fetch_indices(
-        bbox, [IndexQuery(start_date, end_date, index) for index in ("ndvi", "ndre", "msi")]
-    )
-    combined = ndvi_2d + ndre_2d + msi_2d
-    require_mostly_clear(combined, bbox)
-    vegetated_only(combined, ndvi_2d)
+        Raises:
+            NoDataError: If clouds hide most of the area or nothing in it is vegetated.
+        """
+        ndvi_2d, ndre_2d, msi_2d = self._imagery.fetch_indices(
+            area, [IndexQuery(start, end, index) for index in ("ndvi", "ndre", "msi")]
+        )
+        combined = ndvi_2d + ndre_2d + msi_2d
+        require_mostly_clear(combined, area)
+        vegetated_only(combined, ndvi_2d)
 
-    h, w = ndvi_2d.shape[:2]
-    features = np.stack([ndvi_2d.flatten(), ndre_2d.flatten(), msi_2d.flatten()], axis=1)
+        h, w = ndvi_2d.shape[:2]
+        features = np.stack([ndvi_2d.flatten(), ndre_2d.flatten(), msi_2d.flatten()], axis=1)
 
-    nan_mask = np.isnan(features).any(axis=1)
-    veg_mask = ndvi_2d.flatten() >= VEGETATION_NDVI
-    valid_mask = ~nan_mask & veg_mask
+        nan_mask = np.isnan(features).any(axis=1)
+        veg_mask = ndvi_2d.flatten() >= VEGETATION_NDVI
+        valid_mask = ~nan_mask & veg_mask
 
-    masked_count = int(np.sum(~veg_mask & ~nan_mask))
-    valid_features = features[valid_mask]
+        masked_count = int(np.sum(~veg_mask & ~nan_mask))
+        valid_features = features[valid_mask]
 
-    pipeline = get_pipeline()
-    preds = pipeline.predict(valid_features)
-    probs = pipeline.predict_risk_proba(valid_features)
+        pipeline = _load_model()
+        preds = pipeline.predict(valid_features)
+        probs = pipeline.predict_risk_proba(valid_features)
 
-    risk_flat = np.full(h * w, np.nan)
-    risk_flat[valid_mask] = preds
-    risk_map = risk_flat.reshape((h, w))
+        risk_flat = np.full(h * w, np.nan)
+        risk_flat[valid_mask] = preds
+        risk_map = risk_flat.reshape((h, w))
 
-    prob_flat = np.full(h * w, np.nan)
-    prob_flat[valid_mask] = probs
-    prob_map = prob_flat.reshape((h, w))
+        prob_flat = np.full(h * w, np.nan)
+        prob_flat[valid_mask] = probs
+        prob_map = prob_flat.reshape((h, w))
 
-    risky_pixels = int(np.sum(preds == 1))
-    total_valid = int(valid_features.shape[0])
-    stats = DiseaseRiskStats(
-        risky_area_percent=round(risky_pixels / total_valid * 100, 2),
-        risky_pixels_count=risky_pixels,
-        total_valid_pixels=total_valid,
-        masked_pixels_count=masked_count,
-    )
-    return CommentedResult(
-        stats=stats,
-        charts={
-            "risk_heatmap": class_map(
-                risk_map,
-                "Hastalık/Stres Risk Alanları",
-                [("Düşük risk", "#D9D9D9"), ("Yüksek risk", "#CB181D")],
-            ),
-            "prob_heatmap": heatmap(prob_map, "Risk Güven Düzeyi (0-1)", RISK_PROBABILITY),
-        },
-        commentary=generate_risk_commentary(stats),
-    )
+        risky_pixels = int(np.sum(preds == 1))
+        total_valid = int(valid_features.shape[0])
+        stats = DiseaseRiskStats(
+            risky_area_percent=round(risky_pixels / total_valid * 100, 2),
+            risky_pixels_count=risky_pixels,
+            total_valid_pixels=total_valid,
+            masked_pixels_count=masked_count,
+        )
+        return CommentedResult(
+            stats=stats,
+            charts={
+                "risk_heatmap": class_map(
+                    risk_map,
+                    "Hastalık/Stres Risk Alanları",
+                    [("Düşük risk", "#D9D9D9"), ("Yüksek risk", "#CB181D")],
+                ),
+                "prob_heatmap": heatmap(prob_map, "Risk Güven Düzeyi (0-1)", RISK_PROBABILITY),
+            },
+            commentary=generate_risk_commentary(stats),
+        )

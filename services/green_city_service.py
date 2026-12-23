@@ -1,6 +1,7 @@
 """Urban and land-cover analyses: barren soil, landslides, forest loss and green space."""
 
 from dataclasses import dataclass
+from datetime import date
 
 from analyses.charts import rgb_map
 from core.area import AreaLike, as_area
@@ -32,10 +33,10 @@ class LandCoverStats:
 
 class GreenCityService(BaseAnalysisService):
     def analyze(
-        self, bbox_coords: AreaLike, start_date: str, end_date: str, mode: str
+        self, area: AreaLike, start: date, end: date, mode: str
     ) -> AnalysisResult[LandCoverStats]:
         """Render the visualisation selected by ``mode``."""
         title, description = _MODES[mode]
-        image = rgb_map(self._imagery.fetch_image(bbox_coords, start_date, end_date, mode), title)
-        stats = LandCoverStats(mode, title, description, as_area(bbox_coords).area_km2)
+        image = rgb_map(self._imagery.fetch_image(area, start, end, mode), title)
+        stats = LandCoverStats(mode, title, description, as_area(area).area_km2)
         return AnalysisResult(stats, {"map": image})

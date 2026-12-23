@@ -26,7 +26,7 @@ def analyse(monkeypatch, client, imagery):
     """Post an analysis whose monthly NDVI means are given; EVI is 0.1 lower."""
 
     def run(*ndvi_means, status=200):
-        by_end = dict(zip([day.isoformat() for day in DATES], ndvi_means, strict=True))
+        by_end = dict(zip(DATES, ndvi_means, strict=True))
 
         def raster(query):
             season_max = max((m for m in ndvi_means if np.isfinite(m)), default=NAN)
@@ -35,7 +35,7 @@ def analyse(monkeypatch, client, imagery):
                 "evi": lambda end: by_end[end] - 0.1,
                 "max_ndvi": lambda _: season_max,
             }
-            return np.full((4, 4), values[query.index](query.end_date))
+            return np.full((4, 4), values[query.index](query.end))
 
         windows = [(day.replace(day=1), day) for day in DATES]
         monkeypatch.setattr(service, "series_windows", lambda *_: windows)

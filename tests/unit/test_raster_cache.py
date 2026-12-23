@@ -115,14 +115,14 @@ def test_client_downloads_only_missing_rasters_in_query_order(monkeypatch, cache
             return [np.array([[float(d.post_values["start"][-1]) / 10]]) for d in downloads]
 
     def fake_request(self, area, start, end, evalscript):
-        payload = {"start": start, "end": end, "script": evalscript}
+        payload = {"start": str(start), "end": str(end), "script": evalscript}
         return SimpleNamespace(
             download_list=[SimpleNamespace(url="https://sh", post_values=payload)]
         )
 
     monkeypatch.setattr(sentinel_client, "SentinelHubDownloadClient", FakeDownloadClient)
     monkeypatch.setattr(SentinelClient, "_request", fake_request)
-    first, second, third = (IndexQuery(f"2024-06-0{d}", "2024-06-30", "ndvi") for d in (1, 2, 3))
+    first, second, third = (IndexQuery(date(2024, 6, d), SETTLED, "ndvi") for d in (1, 2, 3))
 
     client = SentinelClient(SHConfig(use_defaults=True), cache)
     client.fetch_indices(BBOX, [second])

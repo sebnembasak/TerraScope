@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import date
 
 import numpy as np
 
@@ -19,7 +20,8 @@ from config.thresholds import (
     MEDIUM_RISK_ANOMALY_PERCENT,
 )
 from core.area import AreaLike
-from core.imagery import ImagerySource, IndexQuery
+from core.imagery import IndexQuery
+from services.base_service import BaseAnalysisService
 from services.coverage import require_mostly_clear
 from services.notices import APPROXIMATE_NOTICE
 from services.results import CommentedResult
@@ -172,64 +174,65 @@ def generate_commentary(stats: ChangeStats, start_date: str, end_date: str) -> s
     return "\n".join(lines)
 
 
-def ndvi_anomaly_analysis(
-    imagery: ImagerySource,
-    bbox: AreaLike,
-    start_date_1: str,
-    end_date_1: str,
-    start_date_2: str,
-    end_date_2: str,
-    method: str = DEFAULT_METHOD,
-    contamination: float | None = DEFAULT_CONTAMINATION,
-) -> CommentedResult[ChangeStats]:
-    """Compare NDVI between two periods and flag pixels with a significant decline.
+class NdviAnomalyService(BaseAnalysisService):
+    def analyze(
+        self,
+        area: AreaLike,
+        earlier_start: date,
+        earlier_end: date,
+        later_start: date,
+        later_end: date,
+        method: str = DEFAULT_METHOD,
+        contamination: float | None = DEFAULT_CONTAMINATION,
+    ) -> CommentedResult[ChangeStats]:
+        """Compare NDVI between two periods and flag pixels with a significant decline.
 
-    Args:
-        imagery: Source of the NDVI rasters.
-        bbox: ``(min_lon, min_lat, max_lon, max_lat)`` in WGS84.
-        start_date_1: Start of the earlier period (``YYYY-MM-DD``).
-        end_date_1: End of the earlier period.
-        start_date_2: Start of the later period.
-        end_date_2: End of the later period.
-        method: ``"threshold"`` (absolute decline), ``"kmeans"`` or ``"isoforest"``.
-        contamination: Expected outlier share, used only by ``"isoforest"``.
+        Args:
+            area: Area of interest.
+            earlier_start: Start of the earlier period.
+            earlier_end: End of the earlier period.
+            later_start: Start of the later period.
+            later_end: End of the later period.
+            method: ``"threshold"`` (absolute decline), ``"kmeans"`` or ``"isoforest"``.
+            contamination: Expected outlier share, used only by ``"isoforest"``.
 
-    Returns:
-        Change statistics with their maps, histogram and commentary.
+        Returns:
+            Change statistics with their maps, histogram and commentary.
 
-    Raises:
-        InvalidRequestError: Unknown method or contamination outside ``(0, 0.5]``.
-        NoDataError: Missing or mismatched imagery, or most of the area not clear in both periods.
-    """
-    contamination = _validate_parameters(method, contamination)
+        Raises:
+            InvalidRequestError: Unknown method or contamination outside ``(0, 0.5]``.
+            NoDataError: Missing or mismatched imagery, or most of the area not clear in both
+                periods.
+        """
+        contamination = _validate_parameters(method, contamination)
 
-    earlier, later = imagery.fetch_indices(
-        bbox,
-        [
-            IndexQuery(start_date_1, end_date_1, "ndvi"),
-            IndexQuery(start_date_2, end_date_2, "ndvi"),
-        ],
-    )
-    diff_map = _difference_map(earlier, later)
-    require_mostly_clear(diff_map, bbox)
+        earlier, later = self._imagery.fetch_indices(
+            area,
+            [
+                IndexQuery(earlier_start, earlier_end, "ndvi"),
+                IndexQuery(later_start, later_end, "ndvi"),
+            ],
+        )
+        diff_map = _difference_map(earlier, later)
+        require_mostly_clear(diff_map, area)
 
-    anomaly_mask = _DETECTORS[method](diff_map, contamination)
-    stats = compute_change_stats(diff_map, anomaly_mask)
+        anomaly_mask = _DETECTORS[method](diff_map, contamination)
+        stats = compute_change_stats(diff_map, anomaly_mask)
 
-    display_mask = np.where(np.isfinite(diff_map), anomaly_mask, np.nan)
+        display_mask = np.where(np.isfinite(diff_map), anomaly_mask, np.nan)
 
-    return CommentedResult(
-        stats=stats,
-        charts={
-            "difference_heatmap": difference_map(diff_map, "NDVI Fark Haritası"),
-            "anomaly_heatmap": class_map(
-                display_mask,
-                "Belirgin NDVI Düşüşü",
-                [("Belirgin düşüş yok", "#D9D9D9"), ("Belirgin düşüş", "#CB181D")],
-            ),
-            "diff_histogram": histogram(
-                diff_map, "NDVI Fark Dağılımı", "NDVI Fark Değeri", mark_mean=True
-            ),
-        },
-        commentary=generate_commentary(stats, start_date_1, end_date_2),
-    )
+        return CommentedResult(
+            stats=stats,
+            charts={
+                "difference_heatmap": difference_map(diff_map, "NDVI Fark Haritası"),
+                "anomaly_heatmap": class_map(
+                    display_mask,
+                    "Belirgin NDVI Düşüşü",
+                    [("Belirgin düşüş yok", "#D9D9D9"), ("Belirgin düşüş", "#CB181D")],
+                ),
+                "diff_histogram": histogram(
+                    diff_map, "NDVI Fark Dağılımı", "NDVI Fark Değeri", mark_mean=True
+                ),
+            },
+            commentary=generate_commentary(stats, earlier_start.isoformat(), later_end.isoformat()),
+        )

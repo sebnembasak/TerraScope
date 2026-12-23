@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import date
 
 import numpy as np
 
@@ -10,7 +11,8 @@ from analyses.anomaly_detection import detect_anomalies_isoforest
 from analyses.charts import INDEX_SCALES, class_map, heatmap
 from config.thresholds import NDMI_DRY, NDMI_WET
 from core.area import AreaLike
-from core.imagery import ImagerySource, IndexQuery
+from core.imagery import IndexQuery
+from services.base_service import BaseAnalysisService
 from services.coverage import require_mostly_clear
 from services.notices import APPROXIMATE_NOTICE
 from services.results import CommentedResult
@@ -60,50 +62,52 @@ def generate_moisture_commentary(stats: MoistureStats, date_range: str) -> str:
     )
 
 
-def moisture_analysis(
-    imagery: ImagerySource,
-    bbox: AreaLike,
-    start_date: str,
-    end_date: str,
-    contamination: float = 0.05,
-) -> CommentedResult[MoistureStats]:
-    """Map NDMI of the vegetated pixels, its dry and wet shares and its extreme pixels.
+class MoistureAnalysisService(BaseAnalysisService):
+    def analyze(
+        self,
+        area: AreaLike,
+        start: date,
+        end: date,
+        contamination: float = 0.05,
+    ) -> CommentedResult[MoistureStats]:
+        """Map NDMI of the vegetated pixels, its dry and wet shares and its extreme pixels.
 
-    Args:
-        imagery: Source of the index rasters.
-        bbox: Area of interest.
-        start_date: First day of the range, ISO format.
-        end_date: Last day of the range, ISO format.
-        contamination: Share of pixels highlighted as extremes.
+        Args:
+            area: Area of interest.
+            start: First day of the range.
+            end: Last day of the range.
+            contamination: Share of pixels highlighted as extremes.
 
-    Raises:
-        NoDataError: If clouds hide most of the area or nothing in it is vegetated.
-    """
-    ndmi_2d, ndvi_2d = imagery.fetch_indices(
-        bbox, [IndexQuery(start_date, end_date, index) for index in ("ndmi", "ndvi")]
-    )
-    require_mostly_clear(ndmi_2d + ndvi_2d, bbox)
-    vegetated = vegetated_only(ndmi_2d, ndvi_2d)
+        Raises:
+            NoDataError: If clouds hide most of the area or nothing in it is vegetated.
+        """
+        ndmi_2d, ndvi_2d = self._imagery.fetch_indices(
+            area, [IndexQuery(start, end, index) for index in ("ndmi", "ndvi")]
+        )
+        require_mostly_clear(ndmi_2d + ndvi_2d, area)
+        vegetated = vegetated_only(ndmi_2d, ndvi_2d)
 
-    # Both tails matter: very dry (under-irrigation) and very wet (poor drainage).
-    extremes = detect_anomalies_isoforest(vegetated, contamination=contamination)
+        # Both tails matter: very dry (under-irrigation) and very wet (poor drainage).
+        extremes = detect_anomalies_isoforest(vegetated, contamination=contamination)
 
-    stats = MoistureStats(
-        mean_ndmi=round(float(np.nanmean(vegetated)), 4),
-        std_ndmi=round(float(np.nanstd(vegetated)), 4),
-        dry_area_percent=round(percent_of_valid(vegetated < NDMI_DRY, vegetated), 2),
-        wet_area_percent=round(percent_of_valid(vegetated > NDMI_WET, vegetated), 2),
-        vegetated_percent=round(percent_of_valid(np.isfinite(vegetated), ndmi_2d), 2),
-    )
-    return CommentedResult(
-        stats=stats,
-        charts={
-            "ndmi_heatmap": heatmap(vegetated, "NDMI Haritası (Nem İçeriği)", INDEX_SCALES["ndmi"]),
-            "anomaly_heatmap": class_map(
-                np.where(np.isfinite(vegetated), extremes, np.nan),
-                "En Uç Nem Değerleri",
-                [("Diğer bitkili alan", "#D9D9D9"), ("Uç değer", "#CB181D")],
-            ),
-        },
-        commentary=generate_moisture_commentary(stats, f"{start_date} - {end_date}"),
-    )
+        stats = MoistureStats(
+            mean_ndmi=round(float(np.nanmean(vegetated)), 4),
+            std_ndmi=round(float(np.nanstd(vegetated)), 4),
+            dry_area_percent=round(percent_of_valid(vegetated < NDMI_DRY, vegetated), 2),
+            wet_area_percent=round(percent_of_valid(vegetated > NDMI_WET, vegetated), 2),
+            vegetated_percent=round(percent_of_valid(np.isfinite(vegetated), ndmi_2d), 2),
+        )
+        return CommentedResult(
+            stats=stats,
+            charts={
+                "ndmi_heatmap": heatmap(
+                    vegetated, "NDMI Haritası (Nem İçeriği)", INDEX_SCALES["ndmi"]
+                ),
+                "anomaly_heatmap": class_map(
+                    np.where(np.isfinite(vegetated), extremes, np.nan),
+                    "En Uç Nem Değerleri",
+                    [("Diğer bitkili alan", "#D9D9D9"), ("Uç değer", "#CB181D")],
+                ),
+            },
+            commentary=generate_moisture_commentary(stats, f"{start} - {end}"),
+        )

@@ -185,27 +185,23 @@ def _none_if_nan(value: float) -> float | None:
 
 
 class AgriculturalAnalysisService(BaseAnalysisService):
-    def analyze(
-        self, bbox_coords: AreaLike, start_date: date, end_date: date
-    ) -> AnalysisResult[AgriculturalStats]:
+    def analyze(self, area: AreaLike, start: date, end: date) -> AnalysisResult[AgriculturalStats]:
         """Summarise crop health over the season and its latest clear state.
 
         Raises:
             NoDataError: If clouds hide most of the area in every window.
         """
-        windows = series_windows(start_date, end_date)
+        windows = series_windows(start, end)
         dates = [last for _, last in windows]
 
         queries = [
-            IndexQuery(first.isoformat(), last.isoformat(), index)
-            for first, last in windows
-            for index in ("ndvi", "evi")
+            IndexQuery(first, last, index) for first, last in windows for index in ("ndvi", "evi")
         ]
-        queries.append(IndexQuery(start_date.isoformat(), end_date.isoformat(), "max_ndvi"))
-        *window_rasters, max_ndvi_raster = self._imagery.fetch_indices(bbox_coords, queries)
+        queries.append(IndexQuery(start, end, "max_ndvi"))
+        *window_rasters, max_ndvi_raster = self._imagery.fetch_indices(area, queries)
         ndvi_rasters, evi_rasters = window_rasters[0::2], window_rasters[1::2]
 
-        inside = as_area(bbox_coords).inside_fraction
+        inside = as_area(area).inside_fraction
         ndvi_series = [_clear_mean(raster, inside) for raster in ndvi_rasters]
         evi_series = [_clear_mean(raster, inside) for raster in evi_rasters]
         clear = np.flatnonzero(np.isfinite(ndvi_series) & np.isfinite(evi_series))

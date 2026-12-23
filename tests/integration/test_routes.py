@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import date
 from typing import Any
 
 import numpy as np
@@ -10,7 +11,8 @@ from sentinelhub.exceptions import DownloadFailedException
 
 from core.sentinel_client import SentinelClient
 from main import create_app
-from routes import analyses
+from services.disease_risk_service import DiseaseRiskService
+from services.ndvi_anomaly_service import NdviAnomalyService
 from services.results import CommentedResult
 from utils.errors import ConfigurationError, NoDataError
 
@@ -102,18 +104,18 @@ def test_bbox_accepts_comma_separated_string(
 ) -> None:
     captured: dict[str, Any] = {}
 
-    def fake_analysis(imagery: Any, area: Any, start: str, end: str) -> CommentedResult[Any]:
+    def fake_analysis(_: Any, area: Any, start: date, end: date) -> CommentedResult[Any]:
         captured.update(bbox=tuple(area), start=start, end=end)
         return CommentedResult(stats={}, charts={}, commentary="")
 
-    monkeypatch.setattr(analyses, "disease_risk_analysis", fake_analysis)
+    monkeypatch.setattr(DiseaseRiskService, "analyze", fake_analysis)
     response = client.post("/disease_risk", json={**VALID_RANGE, "bbox": "32.4,37.8,32.5,37.9"})
 
     assert response.status_code == 200
     assert captured == {
         "bbox": (32.4, 37.8, 32.5, 37.9),
-        "start": "2025-06-01",
-        "end": "2025-06-30",
+        "start": date(2025, 6, 1),
+        "end": date(2025, 6, 30),
     }
 
 
@@ -123,7 +125,7 @@ def test_unexpected_error_hides_internals(
     def explode(*_: Any) -> None:
         raise RuntimeError("internal secret detail")
 
-    monkeypatch.setattr(analyses, "disease_risk_analysis", explode)
+    monkeypatch.setattr(DiseaseRiskService, "analyze", explode)
     response = client.post("/disease_risk", json=VALID_RANGE)
 
     assert response.status_code == 500
@@ -135,7 +137,7 @@ def test_no_data_maps_to_422(client: FlaskClient, monkeypatch: pytest.MonkeyPatc
     def no_data(*_: Any) -> None:
         raise NoDataError()
 
-    monkeypatch.setattr(analyses, "disease_risk_analysis", no_data)
+    monkeypatch.setattr(DiseaseRiskService, "analyze", no_data)
     response = client.post("/disease_risk", json=VALID_RANGE)
 
     assert response.status_code == 422
@@ -148,7 +150,7 @@ def test_sentinel_hub_failure_maps_to_502(
     def upstream_down(*_: Any) -> None:
         raise DownloadFailedException("token expired")
 
-    monkeypatch.setattr(analyses, "disease_risk_analysis", upstream_down)
+    monkeypatch.setattr(DiseaseRiskService, "analyze", upstream_down)
     response = client.post("/disease_risk", json=VALID_RANGE)
 
     assert response.status_code == 502
@@ -164,7 +166,7 @@ def test_ndvi_anomaly_defaults_to_threshold_method(
         captured.update(kwargs)
         return CommentedResult(stats={}, charts={}, commentary="")
 
-    monkeypatch.setattr(analyses, "ndvi_anomaly_analysis", fake_analysis)
+    monkeypatch.setattr(NdviAnomalyService, "analyze", fake_analysis)
     response = client.post(
         "/ndvi_anomaly",
         json={
@@ -197,11 +199,11 @@ def test_geometry_replaces_bbox_and_reaches_the_service(
 ) -> None:
     captured: dict[str, Any] = {}
 
-    def fake_analysis(imagery: Any, area: Any, start: str, end: str) -> CommentedResult[Any]:
+    def fake_analysis(_: Any, area: Any, start: date, end: date) -> CommentedResult[Any]:
         captured["area"] = area
         return CommentedResult(stats={}, charts={}, commentary="")
 
-    monkeypatch.setattr(analyses, "disease_risk_analysis", fake_analysis)
+    monkeypatch.setattr(DiseaseRiskService, "analyze", fake_analysis)
     response = client.post(
         "/disease_risk",
         json={**VALID_RANGE, "bbox": "0,0,1,1", "geometry": SQUARE},

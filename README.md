@@ -102,7 +102,7 @@ git clone https://github.com/sebnembasak/TerraScope.git
 cd TerraScope
 make install            # creates .venv and installs runtime + dev dependencies
 cp .env.example .env    # then fill in SH_CLIENT_ID and SH_CLIENT_SECRET
-make models             # trains the bundled classifiers into models/
+make models             # trains the stress classifier into models/
 make run                # http://127.0.0.1:5000
 ```
 
@@ -195,15 +195,15 @@ checks on every push and pull request.
 Datasets and trained models are not stored in the repository.
 
 - **Imagery** is fetched on demand from Sentinel Hub.
-- **Classifiers** (`models/*.joblib`) are generated locally with `make models`.
+- **The stress classifier** (`models/*.joblib`) is generated locally with `make models`.
 
 ## Limitations
 
 TerraScope is under active development. Results should be treated as decision support, not as
 agronomic advice:
 
-- The stress and crop-type classifiers are trained on **synthetic** index ranges, not on
-  labelled field data. Their outputs are illustrative.
+- The stress classifier is trained on **synthetic** index ranges, not on labelled field data. Its
+  output is illustrative.
 - Most stress and nitrogen thresholds are **uncalibrated** working values. `config/thresholds.py`
   names the published source of each one or marks it as uncalibrated.
 - Time series are built from one Process API request per window, sent concurrently; a full
@@ -218,7 +218,7 @@ agronomic advice:
 - Faster time series via the Statistical API
 - Georeferenced result layers on the map
 - Structured JSON results for every analysis, rendered by templates
-- Classifiers trained on real labelled data with spatial cross-validation
+- Stress and crop type classifiers trained on real labelled data with spatial cross-validation
 - Rate limiting and a containerised deployment
 - Saved parcels and analysis history
 

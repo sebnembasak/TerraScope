@@ -1,9 +1,11 @@
+from datetime import date
+
 import numpy as np
 import pytest
 
 from core.area import AreaOfInterest
 from services.coverage import is_mostly_clear, require_mostly_clear
-from services.ndvi_anomaly_service import ndvi_anomaly_analysis
+from services.ndvi_anomaly_service import NdviAnomalyService
 from services.yield_forecast_service import YieldForecastService
 from utils.errors import NoDataError
 
@@ -98,7 +100,9 @@ def test_ndvi_change_needs_both_periods_clear(imagery):
     imagery.index = lambda _: next(periods)
 
     with pytest.raises(NoDataError, match="bulutsuz"):
-        ndvi_anomaly_analysis(imagery, BBOX, "2025-05-01", "2025-05-15", "2025-07-01", "2025-07-15")
+        NdviAnomalyService(imagery).analyze(
+            BBOX, date(2025, 5, 1), date(2025, 5, 15), date(2025, 7, 1), date(2025, 7, 15)
+        )
 
 
 @pytest.mark.parametrize(
@@ -109,6 +113,6 @@ def test_yield_gap_is_not_perfect_without_data(imagery, current, message):
     imagery.index = lambda query: best if query.index == "max_ndvi" else current
 
     with pytest.raises(NoDataError, match=message):
-        YieldForecastService(imagery).analyze_yield_gap(
-            BBOX, "2025-06-15", "2024-04-01", "2024-09-30"
+        YieldForecastService(imagery).analyze(
+            BBOX, date(2025, 6, 15), date(2024, 4, 1), date(2024, 9, 30)
         )

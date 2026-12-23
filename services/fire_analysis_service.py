@@ -61,7 +61,7 @@ def fire_windows(fire_date: date) -> tuple[DateWindow, DateWindow]:
 
 
 class FireAnalysisService(BaseAnalysisService):
-    def analyze(self, bbox_coords: AreaLike, fire_date: date) -> AnalysisResult[FireStats]:
+    def analyze(self, area: AreaLike, fire_date: date) -> AnalysisResult[FireStats]:
         """Classify burn severity around ``fire_date``.
 
         Raises:
@@ -69,10 +69,10 @@ class FireAnalysisService(BaseAnalysisService):
         """
         pre, post = fire_windows(fire_date)
         pre_nbr, post_nbr = self._imagery.fetch_indices(
-            bbox_coords,
+            area,
             [
-                IndexQuery(pre.start.isoformat(), pre.end.isoformat(), "nbr"),
-                IndexQuery(post.start.isoformat(), post.end.isoformat(), "nbr"),
+                IndexQuery(pre.start, pre.end, "nbr"),
+                IndexQuery(post.start, post.end, "nbr"),
             ],
         )
         if pre_nbr.size == 0 or post_nbr.size == 0:
@@ -85,9 +85,9 @@ class FireAnalysisService(BaseAnalysisService):
                 "Seçilen dönemlerde bulutsuz gözlem bulunamadı. Farklı bir tarih deneyin."
             )
 
-        area = as_area(bbox_coords)
-        total_area = area.area_km2
-        analysed_area = area.bbox_area_km2 * summary.valid_fraction
+        aoi = as_area(area)
+        total_area = aoi.area_km2
+        analysed_area = aoi.bbox_area_km2 * summary.valid_fraction
 
         dnbr_img = heatmap(delta_nbr, "dNBR Haritası", _DNBR_SCALE)
         severity_img = class_map(
@@ -96,9 +96,7 @@ class FireAnalysisService(BaseAnalysisService):
             [(severity.label, severity.color) for severity in SEVERITY_CLASSES],
         )
         burned_area_img = rgb_map(
-            self._imagery.fetch_image(
-                bbox_coords, post.start.isoformat(), post.end.isoformat(), "burned_area"
-            ),
+            self._imagery.fetch_image(area, post.start, post.end, "burned_area"),
             "Yanmış Alan Görünümü",
         )
 

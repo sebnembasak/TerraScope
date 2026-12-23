@@ -1,4 +1,5 @@
 import base64
+from datetime import date
 from io import BytesIO
 
 import numpy as np
@@ -13,6 +14,7 @@ from services.image_fetcher import ImageFetcher
 from utils.errors import NoDataError
 
 SQUARE_KM = [32.45, 37.85, 32.4614, 37.859]
+JUNE = (date(2025, 6, 1), date(2025, 6, 30))
 TRIANGLE = {
     "type": "Polygon",
     "coordinates": [[[32.45, 37.85], [32.50, 37.85], [32.45, 37.89], [32.45, 37.85]]],
@@ -48,9 +50,7 @@ def test_requests_carry_size_and_polygon(monkeypatch, area):
     fake_request.output_response = lambda *args: None
     monkeypatch.setattr(sentinel_client, "SentinelHubRequest", fake_request)
 
-    SentinelClient(SHConfig(use_defaults=True))._request(
-        area, "2025-06-01", "2025-06-30", "//VERSION=3"
-    )
+    SentinelClient(SHConfig(use_defaults=True))._request(area, *JUNE, "//VERSION=3")
 
     assert captured["size"] == output_size(area)
     assert (captured["geometry"] is not None) == isinstance(area, AreaOfInterest)
@@ -60,7 +60,7 @@ def test_satellite_image_accepts_a_polygon_area(imagery):
     area = AreaOfInterest.from_geojson(TRIANGLE)
     imagery.image = np.zeros((4, 5, 3), dtype=np.uint8)
 
-    assert ImageFetcher(imagery).fetch_image(area, "2025-06-01", "2025-06-30", "true_color")
+    assert ImageFetcher(imagery).fetch_image(area, *JUNE, "true_color")
     assert imagery.areas == [area]
 
 
@@ -68,13 +68,13 @@ def test_missing_satellite_image_raises_no_data(imagery):
     imagery.image = np.array([])
 
     with pytest.raises(NoDataError):
-        ImageFetcher(imagery).fetch_image(SQUARE_KM, "2025-06-01", "2025-06-30", "true_color")
+        ImageFetcher(imagery).fetch_image(SQUARE_KM, *JUNE, "true_color")
 
 
 def test_index_image_stays_visible_when_some_pixels_are_missing(imagery):
     imagery.image = np.array([[0.1, 0.8], [np.nan, 0.4]], dtype=np.float32)
 
-    encoded = ImageFetcher(imagery).fetch_image(SQUARE_KM, "2025-06-01", "2025-06-30", "ndvi")
+    encoded = ImageFetcher(imagery).fetch_image(SQUARE_KM, *JUNE, "ndvi")
     alpha = imread(BytesIO(base64.b64decode(encoded)))[..., 3]
 
     np.testing.assert_array_equal(alpha, [[1, 1], [0, 1]])

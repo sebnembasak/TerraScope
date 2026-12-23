@@ -7,11 +7,9 @@ dependencies = [
     "flask>=3.1",
     "flask-cors>=6.0",
     "gunicorn>=27.0",
-    "imbalanced-learn>=0.14",
     "joblib>=1.6",
     "matplotlib>=3.11",
     "numpy>=1.26,<2",
-    "pandas>=3.0",
     "pydantic>=2.14",
     "pyproj>=3.8",
     "python-dotenv>=1.2",
@@ -43,7 +41,6 @@ allowed-confusables = ["ı", "–", "−", "×", "’"]
 "evalscripts/*.py" = ["E501"]
 # These services hold long user-facing sentences.
 "services/crop_analytics.py" = ["E501"]
-"services/crop_classification_service.py" = ["E501"]
 "services/moisture_analysis_service.py" = ["E501"]
 "services/ndre_analysis_service.py" = ["E501"]
 

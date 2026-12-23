@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
+from datetime import date
 
 import numpy as np
 import pytest
@@ -22,7 +23,7 @@ class FakeImagery:
         self.areas: list[AreaLike] = []
         self.modes: list[str] = []
 
-    def fetch_image(self, area: AreaLike, start_date: str, end_date: str, mode: str) -> np.ndarray:
+    def fetch_image(self, area: AreaLike, start: date, end: date, mode: str) -> np.ndarray:
         assert self.image is not None, "the test assigned no image"
         self.areas.append(area)
         self.modes.append(mode)
@@ -33,7 +34,7 @@ class FakeImagery:
         self.areas.append(area)
         return [self.index(query) for query in queries]
 
-    def fetch_cube(self, area: AreaLike, target_date: str) -> dict[str, np.ndarray] | None:
+    def fetch_cube(self, area: AreaLike, target: date) -> dict[str, np.ndarray] | None:
         self.areas.append(area)
         return self.cube
 

@@ -44,7 +44,6 @@ INDEX_SCALES: Mapping[str, ColorScale] = {
     "ndmi": ColorScale("BrBG", -0.6, 0.6),
 }
 PERCENT_GAP = ColorScale("RdYlGn_r", 0.0, 100.0)
-CONFIDENCE = ColorScale("Blues", 0.0, 1.0)
 # Has no white, which marks pixels without data.
 RISK_PROBABILITY = ColorScale("plasma", 0.0, 1.0)
 

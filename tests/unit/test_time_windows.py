@@ -5,6 +5,7 @@ import numpy as np
 import pytest
 
 from analyses.time_windows import MIN_WINDOW_DAYS, lookback_window, series_windows
+from core.imagery import IndexQuery
 from services.agricultural_analysis_service import AgriculturalAnalysisService, _clear_mean
 from services.yield_forecast_service import YieldForecastService
 
@@ -70,7 +71,7 @@ def test_time_series_requests_windows_instead_of_single_days(imagery):
     requests = []
 
     def raster(query):
-        requests.append((query.start_date, query.end_date, query.index))
+        requests.append(query)
         return np.full((4, 4), 0.5)
 
     imagery.index = raster
@@ -79,12 +80,12 @@ def test_time_series_requests_windows_instead_of_single_days(imagery):
         [32.45, 37.85, 32.50, 37.89], date(2025, 4, 1), date(2025, 9, 30)
     )
 
-    series = [(s, e) for s, e, index in requests if index == "ndvi"]
+    series = [(q.start, q.end) for q in requests if q.index == "ndvi"]
     assert len(series) == 6
     assert all(s != e for s, e in series)
-    assert series[0][0] == "2025-04-01"
-    assert series[-1][1] == "2025-09-30"
-    assert requests[-1] == ("2025-04-01", "2025-09-30", "max_ndvi")
+    assert series[0][0] == date(2025, 4, 1)
+    assert series[-1][1] == date(2025, 9, 30)
+    assert requests[-1] == IndexQuery(date(2025, 4, 1), date(2025, 9, 30), "max_ndvi")
     assert len(requests) == 13
 
 
@@ -92,17 +93,17 @@ def test_yield_gap_uses_lookback_and_historical_maximum(imagery):
     requests = []
 
     def raster(query):
-        requests.append((query.start_date, query.end_date, query.index))
+        requests.append(query)
         return np.full((4, 4), 0.8 if query.index == "max_ndvi" else 0.6)
 
     imagery.index = raster
 
-    result = YieldForecastService(imagery).analyze_yield_gap(
-        [32.45, 37.85, 32.50, 37.89], "2025-06-15", "2024-04-01", "2024-09-30"
+    result = YieldForecastService(imagery).analyze(
+        [32.45, 37.85, 32.50, 37.89], date(2025, 6, 15), date(2024, 4, 1), date(2024, 9, 30)
     )
 
     assert requests == [
-        ("2025-06-01", "2025-06-15", "ndvi"),
-        ("2024-04-01", "2024-09-30", "max_ndvi"),
+        IndexQuery(date(2025, 6, 1), date(2025, 6, 15), "ndvi"),
+        IndexQuery(date(2024, 4, 1), date(2024, 9, 30), "max_ndvi"),
     ]
     assert result.stats.mean_yield_gap_percent == pytest.approx(25.0)

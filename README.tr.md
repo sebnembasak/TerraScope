@@ -103,7 +103,7 @@ git clone https://github.com/sebnembasak/TerraScope.git
 cd TerraScope
 make install            # .venv oluşturur, bağımlılıkları kurar
 cp .env.example .env    # SH_CLIENT_ID ve SH_CLIENT_SECRET değerlerini girin
-make models             # sınıflandırıcıları models/ altına eğitir
+make models             # stres sınıflandırıcısını models/ altına eğitir
 make run                # http://127.0.0.1:5000
 ```
 
@@ -174,14 +174,14 @@ kontrolleri her push ve pull request'te çalıştırır.
 Veri setleri ve eğitilmiş modeller depoda tutulmaz.
 
 - **Görüntüler** ihtiyaç anında Sentinel Hub'dan çekilir.
-- **Sınıflandırıcılar** (`models/*.joblib`) yerelde `make models` ile üretilir.
+- **Stres sınıflandırıcısı** (`models/*.joblib`) yerelde `make models` ile üretilir.
 
 ## Sınırlamalar
 
 TerraScope aktif olarak geliştiriliyor. Sonuçlar tarımsal tavsiye değil, karar destek amaçlıdır:
 
-- Stres ve ürün türü sınıflandırıcıları etiketli saha verisiyle değil, **sentetik** indeks
-  aralıklarıyla eğitilmiştir; çıktıları gösterim amaçlıdır.
+- Stres sınıflandırıcısı etiketli saha verisiyle değil, **sentetik** indeks aralıklarıyla
+  eğitilmiştir; çıktısı gösterim amaçlıdır.
 - Stres ve azot eşiklerinin çoğu **kalibre edilmemiş** çalışma değerleridir. `config/thresholds.py`
   her eşiğin yayımlanmış kaynağını verir ya da kalibre edilmediğini belirtir.
 - Zaman serileri her pencere için ayrı bir Process API isteğiyle, eşzamanlı olarak oluşturuluyor;
@@ -197,7 +197,7 @@ TerraScope aktif olarak geliştiriliyor. Sonuçlar tarımsal tavsiye değil, kar
 - Statistical API ile daha hızlı zaman serisi
 - Haritada coğrafi konumlu sonuç katmanları
 - Her analiz için yapılandırılmış JSON sonuç, şablonlarla gösterim
-- Gerçek etiketli veriyle ve mekânsal çapraz doğrulamayla eğitilmiş sınıflandırıcılar
+- Gerçek etiketli veriyle ve mekânsal çapraz doğrulamayla eğitilmiş stres ve ürün türü sınıflandırıcıları
 - Hız sınırlama ve konteyner tabanlı yayın
 - Kayıtlı parseller ve analiz geçmişi
 

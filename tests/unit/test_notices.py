@@ -1,5 +1,3 @@
-from unittest.mock import Mock
-
 import numpy as np
 import pytest
 
@@ -10,7 +8,7 @@ from services.moisture_analysis_service import MoistureStats, generate_moisture_
 from services.ndre_analysis_service import NdreStats, generate_ndre_commentary
 from services.ndvi_anomaly_service import ChangeStats, generate_commentary
 from services.notices import APPROXIMATE_NOTICE, SYNTHETIC_MODEL_NOTICE
-from services.yield_forecast_service import YieldForecastService, _describe_gap
+from services.yield_forecast_service import _describe_gap, generate_yield_commentary
 
 CATEGORICAL_WORDS = ("KRİTİK", "ALARM", "UYARI", "Acil", "Ciddi", "Şiddetli", "Hemen")
 
@@ -49,7 +47,7 @@ def _change(value):
 
 
 def _yield(value):
-    return YieldForecastService(Mock())._generate_commentary(value * 100)
+    return generate_yield_commentary(value * 100)
 
 
 @pytest.mark.parametrize("commentary", [_ndre, _moisture, _change, _yield])

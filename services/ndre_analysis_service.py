@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import date
 
 import numpy as np
 
 from analyses.charts import INDEX_SCALES, heatmap
 from config.thresholds import NDRE_ADEQUATE, NDRE_HIGH
 from core.area import AreaLike
-from core.imagery import ImagerySource, IndexQuery
+from core.imagery import IndexQuery
+from services.base_service import BaseAnalysisService
 from services.coverage import require_mostly_clear
 from services.notices import APPROXIMATE_NOTICE
 from services.results import CommentedResult
@@ -56,34 +58,33 @@ def generate_ndre_commentary(stats: NdreStats, date_range: str) -> str:
     return comment
 
 
-def ndre_analysis(
-    imagery: ImagerySource, bbox: AreaLike, start_date: str, end_date: str
-) -> CommentedResult[NdreStats]:
-    """Map NDRE of the vegetated pixels and summarise it with statistics and commentary.
+class NdreAnalysisService(BaseAnalysisService):
+    def analyze(self, area: AreaLike, start: date, end: date) -> CommentedResult[NdreStats]:
+        """Map NDRE of the vegetated pixels and summarise it with statistics and commentary.
 
-    Raises:
-        NoDataError: If clouds hide most of the area or nothing in it is vegetated.
-    """
-    ndre_2d, ndvi_2d = imagery.fetch_indices(
-        bbox, [IndexQuery(start_date, end_date, index) for index in ("ndre", "ndvi")]
-    )
-    require_mostly_clear(ndre_2d + ndvi_2d, bbox)
-    vegetated = vegetated_only(ndre_2d, ndvi_2d)
+        Raises:
+            NoDataError: If clouds hide most of the area or nothing in it is vegetated.
+        """
+        ndre_2d, ndvi_2d = self._imagery.fetch_indices(
+            area, [IndexQuery(start, end, index) for index in ("ndre", "ndvi")]
+        )
+        require_mostly_clear(ndre_2d + ndvi_2d, area)
+        vegetated = vegetated_only(ndre_2d, ndvi_2d)
 
-    stats = NdreStats(
-        mean_ndre=round(float(np.nanmean(vegetated)), 4),
-        max_ndre=round(float(np.nanmax(vegetated)), 4),
-        min_ndre=round(float(np.nanmin(vegetated)), 4),
-        std_ndre=round(float(np.nanstd(vegetated)), 4),
-        valid_pixels=int(np.isfinite(vegetated).sum()),
-        vegetated_percent=round(percent_of_valid(np.isfinite(vegetated), ndre_2d), 2),
-    )
-    return CommentedResult(
-        stats=stats,
-        charts={
-            "ndre_heatmap": heatmap(
-                vegetated, "NDRE Haritası (Klorofil Yoğunluğu)", INDEX_SCALES["ndre"]
-            )
-        },
-        commentary=generate_ndre_commentary(stats, f"{start_date} - {end_date}"),
-    )
+        stats = NdreStats(
+            mean_ndre=round(float(np.nanmean(vegetated)), 4),
+            max_ndre=round(float(np.nanmax(vegetated)), 4),
+            min_ndre=round(float(np.nanmin(vegetated)), 4),
+            std_ndre=round(float(np.nanstd(vegetated)), 4),
+            valid_pixels=int(np.isfinite(vegetated).sum()),
+            vegetated_percent=round(percent_of_valid(np.isfinite(vegetated), ndre_2d), 2),
+        )
+        return CommentedResult(
+            stats=stats,
+            charts={
+                "ndre_heatmap": heatmap(
+                    vegetated, "NDRE Haritası (Klorofil Yoğunluğu)", INDEX_SCALES["ndre"]
+                )
+            },
+            commentary=generate_ndre_commentary(stats, f"{start} - {end}"),
+        )

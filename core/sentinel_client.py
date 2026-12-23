@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-import datetime
 from collections.abc import Sequence
+from datetime import date, timedelta
 
 import numpy as np
 import shapely
@@ -120,7 +120,7 @@ class SentinelClient:
         config = get_sentinel_hub_config()
         return cls(config, RasterCache.from_env())
 
-    def fetch_image(self, area: AreaLike, start_date: str, end_date: str, mode: str) -> np.ndarray:
+    def fetch_image(self, area: AreaLike, start: date, end: date, mode: str) -> np.ndarray:
         """Run the evalscript registered for ``mode``.
 
         Returns:
@@ -129,12 +129,12 @@ class SentinelClient:
         Raises:
             ValueError: If ``mode`` is unknown.
         """
-        (raster,) = self._download(area, [(start_date, end_date, get_evalscript(mode))])
+        (raster,) = self._download(area, [(start, end, get_evalscript(mode))])
         return _blank_outside(raster, area)
 
     def fetch_indices(self, area: AreaLike, queries: Sequence[IndexQuery]) -> list[np.ndarray]:
         """Fetch several index rasters concurrently and clean them with :func:`normalize`."""
-        jobs = [(q.start_date, q.end_date, get_evalscript(q.index)) for q in queries]
+        jobs = [(q.start, q.end, get_evalscript(q.index)) for q in queries]
         rasters = self._download(area, jobs)
         return [
             _as_index_2d(raster, query.index)
@@ -144,15 +144,15 @@ class SentinelClient:
     def _download(
         self,
         area: AreaLike,
-        jobs: Sequence[tuple[str, str, str]],
+        jobs: Sequence[tuple[date, date, str]],
     ) -> list[np.ndarray]:
-        """Resolve ``(start_date, end_date, evalscript)`` jobs, requesting only cache misses."""
+        """Resolve ``(start, end, evalscript)`` jobs, requesting only cache misses."""
         downloads = [self._request(area, *job).download_list[0] for job in jobs]
         keys = [cache_key({"url": d.url, "body": d.post_values}) for d in downloads]
         rasters: dict[int, np.ndarray] = {}
         if self._cache is not None:
-            for i, (_, end_date, _) in enumerate(jobs):
-                cached = self._cache.get(keys[i], datetime.date.fromisoformat(end_date))
+            for i, (_, end, _) in enumerate(jobs):
+                cached = self._cache.get(keys[i], end)
                 if cached is not None:
                     rasters[i] = cached
 
@@ -171,8 +171,8 @@ class SentinelClient:
     def _request(
         self,
         area: AreaLike,
-        start_date: str,
-        end_date: str,
+        start: date,
+        end: date,
         evalscript: str,
     ) -> SentinelHubRequest:
         bbox, geometry = _spatial_args(area)
@@ -181,7 +181,7 @@ class SentinelClient:
             input_data=[
                 SentinelHubRequest.input_data(
                     data_collection=DataCollection.SENTINEL2_L2A,
-                    time_interval=(start_date, end_date),
+                    time_interval=(start.isoformat(), end.isoformat()),
                 )
             ],
             responses=[SentinelHubRequest.output_response("default", MimeType.TIFF)],
@@ -194,22 +194,20 @@ class SentinelClient:
     def fetch_cube(
         self,
         area: AreaLike,
-        target_date: str,
+        target: date,
         lookback_days: int = 20,
     ) -> dict[str, np.ndarray] | None:
         """Fetch a cloud-masked multi-index cube.
 
         Each pixel takes its most recent clear observation within ``lookback_days`` before
-        ``target_date``; pixels without one are NaN.
+        ``target``; pixels without one are NaN.
 
         Returns:
             Arrays keyed by ``ndvi``, ``ndre``, ``ndmi``, ``ccci``, ``nir`` and ``red``, or
             ``None`` when no pixel has a clear observation.
         """
-        date_obj = datetime.datetime.strptime(target_date, "%Y-%m-%d")
-        start_date = (date_obj - datetime.timedelta(days=lookback_days)).strftime("%Y-%m-%d")
-
-        (img,) = self._download(area, [(start_date, target_date, _CUBE_EVALSCRIPT)])
+        start = target - timedelta(days=lookback_days)
+        (img,) = self._download(area, [(start, target, _CUBE_EVALSCRIPT)])
         if np.all(np.isnan(img[..., 0])):
             return None
 

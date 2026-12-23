@@ -3,19 +3,20 @@ from __future__ import annotations
 import math
 from collections.abc import Callable
 from dataclasses import astuple
+from datetime import date
 from typing import Any
 
 import numpy as np
 import pytest
 
 from services import ndvi_anomaly_service as service
-from services.ndvi_anomaly_service import ChangeStats
+from services.ndvi_anomaly_service import ChangeStats, NdviAnomalyService
 from services.results import CommentedResult
 from utils.errors import InvalidRequestError, NoDataError
 
 SHAPE = (60, 60)
 BBOX = (32.40, 37.80, 32.45, 37.85)
-PERIODS = ("2025-05-01", "2025-05-15", "2025-07-01", "2025-07-15")
+PERIODS = (date(2025, 5, 1), date(2025, 5, 15), date(2025, 7, 1), date(2025, 7, 15))
 
 
 @pytest.fixture(autouse=True)
@@ -34,8 +35,8 @@ def run(imagery: Any) -> Callable[..., CommentedResult[ChangeStats]]:
         method: str = "threshold",
         contamination: float | None = 0.02,
     ) -> CommentedResult[ChangeStats]:
-        imagery.index = lambda query: earlier if query.start_date == PERIODS[0] else later
-        return service.ndvi_anomaly_analysis(imagery, BBOX, *PERIODS, method, contamination)
+        imagery.index = lambda query: earlier if query.start == PERIODS[0] else later
+        return NdviAnomalyService(imagery).analyze(BBOX, *PERIODS, method, contamination)
 
     return compare
 

@@ -66,7 +66,7 @@ def test_maps_without_contrast_are_rendered(value):
 
     for image in (
         charts.difference_map(raster, ""),
-        charts.heatmap(raster, "", charts.CONFIDENCE),
+        charts.heatmap(raster, "", charts.RISK_PROBABILITY),
         charts.class_map(raster, "", [("a", "#000000"), ("b", "#ffffff")]),
         charts.histogram(raster, "", ""),
     ):

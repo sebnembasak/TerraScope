@@ -56,24 +56,23 @@ def _risk_level(score: int | None) -> RiskLevel | None:
     return "medium" if score > MEDIUM_RISK_SCORE else "low"
 
 
-class AdvancedParcelRiskService(BaseAnalysisService):
+class ParcelRiskService(BaseAnalysisService):
     def analyze(
-        self, bbox: AreaLike, crop_type: str, analysis_date: date
+        self, area: AreaLike, crop_type: str, analysis_date: date
     ) -> AnalysisResult[ParcelRiskStats]:
         """Assess the parcel for ``crop_type`` on ``analysis_date``.
 
         Raises:
             NoDataError: If no pixel has a clear observation before the date.
         """
-        day = analysis_date.isoformat()
-        cube = self._imagery.fetch_cube(bbox, day)
+        cube = self._imagery.fetch_cube(area, analysis_date)
         if cube is None:
             raise NoDataError(
                 "Belirtilen bölge ve tarih için uygun uydu görüntüsü bulunamadı "
                 "(bulutluluk yüksek olabilir)."
             )
 
-        assessment = crop_analyzer_factory(crop_type, cube, day).analyze()
+        assessment = crop_analyzer_factory(crop_type, cube, analysis_date.isoformat()).analyze()
         index_means = dict(assessment["stats"])
         stage = index_means.pop("stage")
         stats = ParcelRiskStats(

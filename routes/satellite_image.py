@@ -17,7 +17,7 @@ def get_image() -> ResponseReturnValue:
     params = parse_body(SatelliteImageRequest)
     try:
         image = ImageFetcher(current_imagery()).fetch_image(
-            params.area, params.start_date.isoformat(), params.end_date.isoformat(), params.mode
+            params.area, params.start_date, params.end_date, params.mode
         )
     except ValueError as exc:
         # The evalscript registry raises ValueError for modes it does not know.

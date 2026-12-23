@@ -58,7 +58,7 @@ def test_fire_windows_bracket_the_fire_date():
 
 
 def _serve(imagery, pre, post):
-    imagery.index = lambda query: pre if query.end_date < "2025-06-01" else post
+    imagery.index = lambda query: pre if query.end < date(2025, 6, 1) else post
     imagery.image = np.zeros((4, 4, 3))
 
 
