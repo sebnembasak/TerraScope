@@ -27,6 +27,23 @@ TerraScope, Sentinel-2 L2A görüntülerini Sentinel Hub Process API üzerinden 
 | **Yangın hasarı** | Yangın tarihinden sonra yanan alan ve şiddeti; 90 gün öncesi ile 15 gün sonrası | dNBR, USGS şiddet sınıfları |
 | **Arazi örtüsü değişimi** | Çıplak toprak, heyelan, ormansızlaşma ve kentsel yeşil alan | Özel evalscript'ler |
 
+## Ekran görüntüleri
+
+Görüntülerin hepsi Sentinel-2 verisiyle yapılmış gerçek analizlerdir.
+
+<table>
+  <tr>
+    <td width="50%" valign="top"><img src="docs/images/agricultural-map.jpg" alt="Haritada çizilen alan ve NDVI görüntüsü"><br><sub>Konya'da haritada çizilen tarlalar ve NDVI görüntüsü</sub></td>
+    <td width="50%" valign="top"><img src="docs/images/agricultural-report.jpg" alt="Zaman serili bitki sağlığı raporu"><br><sub>Aynı tarlaların bitki sağlığı, Nisan–Eylül 2025</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><img src="docs/images/fire.jpg" alt="Manavgat yangınının şiddet haritası"><br><sub>28 Temmuz 2021 Manavgat yangınından sonra yangın şiddeti</sub></td>
+    <td width="50%" valign="top"><img src="docs/images/parcel-risk.jpg" alt="Parsel risk skoru ve nem haritası"><br><sub>Ayçiçeği senaryosu için parsel riski; ürünü kullanıcı seçer</sub></td>
+  </tr>
+</table>
+
+Değiştirilmiş Copernicus Sentinel verisi içerir (2021, 2025). Altlık harita © OpenStreetMap katkıda bulunanları.
+
 ## Mimari
 
 ```mermaid

@@ -41,7 +41,7 @@ INDEX_SCALES: Mapping[str, ColorScale] = {
     "max_ndvi": ColorScale("RdYlGn", 0.0, 1.0),
     "evi": ColorScale("RdYlGn", 0.0, 1.0),
     "ndre": ColorScale("YlGn", 0.0, 0.7),
-    "ndmi": ColorScale("BrBG", -0.4, 0.4),
+    "ndmi": ColorScale("BrBG", -0.6, 0.6),
 }
 PERCENT_GAP = ColorScale("RdYlGn_r", 0.0, 100.0)
 CONFIDENCE = ColorScale("Blues", 0.0, 1.0)

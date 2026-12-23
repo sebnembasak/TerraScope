@@ -27,6 +27,23 @@ vegetation, moisture, stress and change analyses for an area you draw on a map.
 | **Fire damage** | Burn extent and severity after a fire date, 90 days before vs 15 days after | dNBR, USGS severity classes |
 | **Land cover change** | Bare soil, landslide, deforestation and urban green space mapping | Dedicated evalscripts |
 
+## Screenshots
+
+The interface is in Turkish. Every image shows a live analysis of Sentinel-2 data.
+
+<table>
+  <tr>
+    <td width="50%" valign="top"><img src="docs/images/agricultural-map.jpg" alt="Area drawn on the map and its NDVI image"><br><sub>Fields in Konya drawn on the map, with their NDVI image</sub></td>
+    <td width="50%" valign="top"><img src="docs/images/agricultural-report.jpg" alt="Vegetation health report with a time series"><br><sub>Vegetation health of the same fields, April to September 2025</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><img src="docs/images/fire.jpg" alt="Burn severity map of the Manavgat fire"><br><sub>Burn severity after the Manavgat fire of 28 July 2021</sub></td>
+    <td width="50%" valign="top"><img src="docs/images/parcel-risk.jpg" alt="Parcel risk score and moisture map"><br><sub>Parcel risk for a sunflower scenario; the crop is chosen by the user</sub></td>
+  </tr>
+</table>
+
+Contains modified Copernicus Sentinel data (2021, 2025). Base map © OpenStreetMap contributors.
+
 ## Architecture
 
 ```mermaid
