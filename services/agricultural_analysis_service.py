@@ -1,14 +1,11 @@
 """Seasonal crop health analysis from NDVI and EVI time series."""
 
-import base64
-from datetime import date, datetime
-from io import BytesIO
+from datetime import date
 
 import numpy as np
-from matplotlib import pyplot as plt
 
-from analyses.plot_utils import plot_heatmap, plot_histogram
-from analyses.time_series import detect_anomalies, detect_trend
+from analyses.plot_utils import plot_heatmap, plot_histogram, plot_index_series
+from analyses.time_series import detect_declines, detect_trend
 from analyses.time_windows import series_windows
 from core.area import as_area
 from core.sentinel_client import IndexQuery
@@ -72,9 +69,7 @@ def get_health_grade(mean_value):
         return "D (Yüksek Stres/Çıplak Toprak)"
 
 
-def generate_advanced_recommendations(
-    ndvi_series, evi_series, ndvi_ratios, dates, anomalies_ndvi, trend_ndvi
-):
+def generate_advanced_recommendations(ndvi_ratios, trend_ndvi):
     """Build recommendations from the NDVI trend and the share of severely stressed area."""
     recs = []
     trend_val = trend_ndvi * 100
@@ -121,33 +116,41 @@ MAX_NDVI_THRESHOLDS_DICT = {
 }
 
 
-def plot_time_series(dates, series, ylabel, title):
-    import matplotlib.dates as mdates
+def _time_series_section(
+    dates: list[date], ndvi_series: list[float], evi_series: list[float]
+) -> str:
+    """Build the report section with the series chart and its text equivalent."""
+    heading = """
+                    <h3 class="section-heading-inner" style="margin-top: 30px;"><i class="fas fa-chart-line"></i> Zaman İçinde Değişim</h3>
+                    """
+    if np.isfinite(ndvi_series).sum() < 2:
+        return f"""{heading}
+                    <p>Zaman serisi için en az iki dönemde bulutsuz gözlem gerekir. Daha uzun bir tarih aralığı seçin.</p>
+                    """
 
-    plt.figure(figsize=(9, 5))
-    try:
-        x_ticks = [datetime.strptime(d, "%Y-%m-%d") for d in dates]
-    except ValueError:
-        x_ticks = dates
-    plt.plot(x_ticks, series, marker="o", linestyle="-", color="#00A86B", linewidth=2)
-    plt.title(title, fontsize=14, color="#374151")
-    plt.xlabel("Tarih", fontsize=12)
-    plt.ylabel(ylabel, fontsize=12)
-    plt.xticks(rotation=45, ha="right")
-    if all(isinstance(x, datetime) for x in x_ticks):
-        plt.gca().xaxis.set_major_formatter(mdates.DateFormatter("%m-%d"))
-    plt.grid(axis="y", linestyle="--", alpha=0.7)
-    plt.tight_layout()
-    buf = BytesIO()
-    plt.savefig(buf, format="png")
-    plt.close()
-    return base64.b64encode(buf.getvalue()).decode("utf-8")
+    declines = detect_declines(ndvi_series)
+    chart = plot_index_series(
+        dates, {"NDVI": ndvi_series, "EVI": evi_series}, [i for i, _ in declines]
+    )
+    summary = ", ".join(
+        f"{day:%d.%m.%Y}: {value:.2f}" if np.isfinite(value) else f"{day:%d.%m.%Y}: veri yok"
+        for day, value in zip(dates, ndvi_series, strict=True)
+    )
+    notes = "".join(
+        f"<li>{dates[i]:%d.%m.%Y} tarihinde biten dönemde NDVI {abs(change):.2f} düştü. Hasat veya olgunlaşma dönemi değilse sahada kontrol edin.</li>"
+        for i, change in declines
+    )
+    return f"""{heading}
+                    <img src='data:image/png;base64,{chart}' alt='NDVI dönem ortalamaları: {summary}' style="width: 100%; max-width: 900px; display: block; margin: 0 auto;">
+                    <p style="font-size: 0.9em;">Her nokta, o tarihte biten dönemin alan ortalamasıdır. Çizgideki boşluk, dönemde yeterli bulutsuz gözlem olmadığını gösterir.</p>
+                    <ul style="list-style-type: square; padding-left: 20px;">{notes}</ul>
+                    """
 
 
 class AnalysisService(BaseAnalysisService):
     def analyze(self, bbox_coords, start_date, end_date):
         windows = series_windows(date.fromisoformat(start_date), date.fromisoformat(end_date))
-        dates = [last.isoformat() for _, last in windows]
+        dates = [last for _, last in windows]
 
         queries = [
             IndexQuery(first.isoformat(), last.isoformat(), index)
@@ -162,7 +165,6 @@ class AnalysisService(BaseAnalysisService):
         ndvi_series = [_clear_mean(raster, inside) for raster in ndvi_rasters]
         evi_series = [_clear_mean(raster, inside) for raster in evi_rasters]
 
-        anomalies_ndvi, _ = detect_anomalies(np.array(ndvi_series))
         trend_ndvi = detect_trend(ndvi_series)
 
         # The latest window already holds the most recent clear observation per pixel, so the
@@ -201,9 +203,7 @@ class AnalysisService(BaseAnalysisService):
             )
             plots[f"{name}_heatmap"] = plot_heatmap(data, f"{name} Isı Haritası")
 
-        recommendations = generate_advanced_recommendations(
-            ndvi_series, evi_series, ndvi_ratios, dates, anomalies_ndvi, trend_ndvi
-        )
+        recommendations = generate_advanced_recommendations(ndvi_ratios, trend_ndvi)
 
         ndvi_mean = stats["NDVI"]["mean"]
         evi_mean = stats["EVI"]["mean"]
@@ -279,7 +279,7 @@ class AnalysisService(BaseAnalysisService):
                     <ul style="list-style-type: square; padding-left: 20px;">
                     {"".join(f'<li style="margin-bottom: 10px;">{rec}</li>' for rec in recommendations)}
                     </ul>
-
+                    {_time_series_section(dates, ndvi_series, evi_series)}
                     <h3 class="section-heading-inner" style="margin-top: 30px;"><i class="fas fa-chart-bar"></i> Genel İstatistikler ve Dağılımlar</h3>
                     """
         for name, values in stats.items():

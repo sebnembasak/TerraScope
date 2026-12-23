@@ -1,23 +1,27 @@
-"""Outlier and trend detection for index time series."""
+"""Decline and trend detection for index time series."""
+
+from collections.abc import Sequence
+from itertools import pairwise
 
 import numpy as np
-from scipy.stats import zscore
+
+from analyses.anomaly_detection import NDVI_DECLINE_THRESHOLD
 
 
-def detect_anomalies(series, threshold=2.0):
-    """Return indices of points whose z-score exceeds ``threshold``, ignoring NaN values."""
-    series = np.array(series)
-    mask = ~np.isnan(series)
-    valid_series = series[mask]
+def detect_declines(
+    series: Sequence[float], threshold: float = NDVI_DECLINE_THRESHOLD
+) -> list[tuple[int, float]]:
+    """Find points that dropped sharply from the previous non-NaN point.
 
-    if len(valid_series) < 3 or np.ptp(valid_series) == 0:
-        return np.array([], dtype=int), np.array([])
+    An absolute change is used because z-scores are scale-free: over a handful of points they
+    flag negligible noise in a flat series and miss a lasting drop.
 
-    zs = zscore(valid_series, nan_policy="omit")
-    anomalies_local = np.where(np.abs(zs) > threshold)[0]
-    original_indices = np.where(mask)[0][anomalies_local]
-
-    return original_indices, zs
+    Returns:
+        ``(index, change)`` pairs with ``change <= threshold``, in series order.
+    """
+    clear = [(i, value) for i, value in enumerate(series) if np.isfinite(value)]
+    changes = [(i, value - previous) for (_, previous), (i, value) in pairwise(clear)]
+    return [(i, change) for i, change in changes if change <= threshold]
 
 
 def detect_trend(series):

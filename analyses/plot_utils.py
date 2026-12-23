@@ -1,11 +1,14 @@
 """Matplotlib renderers that return figures as base64-encoded PNG strings."""
 
 import base64
+from collections.abc import Mapping, Sequence
+from datetime import date
 from io import BytesIO
 
 import matplotlib.pyplot as plt
 import numpy as np
 import seaborn as sns
+from matplotlib.dates import date2num
 
 
 def save_heatmap_base64(data, title, cmap="viridis"):
@@ -42,6 +45,68 @@ def save_histogram_base64(data, title):
     plt.close()
     buf.seek(0)
     return base64.b64encode(buf.read()).decode("utf-8")
+
+
+_TEXT_COLOR = "#374151"
+_GRID_COLOR = "#E5E7EB"
+_SERIES_COLORS = ("#00A86B", "#2A78D6")
+
+
+def plot_index_series(
+    dates: Sequence[date], series: Mapping[str, Sequence[float]], declines: Sequence[int] = ()
+) -> str:
+    """Render up to two index series as lines; NaN values leave gaps.
+
+    Args:
+        dates: Shared x positions.
+        series: Values keyed by legend label.
+        declines: Positions to mark on the first series.
+    """
+    positions = date2num(dates)
+    fig, ax = plt.subplots(figsize=(10, 4.2))
+    for (label, values), color in zip(series.items(), _SERIES_COLORS, strict=False):
+        ax.plot(
+            positions,
+            values,
+            label=label,
+            color=color,
+            linewidth=2,
+            marker="o",
+            markersize=8,
+            markeredgecolor="white",
+            markeredgewidth=1.5,
+        )
+
+    if declines:
+        first = next(iter(series.values()))
+        ax.scatter(
+            [positions[i] for i in declines],
+            [first[i] for i in declines],
+            s=190,
+            facecolors="none",
+            edgecolors="#D03B3B",
+            linewidths=2,
+            label="Belirgin düşüş",
+            zorder=3,
+        )
+
+    values = np.concatenate([np.asarray(v, dtype=float) for v in series.values()])
+    ax.set_ylim(min(0.0, np.nanmin(values) - 0.05), max(0.5, np.nanmax(values) + 0.1))
+    ax.set_xticks(positions, [day.strftime("%d.%m.%Y") for day in dates])
+    ax.set_ylabel("Ortalama değer", color=_TEXT_COLOR)
+    ax.tick_params(colors=_TEXT_COLOR, length=0)
+    ax.grid(axis="y", color=_GRID_COLOR, linewidth=1)
+    ax.set_axisbelow(True)
+    ax.spines[["top", "right", "left"]].set_visible(False)
+    ax.spines["bottom"].set_color(_GRID_COLOR)
+    ax.legend(
+        loc="lower left", bbox_to_anchor=(0, 1), ncols=3, frameon=False, labelcolor=_TEXT_COLOR
+    )
+
+    buffer = BytesIO()
+    fig.savefig(buffer, format="png", bbox_inches="tight")
+    plt.close(fig)
+    return base64.b64encode(buffer.getvalue()).decode("utf-8")
 
 
 def plot_histogram(data, title, xlabel, ylabel, color):
