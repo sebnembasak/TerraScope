@@ -14,10 +14,10 @@ from analyses.time_windows import series_windows
 from core.area import AreaLike, as_area
 from core.sentinel_client import IndexQuery
 from services.base_service import BaseAnalysisService
+from services.coverage import CLOUDY_MESSAGE, is_mostly_clear
 from services.results import AnalysisResult
 from utils.errors import NoDataError
 
-MIN_CLEAR_FRACTION = 0.5
 MIN_SERIES_POINTS = 2
 # NDVI change per composite window below which a series counts as stable.
 TREND_THRESHOLD = 0.01
@@ -121,12 +121,9 @@ def _clear_mean(index_2d: np.ndarray, inside_fraction: float = 1.0) -> float:
         index_2d: Index raster; pixels outside the area or under clouds are NaN.
         inside_fraction: Share of the raster covered by the area of interest.
     """
-    if index_2d.size == 0:
+    if not is_mostly_clear(index_2d, inside_fraction):
         return float("nan")
-    valid = np.isfinite(index_2d)
-    if valid.mean() < MIN_CLEAR_FRACTION * inside_fraction:
-        return float("nan")
-    return float(index_2d[valid].mean())
+    return float(np.nanmean(index_2d))
 
 
 def summarize_index(index_2d: np.ndarray, classes: Sequence[tuple[str, float]]) -> IndexSummary:
@@ -219,10 +216,7 @@ class AgriculturalAnalysisService(BaseAnalysisService):
         evi_series = [_clear_mean(raster, inside) for raster in evi_rasters]
         clear = np.flatnonzero(np.isfinite(ndvi_series) & np.isfinite(evi_series))
         if clear.size == 0:
-            raise NoDataError(
-                "Seçilen tarihlerde alanın yeterince bulutsuz bir görüntüsü yok. "
-                "Tarih aralığını genişletip tekrar deneyin."
-            )
+            raise NoDataError(CLOUDY_MESSAGE)
         latest = int(clear[-1])
         ndvi_trend = float(detect_trend(ndvi_series))
         declines = detect_declines(ndvi_series)

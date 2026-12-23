@@ -6,6 +6,7 @@ from analyses.anomaly_detection import detect_anomalies_isoforest
 from analyses.plot_utils import save_heatmap_base64
 from core.area import AreaLike
 from core.sentinel_client import fetch_index
+from services.coverage import require_mostly_clear
 
 
 def generate_moisture_commentary(stats, date_range):
@@ -38,8 +39,13 @@ def generate_moisture_commentary(stats, date_range):
 def moisture_analysis(
     bbox: AreaLike, start_date: str, end_date: str, contamination: float = 0.05
 ) -> dict:
-    """Map NDMI over the date range and flag its most extreme pixels as anomalies."""
+    """Map NDMI over the date range and flag its most extreme pixels as anomalies.
+
+    Raises:
+        NoDataError: If clouds hide most of the area.
+    """
     ndmi_2d = fetch_index(bbox, start_date, end_date, "ndmi")
+    require_mostly_clear(ndmi_2d, bbox)
 
     # Both tails are anomalous: very dry (under-irrigation) and very wet (poor drainage).
     anomaly_mask = detect_anomalies_isoforest(ndmi_2d, contamination=contamination)

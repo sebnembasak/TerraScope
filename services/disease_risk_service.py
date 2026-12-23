@@ -7,6 +7,8 @@ import numpy as np
 from analyses.plot_utils import save_heatmap_base64
 from core.ml_pipeline import MODELS_DIR, MLPipeline
 from core.sentinel_client import fetch_index
+from services.coverage import require_mostly_clear
+from utils.errors import NoDataError
 
 _MODEL_PATH = MODELS_DIR / "disease_risk.joblib"
 
@@ -84,10 +86,15 @@ def generate_risk_commentary(stats: dict) -> str:
 
 
 def disease_risk_analysis(bbox, start_date, end_date) -> dict:
-    """Classify vegetated pixels as healthy or stressed and summarise the risky area."""
+    """Classify vegetated pixels as healthy or stressed and summarise the risky area.
+
+    Raises:
+        NoDataError: If clouds hide most of the area or nothing in it is vegetated.
+    """
     ndvi_2d = fetch_index(bbox, start_date, end_date, "ndvi")
     ndre_2d = fetch_index(bbox, start_date, end_date, "ndre")
     msi_2d = fetch_index(bbox, start_date, end_date, "msi")
+    require_mostly_clear(ndvi_2d + ndre_2d + msi_2d, bbox)
 
     h, w = ndvi_2d.shape[:2]
     features = np.stack([ndvi_2d.flatten(), ndre_2d.flatten(), msi_2d.flatten()], axis=1)
@@ -100,20 +107,10 @@ def disease_risk_analysis(bbox, start_date, end_date) -> dict:
     valid_features = features[valid_mask]
 
     if valid_features.shape[0] == 0:
-        return {
-            "risk_heatmap": None,
-            "prob_heatmap": None,
-            "stats": {
-                "risky_area_percent": 0.0,
-                "risky_pixels_count": 0,
-                "total_valid_pixels": 0,
-                "masked_pixels_count": masked_count,
-            },
-            "commentary": (
-                "Seçilen alanda tarımsal vejetasyon tespit edilemedi "
-                f"(NDVI eşiği: {_VEG_THRESHOLD}). Lütfen tarım arazisi seçin."
-            ),
-        }
+        raise NoDataError(
+            "Seçilen alanda tarımsal vejetasyon tespit edilemedi "
+            f"(NDVI eşiği: {_VEG_THRESHOLD}). Lütfen tarım arazisi seçin."
+        )
 
     pipeline = get_pipeline()
     preds = pipeline.predict(valid_features)

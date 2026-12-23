@@ -5,6 +5,7 @@ import numpy as np
 from analyses.plot_utils import save_heatmap_base64
 from core.area import AreaLike
 from core.sentinel_client import fetch_index
+from services.coverage import require_mostly_clear
 
 
 def generate_ndre_commentary(stats, date_range):
@@ -32,8 +33,13 @@ def generate_ndre_commentary(stats, date_range):
 
 
 def ndre_analysis(bbox: AreaLike, start_date: str, end_date: str) -> dict:
-    """Map NDRE over the date range and summarise it with statistics and commentary."""
+    """Map NDRE over the date range and summarise it with statistics and commentary.
+
+    Raises:
+        NoDataError: If clouds hide most of the area.
+    """
     ndre_2d = fetch_index(bbox, start_date, end_date, "ndre")
+    require_mostly_clear(ndre_2d, bbox)
 
     ndre_heatmap_b64 = save_heatmap_base64(
         ndre_2d,

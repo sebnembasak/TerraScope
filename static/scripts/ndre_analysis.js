@@ -44,12 +44,12 @@ document.addEventListener('DOMContentLoaded', function () {
                 document.getElementById('commentary').innerHTML = data.commentary.replace(/\n/g, '<br>');
 
             } else if (data.error) {
-                document.getElementById('analysis-results').innerHTML = `<p style="color:red;">Hata: ${data.error}</p>`;
+                showAnalysisError(`Hata: ${data.error}`);
             } else {
-                document.getElementById('analysis-results').innerHTML = '<p>Yanıt uygun biçimde gelmedi.</p>';
+                showAnalysisError('Yanıt uygun biçimde gelmedi.');
             }
         } catch (error) {
-            document.getElementById('analysis-results').innerHTML = `<p style="color:red;">Bir hata oluştu: ${error.message}</p>`;
+            showAnalysisError(`Bir hata oluştu: ${error.message}`);
         }
     });
 });
