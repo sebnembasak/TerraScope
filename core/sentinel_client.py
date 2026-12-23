@@ -7,6 +7,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 import numpy as np
+import shapely
 from sentinelhub import (
     CRS,
     BBox,
@@ -27,6 +28,12 @@ from utils.normalizer import normalize
 BBoxCoords = AreaLike
 
 MAX_PARALLEL_REQUESTS = 6
+
+NATIVE_RESOLUTION_M = 10
+
+# Sentinel Hub rejects outputs above 2500 px per side; the lower cap also bounds processing
+# units, rendering time and memory for large areas.
+MAX_OUTPUT_PX = 1024
 
 
 @dataclass(frozen=True)
@@ -69,6 +76,35 @@ def _spatial_args(area: BBoxCoords) -> tuple[BBox, Geometry | None]:
     return BBox(bbox=aoi.bbox, crs=CRS.WGS84), geometry
 
 
+def output_size(area: BBoxCoords) -> tuple[int, int]:
+    """Return the raster size as ``(width, height)`` in pixels.
+
+    Areas are sampled at 10 m; those that would exceed ``MAX_OUTPUT_PX`` on the longer side are
+    sampled more coarsely with their aspect ratio preserved.
+    """
+    bbox, _ = _spatial_args(area)
+    width, height = bbox_to_dimensions(bbox, resolution=NATIVE_RESOLUTION_M)
+    scale = min(1.0, MAX_OUTPUT_PX / max(width, height, 1))
+    return max(1, round(width * scale)), max(1, round(height * scale))
+
+
+def _blank_outside(image: np.ndarray, area: BBoxCoords) -> np.ndarray:
+    """Paint RGB pixels outside the polygon white.
+
+    Visualisation scripts ignore ``dataMask`` and would colour those pixels as a real class.
+    """
+    aoi = as_area(area)
+    if aoi.polygon is None or image.ndim != 3 or image.shape[2] != 3:
+        return image
+    height, width = image.shape[:2]
+    min_lon, min_lat, max_lon, max_lat = aoi.bbox
+    lons = min_lon + (np.arange(width) + 0.5) * (max_lon - min_lon) / width
+    lats = max_lat - (np.arange(height) + 0.5) * (max_lat - min_lat) / height
+    inside = shapely.contains_xy(aoi.polygon, *np.meshgrid(lons, lats))
+    white = 255 if np.issubdtype(image.dtype, np.integer) else 1
+    return np.where(inside[..., None], image, np.array(white, dtype=image.dtype))
+
+
 class SentinelClient:
     """Fetch evalscript outputs and multi-index cubes with a shared configuration."""
 
@@ -81,7 +117,6 @@ class SentinelClient:
         start_date: str,
         end_date: str,
         mode: str,
-        size: tuple[int, int] = (512, 512),
     ) -> np.ndarray:
         """Run the evalscript registered for ``mode`` over a WGS84 bounding box.
 
@@ -90,19 +125,17 @@ class SentinelClient:
             start_date: First day of the time range, ISO format.
             end_date: Last day of the time range, ISO format.
             mode: Evalscript mode, e.g. ``"ndvi"``.
-            size: Output size in pixels as ``(width, height)``.
 
         Returns:
             An ``(H, W)`` or ``(H, W, C)`` array, or an empty array when nothing is returned.
         """
-        data = self._request(bbox_coords, start_date, end_date, mode, size).get_data()
-        return data[0] if data else np.array([])
+        data = self._request(bbox_coords, start_date, end_date, get_evalscript(mode)).get_data()
+        return _blank_outside(data[0], bbox_coords) if data else np.array([])
 
     def fetch_many(
         self,
         bbox_coords: BBoxCoords,
         queries: Sequence[IndexQuery],
-        size: tuple[int, int] = (512, 512),
         max_threads: int = MAX_PARALLEL_REQUESTS,
     ) -> list[np.ndarray]:
         """Fetch several evalscript outputs over one bounding box concurrently.
@@ -113,7 +146,8 @@ class SentinelClient:
         if not queries:
             return []
         requests = [
-            self._request(bbox_coords, q.start_date, q.end_date, q.index, size) for q in queries
+            self._request(bbox_coords, q.start_date, q.end_date, get_evalscript(q.index))
+            for q in queries
         ]
         client = SentinelHubDownloadClient(config=self._config)
         data = client.download(
@@ -126,12 +160,11 @@ class SentinelClient:
         bbox_coords: BBoxCoords,
         start_date: str,
         end_date: str,
-        mode: str,
-        size: tuple[int, int],
+        evalscript: str,
     ) -> SentinelHubRequest:
         bbox, geometry = _spatial_args(bbox_coords)
         return SentinelHubRequest(
-            evalscript=get_evalscript(mode),
+            evalscript=evalscript,
             input_data=[
                 SentinelHubRequest.input_data(
                     data_collection=DataCollection.SENTINEL2_L2A,
@@ -139,7 +172,7 @@ class SentinelClient:
                 )
             ],
             responses=[SentinelHubRequest.output_response("default", MimeType.TIFF)],
-            size=size,
+            size=output_size(bbox_coords),
             config=self._config,
             bbox=bbox,
             geometry=geometry,
@@ -151,7 +184,7 @@ class SentinelClient:
         target_date: str,
         lookback_days: int = 20,
     ) -> dict | None:
-        """Fetch a cloud-masked multi-index cube at native 10 m resolution.
+        """Fetch a cloud-masked multi-index cube.
 
         Each pixel takes its most recent clear observation within ``lookback_days`` before
         ``target_date``; pixels without one are NaN.
@@ -160,27 +193,10 @@ class SentinelClient:
             Arrays keyed by ``ndvi``, ``ndre``, ``ndmi``, ``ccci``, ``nir`` and ``red``, or
             ``None`` when no pixel has a clear observation.
         """
-        bbox, geometry = _spatial_args(bbox_coords)
-        size = bbox_to_dimensions(bbox, resolution=10)
-
         date_obj = datetime.datetime.strptime(target_date, "%Y-%m-%d")
         start_date = (date_obj - datetime.timedelta(days=lookback_days)).strftime("%Y-%m-%d")
 
-        request = SentinelHubRequest(
-            evalscript=_CUBE_EVALSCRIPT,
-            input_data=[
-                SentinelHubRequest.input_data(
-                    data_collection=DataCollection.SENTINEL2_L2A,
-                    time_interval=(start_date, target_date),
-                )
-            ],
-            responses=[SentinelHubRequest.output_response("default", MimeType.TIFF)],
-            size=size,
-            config=self._config,
-            bbox=bbox,
-            geometry=geometry,
-        )
-
+        request = self._request(bbox_coords, start_date, target_date, _CUBE_EVALSCRIPT)
         data = request.get_data()
         if not data:
             return None

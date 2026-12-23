@@ -12,7 +12,7 @@ import seaborn as sns
 def save_heatmap_base64(data, title, cmap="viridis"):
     """Render a heatmap with a colour bar."""
     plt.figure(figsize=(8, 6))
-    sns.heatmap(data, cmap=cmap, cbar=True)
+    sns.heatmap(data, cmap=cmap, cbar=True, square=True)
     plt.title(title)
     plt.tight_layout()
 
@@ -95,7 +95,14 @@ def plot_heatmap(data, title):
     vmax = np.nanpercentile(data, 95)
 
     sns.heatmap(
-        data, cmap="viridis", cbar=True, vmin=vmin, vmax=vmax, xticklabels=False, yticklabels=False
+        data,
+        cmap="viridis",
+        cbar=True,
+        square=True,
+        vmin=vmin,
+        vmax=vmax,
+        xticklabels=False,
+        yticklabels=False,
     )
 
     plt.title(title, fontsize=12)

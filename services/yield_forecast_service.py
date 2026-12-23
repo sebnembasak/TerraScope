@@ -14,7 +14,7 @@ from utils.errors import NoDataError
 def _mask_non_vegetation(ndvi: np.ndarray) -> np.ndarray:
     """Mask water, bare soil and saturated pixels."""
     if ndvi.size == 0:
-        return np.full((512, 512), np.nan, dtype=np.float32)
+        return np.full((1, 1), np.nan, dtype=np.float32)
     ndvi = ndvi.astype(np.float32)
     ndvi[(ndvi < 0.05) | (ndvi > 0.95)] = np.nan
     return ndvi

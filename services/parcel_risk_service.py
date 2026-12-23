@@ -25,7 +25,14 @@ class AdvancedParcelRiskService(BaseAnalysisService):
 
         plt.figure(figsize=(6, 5))
         sns.heatmap(
-            data, cmap=cmap, vmin=vmin, vmax=vmax, cbar=True, xticklabels=False, yticklabels=False
+            data,
+            cmap=cmap,
+            vmin=vmin,
+            vmax=vmax,
+            cbar=True,
+            square=True,
+            xticklabels=False,
+            yticklabels=False,
         )
         plt.title(title, fontsize=12)
         plt.tight_layout()

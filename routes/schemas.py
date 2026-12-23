@@ -15,8 +15,7 @@ from utils.errors import InvalidRequestError
 # Sentinel-2A launch date; earlier requests can never return imagery.
 SENTINEL2_FIRST_DATE = date(2015, 6, 23)
 
-# Upper bound that keeps a single Process API call within service limits and the fixed
-# 512 px outputs at a meaningful ground resolution (~100 m/px at the limit).
+# Keeps capped outputs at a meaningful ground resolution (~50 m/px for a square at the limit).
 MAX_AREA_KM2 = 2_500.0
 
 _KM_PER_DEGREE_LAT = 110.574

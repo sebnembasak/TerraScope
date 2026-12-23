@@ -181,7 +181,8 @@ agronomic advice:
 - The stress and crop-type classifiers are trained on **synthetic** index ranges, not on
   labelled field data. Their outputs are illustrative.
 - Time series are built from one Process API request per window, sent concurrently; a full
-  season takes about 20 seconds.
+  season takes about 10 seconds for a single field and about a minute at the area limit.
+- Rasters are sampled at 10 m up to 1,024 px per side; larger areas are sampled more coarsely.
 - Results are rendered as images and are not yet georeferenced on the map.
 
 ## Roadmap
