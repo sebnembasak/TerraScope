@@ -6,6 +6,12 @@ import numpy as np
 
 from analyses.plot_utils import save_heatmap_base64
 from analyses.time_windows import lookback_window
+from config.thresholds import (
+    YIELD_GAP_MILD_PERCENT,
+    YIELD_GAP_MODERATE_PERCENT,
+    YIELD_GAP_SMALL_PERCENT,
+    YIELD_NDVI_RANGE,
+)
 from core.sentinel_client import IndexQuery
 from services.base_service import BaseAnalysisService
 from services.coverage import require_mostly_clear
@@ -17,7 +23,8 @@ def _mask_non_vegetation(ndvi: np.ndarray) -> np.ndarray:
     if ndvi.size == 0:
         return np.full((1, 1), np.nan, dtype=np.float32)
     ndvi = ndvi.astype(np.float32)
-    ndvi[(ndvi < 0.05) | (ndvi > 0.95)] = np.nan
+    lowest, highest = YIELD_NDVI_RANGE
+    ndvi[(ndvi < lowest) | (ndvi > highest)] = np.nan
     return ndvi
 
 
@@ -86,11 +93,11 @@ class YieldForecastService(BaseAnalysisService):
             "Verim Açığı Tahmini Raporu\n\n"
             f"Ortalama Potansiyel Verim Açığı: %{mean_gap_percent:.2f}\n\n"
         )
-        if mean_gap_percent < 5:
+        if mean_gap_percent < YIELD_GAP_SMALL_PERCENT:
             c += "Mükemmel: Araziniz geçmişteki en iyi performansına çok yakın."
-        elif mean_gap_percent < 15:
+        elif mean_gap_percent < YIELD_GAP_MILD_PERCENT:
             c += "Hafif açık: Sulama ve gübreleme optimizasyonu önerilir."
-        elif mean_gap_percent < 30:
+        elif mean_gap_percent < YIELD_GAP_MODERATE_PERCENT:
             c += "Orta düzey açık: Bitkiler stres altında olabilir. Alan bazlı müdahale önerilir."
         else:
             c += "Yüksek açık: Kritik düzeyde verim kaybı. Acil müdahale gerekebilir."

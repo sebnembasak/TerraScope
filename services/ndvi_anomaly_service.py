@@ -13,6 +13,11 @@ from analyses.anomaly_detection import (
     detect_anomalies_threshold,
 )
 from analyses.plot_utils import save_heatmap_base64, save_histogram_base64
+from config.thresholds import (
+    DOMINANT_CHANGE_PERCENT,
+    HIGH_RISK_ANOMALY_PERCENT,
+    MEDIUM_RISK_ANOMALY_PERCENT,
+)
 from core.area import AreaLike
 from core.sentinel_client import fetch_index
 from services.coverage import require_mostly_clear
@@ -20,10 +25,6 @@ from utils.errors import InvalidRequestError, NoDataError
 
 DEFAULT_METHOD = "threshold"
 DEFAULT_CONTAMINATION = 0.02
-
-HIGH_RISK_ANOMALY_PERCENT = 10.0
-MEDIUM_RISK_ANOMALY_PERCENT = 3.0
-DOMINANT_TREND_PERCENT = 50.0
 
 _Detector = Callable[[np.ndarray, float], np.ndarray]
 
@@ -127,13 +128,13 @@ def generate_commentary(stats: dict[str, float], start_date: str, end_date: str)
 
     lines += ["", "---", ""]
 
-    if negative > positive and negative > DOMINANT_TREND_PERCENT:
+    if negative > positive and negative > DOMINANT_CHANGE_PERCENT:
         lines.append(
             f"Baskın eğilim: GERİLEME. Alanın %{negative:.2f}'sinde ortalama "
             f"{stats['mean_negative_change']:.4f} NDVI düşüşü görüldü. Bu, mevsimsel olgunlaşma "
             "veya yaygın strese işaret edebilir."
         )
-    elif positive > negative and positive > DOMINANT_TREND_PERCENT:
+    elif positive > negative and positive > DOMINANT_CHANGE_PERCENT:
         lines.append(
             f"Baskın eğilim: İYİLEŞME. Alanın %{positive:.2f}'sinde ortalama "
             f"{stats['mean_positive_change']:.4f} NDVI artışı görüldü. Bu, sulama veya gübreleme "

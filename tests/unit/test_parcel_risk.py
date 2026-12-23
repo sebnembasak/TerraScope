@@ -1,8 +1,8 @@
 import numpy as np
 import pytest
 
+from config.crops import CROP_CALENDAR_TR, REGION_LABELS, STAGE_LABELS
 from core.sentinel_client import SentinelClient
-from services.config_data import CROP_CALENDAR_TR, REGION_LABELS, STAGE_LABELS
 from services.parcel_risk_service import _risk_level
 
 BBOX = [32.45, 37.85, 32.50, 37.89]

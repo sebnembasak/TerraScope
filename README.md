@@ -49,7 +49,8 @@ flowchart LR
   `NoDataError` (HTTP 422) instead of returning ad-hoc error payloads.
 - **`core/`** — Sentinel Hub client, raster cache, area geometry and a reusable Random Forest pipeline.
 - **`evalscripts/`** — Sentinel Hub evalscripts, selected through a registry.
-- **`config/`** — environment profiles (`development`, `testing`, `production`) and thresholds.
+- **`config/`** — environment profiles (`development`, `testing`, `production`), crop calendars and index
+  thresholds with their sources.
 
 ## Spectral indices
 
@@ -185,6 +186,8 @@ agronomic advice:
 
 - The stress and crop-type classifiers are trained on **synthetic** index ranges, not on
   labelled field data. Their outputs are illustrative.
+- Most stress and nitrogen thresholds are **uncalibrated** working values. `config/thresholds.py`
+  names the published source of each one or marks it as uncalibrated.
 - Time series are built from one Process API request per window, sent concurrently; a full
   season takes about 10 seconds for a single field and about a minute at the area limit.
 - Parcel risk rules cover only some growth stages (for example, flowering for sunflower); other

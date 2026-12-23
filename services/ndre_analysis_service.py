@@ -3,6 +3,7 @@
 import numpy as np
 
 from analyses.plot_utils import save_heatmap_base64
+from config.thresholds import NDRE_ADEQUATE, NDRE_HIGH
 from core.area import AreaLike
 from core.sentinel_client import IndexQuery, fetch_indices
 from services.coverage import require_mostly_clear
@@ -18,10 +19,10 @@ def generate_ndre_commentary(stats, date_range):
     comment += f"🌱 Değerlendirilen bitkili alan: %{stats['vegetated_percent']:.0f}\n"
     comment += f"🌿Ortalama NDRE Değeri: {mean_ndre:.4f}\n"
 
-    if mean_ndre >= 0.45:
+    if mean_ndre >= NDRE_HIGH:
         comment += "🟢 Mükemmel Klorofil Seviyesi: NDRE değeri çok yüksek. Bitki canlı ve sağlıklı, Azot beslemesi optimal düzeyde görünüyor.\n"
         comment += "👨‍🌾 Öneri: Rutin izlemeye devam edin. Aşırı Azot uygulamasına gerek yoktur.\n"
-    elif 0.35 <= mean_ndre < 0.45:
+    elif mean_ndre >= NDRE_ADEQUATE:
         comment += "🟡 İyi Klorofil Seviyesi: NDRE değeri iyi durumda ancak dikkatli izleme gerektirir. Ürünün büyüme aşamasına bağlı olarak Azot ihtiyacı başlayabilir.\n"
         comment += "👨‍🌾 Öneri: Eğer kritik büyüme dönemindeyseniz, Azot gübreleme planını gözden geçirin.\n"
     else:

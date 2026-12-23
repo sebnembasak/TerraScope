@@ -50,7 +50,8 @@ flowchart LR
 - **`core/`** — Sentinel Hub istemcisi, görüntü önbelleği, alan geometrisi ve yeniden
   kullanılabilir Random Forest pipeline'ı.
 - **`evalscripts/`** — bir kayıt (registry) üzerinden seçilen Sentinel Hub evalscript'leri.
-- **`config/`** — ortam profilleri (`development`, `testing`, `production`) ve eşikler.
+- **`config/`** — ortam profilleri (`development`, `testing`, `production`), ürün takvimleri ve kaynaklarıyla
+  indeks eşikleri.
 
 ## Spektral indeksler
 
@@ -163,6 +164,8 @@ TerraScope aktif olarak geliştiriliyor. Sonuçlar tarımsal tavsiye değil, kar
 
 - Stres ve ürün türü sınıflandırıcıları etiketli saha verisiyle değil, **sentetik** indeks
   aralıklarıyla eğitilmiştir; çıktıları gösterim amaçlıdır.
+- Stres ve azot eşiklerinin çoğu **kalibre edilmemiş** çalışma değerleridir. `config/thresholds.py`
+  her eşiğin yayımlanmış kaynağını verir ya da kalibre edilmediğini belirtir.
 - Zaman serileri her pencere için ayrı bir Process API isteğiyle, eşzamanlı olarak oluşturuluyor;
   tam bir sezon tek bir tarla için yaklaşık 10 saniye, alan sınırında yaklaşık bir dakika sürüyor.
 - Parsel riski kuralları yalnızca bazı gelişim dönemlerini kapsıyor (örneğin ayçiçeğinde çiçeklenme);

@@ -12,12 +12,9 @@ import numpy as np
 from sklearn.cluster import KMeans
 from sklearn.ensemble import IsolationForest
 
-Direction = Literal["negative", "positive", "both"]
+from config.thresholds import NDVI_DECLINE
 
-# An NDVI loss of 0.15 or more between two dates is the change magnitude commonly treated
-# as a significant vegetation decline in change-detection practice; smaller shifts are
-# within the range of phenology, illumination and residual atmospheric noise.
-NDVI_DECLINE_THRESHOLD = -0.15
+Direction = Literal["negative", "positive", "both"]
 
 # Scales the median absolute deviation to the standard deviation of a normal distribution.
 _MAD_TO_STD = 1.4826
@@ -53,7 +50,7 @@ def robust_zscore(values: np.ndarray) -> np.ndarray:
 
 def detect_anomalies_threshold(
     diff_map: np.ndarray,
-    decline_threshold: float = NDVI_DECLINE_THRESHOLD,
+    decline_threshold: float = NDVI_DECLINE,
     z_threshold: float | None = None,
 ) -> np.ndarray:
     """Flag pixels whose index declined by at least an absolute amount.
@@ -82,7 +79,7 @@ def detect_anomalies_threshold(
 def detect_anomalies_kmeans(
     diff_map: np.ndarray,
     n_clusters: int = 2,
-    significance_threshold: float | None = NDVI_DECLINE_THRESHOLD,
+    significance_threshold: float | None = NDVI_DECLINE,
 ) -> np.ndarray:
     """Flag the cluster with the lowest centroid as a decline anomaly.
 

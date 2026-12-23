@@ -4,7 +4,8 @@ from datetime import datetime
 
 import numpy as np
 
-from services.config_data import CROP_CALENDAR_TR, OFF_SEASON_STAGE, THRESHOLDS
+from config import thresholds as limits
+from config.crops import CROP_CALENDAR_TR, OFF_SEASON_STAGE
 
 
 class BaseCropAnalyzer:
@@ -75,15 +76,13 @@ class BugdayAnalyzer(BaseCropAnalyzer):
         self.detailed_stats["ndvi_mean"] = mean_ndvi
 
         if stage == "flowering":
-            threshold = THRESHOLDS["bugday"]["ndvi_flowering_min"]
-            optimal = THRESHOLDS["bugday"]["ndvi_flowering_optimal"]
-            if mean_ndvi < threshold:
+            if mean_ndvi < limits.WHEAT_NDVI_FLOWERING_MIN:
                 self.risk_score = 90
                 self.diagnosis = "Kritik Çiçeklenme Dönemi Stresi"
                 self.messages.append(
-                    f"ALARM: Çiçeklenme döneminde NDVI ({mean_ndvi:.2f}) kritik eşiğin ({threshold}) altında."
+                    f"ALARM: Çiçeklenme döneminde NDVI ({mean_ndvi:.2f}) kritik eşiğin ({limits.WHEAT_NDVI_FLOWERING_MIN}) altında."
                 )
-            elif mean_ndvi < optimal:
+            elif mean_ndvi < limits.WHEAT_NDVI_FLOWERING_OPTIMAL:
                 self.risk_score = 50
                 self.diagnosis = "Orta Seviye Gelişim Geriliği"
                 self.messages.append("Bitki gelişimi ortalamanın altında. Saha kontrolü önerilir.")
@@ -93,7 +92,7 @@ class BugdayAnalyzer(BaseCropAnalyzer):
                 self.messages.append("Buğday gelişimi çiçeklenme dönemi için optimal seviyede.")
 
         elif stage == "tillering":
-            if mean_ndvi < THRESHOLDS["bugday"]["ndvi_tillering_min"]:
+            if mean_ndvi < limits.WHEAT_NDVI_TILLERING_MIN:
                 self.risk_score = 65
                 self.diagnosis = "Zayıf Kardeşlenme"
                 self.messages.append("Erken dönem çıkış problemleri veya don zararı riski.")
@@ -120,14 +119,13 @@ class AycicegiAnalyzer(BaseCropAnalyzer):
         self.detailed_stats["ndmi_mean"] = mean_ndmi
 
         if stage == "flowering":
-            stress_thresh = THRESHOLDS["aycicegi"]["ndmi_stress_threshold"]
-            if mean_ndmi < stress_thresh:
+            if mean_ndmi < limits.SUNFLOWER_NDMI_STRESS:
                 self.risk_score = 95
                 self.diagnosis = "Şiddetli Su Stresi"
                 self.messages.append(
                     f"KRİTİK UYARI: Bitki su içeriği (NDMI: {mean_ndmi:.2f}) tehlikeli seviyede düşük."
                 )
-            elif mean_ndvi > 0.70 and mean_ndmi < 0.20:
+            elif mean_ndvi > limits.SUNFLOWER_NDVI_GREEN and mean_ndmi < limits.SUNFLOWER_NDMI_LOW:
                 self.risk_score = 75
                 self.diagnosis = "Gizli Kuraklık Riski"
                 self.messages.append(
@@ -146,13 +144,11 @@ class PamukAnalyzer(BaseCropAnalyzer):
     def analyze(self):
         stage = self.determine_phenological_stage("pamuk")
         mean_ndre, _ = self.get_stats("ndre")
-        self.get_stats("ndvi")
         self.detailed_stats["stage"] = stage
         self.detailed_stats["ndre_mean"] = mean_ndre
 
         if stage in ["flowering", "boll_filling"]:
-            stress_max = THRESHOLDS["pamuk"]["ndre_stress_max"]
-            if mean_ndre < stress_max:
+            if mean_ndre < limits.COTTON_NDRE_STRESS:
                 self.risk_score = 85
                 self.diagnosis = "Ciddi Azot Eksikliği"
                 self.messages.append(
@@ -177,12 +173,8 @@ class MisirAnalyzer(BaseCropAnalyzer):
             {"stage": stage, "ndvi_mean": mean_ndvi, "ndre_mean": mean_ndre, "ndmi_mean": mean_ndmi}
         )
 
-        saturation = THRESHOLDS["misir"]["ndvi_saturation_point"]
-        n_risk = THRESHOLDS["misir"]["ndre_nitrogen_risk"]
-        silk_min = THRESHOLDS["misir"]["ndmi_silking_min"]
-
         if stage == "V_stage":
-            if mean_ndvi < 0.40:
+            if mean_ndvi < limits.MAIZE_NDVI_VEGETATIVE_MIN:
                 self.risk_score = 60
                 self.diagnosis = "Zayıf Vejetatif Gelişim"
                 self.messages.append(
@@ -194,15 +186,15 @@ class MisirAnalyzer(BaseCropAnalyzer):
                 self.messages.append("Vejetatif gelişim beklenen aralıkta.")
 
         elif stage == "R_stage":
-            if mean_ndmi < silk_min:
+            if mean_ndmi < limits.MAIZE_NDMI_SILKING_MIN:
                 self.risk_score = 90
                 self.diagnosis = "Kritik Su Stresi (İpek Dönemi)"
                 self.messages.append(
                     f"KRİTİK: NDMI ({mean_ndmi:.2f}) ipek döneminde tehlikeli seviyede. Tane bağlamama riski yüksek."
                 )
             # Once NDVI saturates, NDRE is the more sensitive nitrogen indicator.
-            elif mean_ndvi >= saturation:
-                if mean_ndre < n_risk:
+            elif mean_ndvi >= limits.MAIZE_NDVI_SATURATION:
+                if mean_ndre < limits.MAIZE_NDRE_NITROGEN_RISK:
                     self.risk_score = 75
                     self.diagnosis = "Azot Eksikliği (NDRE ile Tespit)"
                     self.messages.append(
@@ -213,7 +205,7 @@ class MisirAnalyzer(BaseCropAnalyzer):
                     self.diagnosis = "Sağlıklı Tane Dolum"
                     self.messages.append("Bitki canlılığı ve azot durumu optimal.")
             else:
-                if mean_ndvi < 0.60:
+                if mean_ndvi < limits.MAIZE_NDVI_GRAIN_FILL_MIN:
                     self.risk_score = 70
                     self.diagnosis = "Genel Bitki Stresi (Verim Dönemi)"
                     self.messages.append(

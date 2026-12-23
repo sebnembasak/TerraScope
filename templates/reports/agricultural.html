@@ -1,15 +1,5 @@
 {% from "reports/_macros.html" import day %}
 
-{% macro grade_card(title, grade, mean, border) %}
-<div class="stat-summary-card" style="border-left-color: {{ border }};">
-    <p>{{ title }}</p>
-    <span class="grade-box grade-{{ grade.letter|replace('+', '-plus') }}">
-        {{ grade.letter }} ({{ grade.label }})
-    </span>
-    <p style="margin-top:10px;">Ortalama: <span class="stat-value">{{ "%.3f"|format(mean) }}</span></p>
-</div>
-{% endmacro %}
-
 {% macro index_card(name, key, index, classes_title, digits=1, alarm=false) %}
 {% set number = "%." ~ digits ~ "f" %}
 <div style="border: 1px solid var(--border-color); border-radius: var(--border-radius); padding: var(--spacing); margin-bottom: calc(var(--spacing) * 2); background-color: var(--white);">
@@ -80,8 +70,18 @@
         {% endif %}
     </p>
     <div class="metric-grid">
-        {{ grade_card("Genel Sağlık Notu (NDVI)", stats.ndvi_grade, stats.ndvi.mean, "var(--success-color)") }}
-        {{ grade_card("Biokütle Gelişim Notu (EVI)", stats.evi_grade, stats.evi.mean, "#007BFF") }}
+        <div class="stat-summary-card" style="border-left-color: var(--success-color);">
+            <p>Genel Sağlık Notu (NDVI)</p>
+            <span class="grade-box grade-{{ stats.ndvi_grade.letter|replace('+', '-plus') }}">
+                {{ stats.ndvi_grade.letter }} ({{ stats.ndvi_grade.label }})
+            </span>
+            <p style="margin-top:10px;">Ortalama: <span class="stat-value">{{ "%.3f"|format(stats.ndvi.mean) }}</span></p>
+        </div>
+        <div class="stat-summary-card" style="border-left-color: #007BFF;">
+            <p>Biokütle Gelişimi (EVI)</p>
+            <p>Ortalama: <span class="stat-value">{{ "%.3f"|format(stats.evi.mean) }}</span></p>
+            <p style="margin-top:5px;">EVI, NDVI'dan farklı bir ölçektedir; iki değer doğrudan karşılaştırılmaz ve EVI için not verilmez.</p>
+        </div>
         <div class="stat-summary-card alert-homogeneity">
             <strong><i class="fas fa-arrows-alt-h"></i> Homojenlik Analizi</strong>
             <p>Standart Sapma: <span style="font-size: 1.3em; font-weight: bold;">{{ "%.3f"|format(stats.ndvi.stddev) }}</span></p>

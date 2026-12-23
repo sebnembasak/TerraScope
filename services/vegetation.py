@@ -4,10 +4,8 @@ from __future__ import annotations
 
 import numpy as np
 
+from config.thresholds import VEGETATION_NDVI
 from utils.errors import NoDataError
-
-# Pixels below this NDVI (built-up land, bare soil, water) are not cropland.
-VEGETATION_NDVI = 0.20
 
 
 def vegetated_only(index_2d: np.ndarray, ndvi_2d: np.ndarray) -> np.ndarray:

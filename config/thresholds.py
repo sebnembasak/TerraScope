@@ -1,140 +1,115 @@
-"""Crop calendars and region-specific spectral thresholds for Turkey."""
+"""Every index threshold that decides what a report says.
 
-from __future__ import annotations
+Each group names its source. Groups marked "Uncalibrated" have no published source: their
+values are working assumptions that need field data before they can support a decision.
+"""
 
-VALID_CROP_TYPES: list[str] = ["bugday", "aycicegi", "pamuk", "misir"]
-
-# Dates are (month, day) tuples.
-CROP_CALENDAR_TR: dict = {
-    "bugday": {
-        "region_default": "Ic_Anadolu",
-        "planting": (10, 1),
-        "harvest": (7, 15),
-        "phenology": {
-            "tillering": {"start": (3, 1), "end": (4, 15)},
-            "flowering": {"start": (4, 16), "end": (5, 31)},
-            "ripening": {"start": (6, 1), "end": (7, 15)},
-        },
-    },
-    "aycicegi": {
-        "region_default": "Marmara",
-        "planting": (4, 1),
-        "harvest": (8, 30),
-        "phenology": {
-            "vegetative": {"start": (4, 15), "end": (6, 15)},
-            "flowering": {"start": (6, 16), "end": (7, 20)},
-            "maturation": {"start": (7, 21), "end": (8, 30)},
-        },
-    },
-    "misir": {
-        "region_default": "Akdeniz_GAP",
-        "planting": (4, 15),
-        "harvest": (9, 15),
-        "phenology": {
-            "V_stage": {"start": (5, 1), "end": (6, 30)},
-            "R_stage": {"start": (7, 1), "end": (8, 15)},
-            "maturation": {"start": (8, 16), "end": (9, 15)},
-        },
-    },
-    "pamuk": {
-        "region_default": "Güneydogu_Anadolu",
-        "planting": (5, 1),
-        "harvest": (10, 15),
-        "phenology": {
-            "squaring": {"start": (6, 1), "end": (7, 10)},
-            "boll_filling": {"start": (7, 11), "end": (9, 15)},
-            "opening": {"start": (9, 16), "end": (10, 15)},
-        },
-    },
-}
-
-# Indexed as THRESHOLDS[crop_type][region or "default"][threshold_name].
-THRESHOLDS: dict = {
-    "bugday": {
-        "Ic_Anadolu": {
-            "ndvi_flowering_min": 0.65,
-            "ndvi_flowering_optimal": 0.80,
-            "ndvi_tillering_min": 0.40,
-            "anomaly_tolerance": -0.15,
-        },
-        "Ege": {
-            "ndvi_flowering_min": 0.60,
-            "ndvi_flowering_optimal": 0.75,
-            "ndvi_tillering_min": 0.35,
-            "anomaly_tolerance": -0.15,
-        },
-        "Marmara": {
-            "ndvi_flowering_min": 0.62,
-            "ndvi_flowering_optimal": 0.78,
-            "ndvi_tillering_min": 0.38,
-            "anomaly_tolerance": -0.15,
-        },
-        "default": {
-            "ndvi_flowering_min": 0.65,
-            "ndvi_flowering_optimal": 0.80,
-            "ndvi_tillering_min": 0.40,
-            "anomaly_tolerance": -0.15,
-        },
-    },
-    "aycicegi": {
-        "Marmara": {
-            "ndvi_peak_min": 0.70,
-            "ndmi_stress_threshold": 0.10,
-            "ndmi_optimal": 0.25,
-        },
-        "Trakya": {
-            "ndvi_peak_min": 0.68,
-            "ndmi_stress_threshold": 0.10,
-            "ndmi_optimal": 0.22,
-        },
-        "default": {
-            "ndvi_peak_min": 0.70,
-            "ndmi_stress_threshold": 0.10,
-            "ndmi_optimal": 0.25,
-        },
-    },
-    "pamuk": {
-        "Güneydogu_Anadolu": {
-            "ndre_healthy_min": 0.45,
-            "ndre_stress_max": 0.38,
-            "ccci_min": 0.30,
-        },
-        "Ege": {
-            "ndre_healthy_min": 0.43,
-            "ndre_stress_max": 0.36,
-            "ccci_min": 0.28,
-        },
-        "default": {
-            "ndre_healthy_min": 0.45,
-            "ndre_stress_max": 0.38,
-            "ccci_min": 0.30,
-        },
-    },
-    "misir": {
-        "Akdeniz_GAP": {
-            "ndvi_saturation_point": 0.85,
-            "ndre_nitrogen_risk": 0.50,
-            "ndmi_silking_min": 0.15,
-        },
-        "Karadeniz": {
-            "ndvi_saturation_point": 0.82,
-            "ndre_nitrogen_risk": 0.48,
-            "ndmi_silking_min": 0.12,
-        },
-        "default": {
-            "ndvi_saturation_point": 0.85,
-            "ndre_nitrogen_risk": 0.50,
-            "ndmi_silking_min": 0.15,
-        },
-    },
-}
+from typing import NamedTuple
 
 
-def get_thresholds(crop_type: str, region: str | None = None) -> dict:
-    """Return the thresholds for a crop, falling back to its default region."""
-    crop = THRESHOLDS.get(crop_type)
-    if crop is None:
-        raise ValueError(f"Bilinmeyen ürün türü: {crop_type!r}. Geçerliler: {VALID_CROP_TYPES}")
-    if region and region in crop:
-        return crop[region]
-    return crop["default"]
+class IndexClass(NamedTuple):
+    """A display class that ends at ``upper``, inclusive, and starts where the last one ends."""
+
+    label: str
+    upper: float
+
+
+class GradeBound(NamedTuple):
+    """A letter grade given to means of at least ``lowest``."""
+
+    lowest: float
+    letter: str
+    label: str
+
+
+# USGS, "NDVI, the Foundation for Remote Sensing Phenology": sparse vegetation starts at about
+# 0.2; 0.1 or less is barren rock, sand or snow.
+VEGETATION_NDVI = 0.20
+
+# Uncalibrated. USGS only separates sparse (0.2-0.5) from dense or peak-stage vegetation
+# (0.6-0.9); the finer steps and the stress wording are assumptions.
+NDVI_CLASSES = (
+    IndexClass("Şiddetli Stres", 0.2),
+    IndexClass("Orta Derece Stres", 0.3),
+    IndexClass("Hafif Stres", 0.5),
+    IndexClass("Sağlıklı Bitki Örtüsü", 1.0),
+)
+MAX_NDVI_CLASSES = (
+    IndexClass("Düşük Potansiyel", 0.3),
+    IndexClass("Orta Potansiyel", 0.5),
+    IndexClass("Yüksek Potansiyel", 0.7),
+    IndexClass("Mükemmel Potansiyel", 1.0),
+)
+NDVI_GRADES = (
+    GradeBound(0.6, "A+", "Mükemmel"),
+    GradeBound(0.45, "A", "Çok İyi"),
+    GradeBound(0.3, "B", "İyi"),
+    GradeBound(0.15, "C", "Orta Stres"),
+    GradeBound(float("-inf"), "D", "Yüksek Stres/Çıplak Toprak"),
+)
+SEVERE_STRESS_ALERT_PERCENT = 20
+
+# Uncalibrated. EVI must not reuse NDVI bounds: the two diverge wherever red reflectance is low
+# (Jiang et al., 2008, Remote Sensing of Environment 112).
+EVI_CLASSES = (
+    IndexClass("Düşük Biokütle", 0.1),
+    IndexClass("Orta Gelişim", 0.25),
+    IndexClass("Yüksek Canlılık", 0.45),
+    IndexClass("Çok Yüksek Gelişim", 1.0),
+)
+
+# Uncalibrated. Mean NDVI change per composite window that counts as a trend.
+NDVI_TREND = 0.01
+
+# Uncalibrated. NDVI change between two dates that counts as a decline.
+NDVI_DECLINE = -0.15
+HIGH_RISK_ANOMALY_PERCENT = 10.0
+MEDIUM_RISK_ANOMALY_PERCENT = 3.0
+DOMINANT_CHANGE_PERCENT = 50.0
+
+# Uncalibrated. Published NDRE limits depend on crop, growth stage and sensor; cotton trials
+# instead compare plots with ones fertilised to a soil test (Bronson et al., 2020, Agronomy
+# Journal, doi:10.1002/agj2.20120).
+NDRE_HIGH = 0.45
+NDRE_ADEQUATE = 0.35
+
+# Uncalibrated. NDMI also rises with canopy cover, so a low value alone does not prove drought.
+NDMI_DRY = 0.2
+NDMI_WET = 0.6
+
+# Uncalibrated. NDVI outside this range is excluded from the yield gap.
+YIELD_NDVI_RANGE = (0.05, 0.95)
+YIELD_GAP_SMALL_PERCENT = 5
+YIELD_GAP_MILD_PERCENT = 15
+YIELD_GAP_MODERATE_PERCENT = 30
+
+# Uncalibrated.
+DISEASE_HIGH_RISK_PERCENT = 20
+DISEASE_MEDIUM_RISK_PERCENT = 5
+MOSTLY_BARE_PERCENT = 50
+
+# Uncalibrated. Parcel risk scores run from 0 to 100.
+HIGH_RISK_SCORE = 75
+MEDIUM_RISK_SCORE = 40
+
+# Uncalibrated. Winter wheat yield does correlate more strongly with NDVI at flowering than at
+# tillering in Konya (Turk J Agr Eng Res, 2020, doi:10.46592/turkager.2020.v01i02.013), but the
+# study gives no limits.
+WHEAT_NDVI_TILLERING_MIN = 0.40
+WHEAT_NDVI_FLOWERING_MIN = 0.65
+WHEAT_NDVI_FLOWERING_OPTIMAL = 0.80
+
+# Uncalibrated.
+SUNFLOWER_NDMI_STRESS = 0.10
+SUNFLOWER_NDMI_LOW = 0.20
+SUNFLOWER_NDVI_GREEN = 0.70
+
+# Uncalibrated.
+COTTON_NDRE_STRESS = 0.38
+
+# Uncalibrated. NDRE replaces NDVI for nitrogen status once NDVI saturates.
+MAIZE_NDVI_VEGETATIVE_MIN = 0.40
+MAIZE_NDVI_GRAIN_FILL_MIN = 0.60
+MAIZE_NDVI_SATURATION = 0.85
+MAIZE_NDRE_NITROGEN_RISK = 0.50
+MAIZE_NDMI_SILKING_MIN = 0.15

@@ -5,10 +5,16 @@ from __future__ import annotations
 import numpy as np
 
 from analyses.plot_utils import save_heatmap_base64
+from config.thresholds import (
+    DISEASE_HIGH_RISK_PERCENT,
+    DISEASE_MEDIUM_RISK_PERCENT,
+    MOSTLY_BARE_PERCENT,
+    VEGETATION_NDVI,
+)
 from core.ml_pipeline import MODELS_DIR, MLPipeline
 from core.sentinel_client import IndexQuery, fetch_indices
 from services.coverage import require_mostly_clear
-from services.vegetation import VEGETATION_NDVI, vegetated_only
+from services.vegetation import vegetated_only
 
 _MODEL_PATH = MODELS_DIR / "disease_risk.joblib"
 
@@ -61,19 +67,19 @@ def generate_risk_commentary(stats: dict) -> str:
 
     lines = [f"Yüksek Riskli Alan Oranı (vejetasyon içinde): %{risky:.2f}"]
 
-    if masked_pct > 50:
+    if masked_pct > MOSTLY_BARE_PERCENT:
         lines.append(
             f"Uyarı: Seçilen alanın %{masked_pct:.0f}'si tarımsal olmayan piksel "
             f"(kentsel alan, çıplak toprak) — analiz yalnızca vejetatif bölgelere uygulandı."
         )
 
-    if risky > 20:
+    if risky > DISEASE_HIGH_RISK_PERCENT:
         lines.append(
             f"KRİTİK UYARI: Vejetatif alanın %{risky:.2f}'si stres/hastalık riski taşıyor. "
             "Kırmızı ile işaretlenmiş parselleri inceleyin."
         )
         lines.append("Öneri: Koruyucu ilaçlama veya saha analizi önceliklidir.")
-    elif risky > 5:
+    elif risky > DISEASE_MEDIUM_RISK_PERCENT:
         lines.append(f"Orta Risk (%{risky:.2f}): Yayılma riski için izlenmelidir.")
         lines.append("Öneri: Lokal ilaçlama veya besin takviyesi değerlendirilebilir.")
     else:

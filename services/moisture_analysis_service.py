@@ -4,22 +4,20 @@ import numpy as np
 
 from analyses.anomaly_detection import detect_anomalies_isoforest
 from analyses.plot_utils import save_heatmap_base64
+from config.thresholds import NDMI_DRY, NDMI_WET
 from core.area import AreaLike
 from core.sentinel_client import IndexQuery, fetch_indices
 from services.coverage import require_mostly_clear
 from services.vegetation import percent_of_valid, vegetated_only
-
-DRY_NDMI = 0.2
-WET_NDMI = 0.6
 
 
 def generate_moisture_commentary(stats, date_range):
     """Interpret the mean NDMI and the dry and wet shares for the user."""
     mean_ndmi = stats["mean_ndmi"]
 
-    if mean_ndmi < DRY_NDMI:
+    if mean_ndmi < NDMI_DRY:
         assessment = "🔥 KURAKLIK UYARISI: Ortalama NDMI çok düşük. Bölge genelinde su stresi riski yüksektir."
-    elif mean_ndmi > WET_NDMI:
+    elif mean_ndmi > NDMI_WET:
         assessment = "🌊 AŞIRI NEM UYARISI: Ortalama NDMI çok yüksek. Bölge genelinde drenaj sorunları veya aşırı sulama olabilir."
     else:
         assessment = "✅ İdeal Nem Seviyesi: Ortalama nem içeriği optimal aralıkta görünüyor."
@@ -33,8 +31,8 @@ def generate_moisture_commentary(stats, date_range):
             assessment,
             "",
             "---",
-            f"🔥 Kuru alan (NDMI < {DRY_NDMI}): %{stats['dry_area_percent']:.2f}",
-            f"🌊 Aşırı nemli alan (NDMI > {WET_NDMI}): %{stats['wet_area_percent']:.2f}",
+            f"🔥 Kuru alan (NDMI < {NDMI_DRY}): %{stats['dry_area_percent']:.2f}",
+            f"🌊 Aşırı nemli alan (NDMI > {NDMI_WET}): %{stats['wet_area_percent']:.2f}",
             "",
             "💧 Aksiyon: Uç değerler haritasındaki kırmızı bölgeler tarlanın geri kalanından en çok "
             "ayrışan yerlerdir; saha kontrolüne buralardan başlayın. Bu bölgelerin büyüklüğünü "
@@ -69,8 +67,8 @@ def moisture_analysis(
     stats = {
         "mean_ndmi": round(float(np.nanmean(vegetated)), 4),
         "std_ndmi": round(float(np.nanstd(vegetated)), 4),
-        "dry_area_percent": round(percent_of_valid(vegetated < DRY_NDMI, vegetated), 2),
-        "wet_area_percent": round(percent_of_valid(vegetated > WET_NDMI, vegetated), 2),
+        "dry_area_percent": round(percent_of_valid(vegetated < NDMI_DRY, vegetated), 2),
+        "wet_area_percent": round(percent_of_valid(vegetated > NDMI_WET, vegetated), 2),
         "vegetated_percent": round(percent_of_valid(np.isfinite(vegetated), ndmi_2d), 2),
     }
 

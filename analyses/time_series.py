@@ -5,11 +5,11 @@ from itertools import pairwise
 
 import numpy as np
 
-from analyses.anomaly_detection import NDVI_DECLINE_THRESHOLD
+from config.thresholds import NDVI_DECLINE
 
 
 def detect_declines(
-    series: Sequence[float], threshold: float = NDVI_DECLINE_THRESHOLD
+    series: Sequence[float], threshold: float = NDVI_DECLINE
 ) -> list[tuple[int, float]]:
     """Find points that dropped sharply from the previous non-NaN point.
 

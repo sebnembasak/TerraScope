@@ -11,6 +11,15 @@ import numpy as np
 from analyses.plot_utils import plot_heatmap, plot_histogram, plot_index_series
 from analyses.time_series import detect_declines, detect_trend
 from analyses.time_windows import series_windows
+from config.thresholds import (
+    EVI_CLASSES,
+    MAX_NDVI_CLASSES,
+    NDVI_CLASSES,
+    NDVI_GRADES,
+    NDVI_TREND,
+    SEVERE_STRESS_ALERT_PERCENT,
+    IndexClass,
+)
 from core.area import AreaLike, as_area
 from core.sentinel_client import IndexQuery
 from services.base_service import BaseAnalysisService
@@ -19,38 +28,6 @@ from services.results import AnalysisResult
 from utils.errors import NoDataError
 
 MIN_SERIES_POINTS = 2
-# NDVI change per composite window below which a series counts as stable.
-TREND_THRESHOLD = 0.01
-SEVERE_STRESS_ALERT_PERCENT = 20
-
-# (label, upper bound) of each class, in ascending order.
-NDVI_CLASSES = (
-    ("Şiddetli Stres", 0.2),
-    ("Orta Derece Stres", 0.3),
-    ("Hafif Stres", 0.5),
-    ("Sağlıklı Bitki Örtüsü", 1.0),
-)
-EVI_CLASSES = (
-    ("Düşük Biokütle", 0.1),
-    ("Orta Gelişim", 0.25),
-    ("Yüksek Canlılık", 0.45),
-    ("Çok Yüksek Gelişim", 1.0),
-)
-MAX_NDVI_CLASSES = (
-    ("Düşük Potansiyel", 0.3),
-    ("Orta Potansiyel", 0.5),
-    ("Yüksek Potansiyel", 0.7),
-    ("Mükemmel Potansiyel", 1.0),
-)
-
-# (lowest mean, letter, label), best first.
-_GRADES = (
-    (0.6, "A+", "Mükemmel"),
-    (0.45, "A", "Çok İyi"),
-    (0.3, "B", "İyi"),
-    (0.15, "C", "Orta Stres"),
-)
-_LOWEST_GRADE = ("D", "Yüksek Stres/Çıplak Toprak")
 
 
 @dataclass(frozen=True)
@@ -107,7 +84,6 @@ class AgriculturalStats:
     ndvi_trend: float
     declines: tuple[Decline, ...]
     ndvi_grade: Grade
-    evi_grade: Grade
     ndvi: IndexSummary
     evi: IndexSummary
     max_ndvi: IndexSummary
@@ -126,7 +102,7 @@ def _clear_mean(index_2d: np.ndarray, inside_fraction: float = 1.0) -> float:
     return float(np.nanmean(index_2d))
 
 
-def summarize_index(index_2d: np.ndarray, classes: Sequence[tuple[str, float]]) -> IndexSummary:
+def summarize_index(index_2d: np.ndarray, classes: Sequence[IndexClass]) -> IndexSummary:
     """Summarise the clear pixels of a raster and their distribution over ``classes``.
 
     Raises:
@@ -151,23 +127,21 @@ def summarize_index(index_2d: np.ndarray, classes: Sequence[tuple[str, float]]) 
     )
 
 
-def health_grade(mean_value: float) -> Grade:
-    """Map a mean index value to a letter grade."""
-    for lowest, letter, label in _GRADES:
-        if mean_value >= lowest:
-            return Grade(letter, label)
-    return Grade(*_LOWEST_GRADE)
+def health_grade(mean_ndvi: float) -> Grade:
+    """Map a mean NDVI to a letter grade."""
+    bound = next(b for b in NDVI_GRADES if mean_ndvi >= b.lowest)
+    return Grade(bound.letter, bound.label)
 
 
 def build_recommendations(severe_stress_percent: float, ndvi_trend: float) -> tuple[str, ...]:
     """Build recommendations from the NDVI trend and the share of severely stressed area."""
-    if ndvi_trend < -TREND_THRESHOLD:
+    if ndvi_trend < -NDVI_TREND:
         trend = (
             "📉 Negatif Trend: NDVI, analiz süresince belirgin bir düşüş (dönem başına ortalama "
             f"{ndvi_trend:+.3f}) gösteriyor. Hızla kötüleşen sağlık durumu, ciddi bir soruna "
             "işaret edebilir."
         )
-    elif ndvi_trend > TREND_THRESHOLD:
+    elif ndvi_trend > NDVI_TREND:
         trend = (
             "📈 Pozitif Trend: NDVI, analiz süresince belirgin bir artış (dönem başına ortalama "
             f"{ndvi_trend:+.3f}) gösteriyor. Bitki sağlığınızın iyileşme yolunda olduğunu gösterir."
@@ -235,7 +209,6 @@ class AgriculturalAnalysisService(BaseAnalysisService):
             ndvi_trend=ndvi_trend,
             declines=tuple(Decline(dates[i], change) for i, change in declines),
             ndvi_grade=health_grade(ndvi.mean),
-            evi_grade=health_grade(evi.mean),
             ndvi=ndvi,
             evi=evi,
             max_ndvi=summarize_index(max_ndvi_raster, MAX_NDVI_CLASSES),

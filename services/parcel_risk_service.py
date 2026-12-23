@@ -11,10 +11,11 @@ import matplotlib.pyplot as plt
 import numpy as np
 import seaborn as sns
 
+from config.crops import CROP_CALENDAR_TR, REGION_LABELS, STAGE_LABELS
+from config.thresholds import HIGH_RISK_SCORE, MEDIUM_RISK_SCORE
 from core.area import AreaLike
 from core.sentinel_client import SentinelClient
 from services.base_service import BaseAnalysisService
-from services.config_data import CROP_CALENDAR_TR, REGION_LABELS, STAGE_LABELS
 from services.crop_analytics import crop_analyzer_factory
 from services.results import AnalysisResult
 from utils.errors import NoDataError
@@ -66,9 +67,9 @@ _CROP_MAPS = {
 def _risk_level(score: int | None) -> RiskLevel | None:
     if score is None:
         return None
-    if score > 75:
+    if score > HIGH_RISK_SCORE:
         return "high"
-    return "medium" if score > 40 else "low"
+    return "medium" if score > MEDIUM_RISK_SCORE else "low"
 
 
 class AdvancedParcelRiskService(BaseAnalysisService):

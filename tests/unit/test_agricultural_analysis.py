@@ -3,9 +3,9 @@ from datetime import date
 import numpy as np
 import pytest
 
+from config.thresholds import NDVI_CLASSES
 from services import agricultural_analysis_service as service
 from services.agricultural_analysis_service import (
-    NDVI_CLASSES,
     AgriculturalAnalysisService,
     build_recommendations,
     health_grade,
@@ -129,3 +129,10 @@ def test_single_clear_period_has_no_series_chart(analyse):
 
     assert "en az iki dönemde" in html
     assert html.count("data:image/png;base64,") == 6
+
+
+def test_evi_is_not_graded_on_the_ndvi_scale(analyse):
+    body = analyse(0.6, 0.6, 0.6)
+
+    assert "evi_grade" not in body["stats"]
+    assert body["report_html"].count('class="grade-box') == 1
