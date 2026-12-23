@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from analyses.plot_utils import save_heatmap_base64
+from analyses.charts import CONFIDENCE, class_map, heatmap
 from core.area import AreaLike
 from core.ml_pipeline import MODELS_DIR, MLPipeline
 from core.sentinel_client import fetch_index
@@ -19,6 +19,9 @@ CROP_LABELS = {
     4: "Çimen/Mera (Grass/Pasture)",
     5: "Diğer (Other Crop)",
 }
+
+
+_CROP_COLORS = ("#E69F00", "#009E73", "#F0E442", "#56B4E9", "#999999")
 
 
 def _synthetic_training_data() -> pd.DataFrame:
@@ -91,22 +94,18 @@ def crop_classification_analysis(bbox: AreaLike, start_date: str, end_date: str)
 
     class_map_flat = np.zeros(h * w) + np.nan
     class_map_flat[~nan_mask] = predictions_valid
-    class_map = class_map_flat.reshape((h, w))
+    crop_map = class_map_flat.reshape((h, w))
 
     conf_map_flat = np.zeros(h * w) + np.nan
     conf_map_flat[~nan_mask] = confidence_valid
     conf_map = conf_map_flat.reshape((h, w))
 
-    class_heatmap_b64 = save_heatmap_base64(
-        class_map,
-        title="Ürün Türü Sınıflandırma Haritası (ID'ye Göre)",
-        cmap="Set1",
+    class_heatmap_b64 = class_map(
+        crop_map - 1,
+        "Ürün Türü Sınıflandırma Haritası",
+        list(zip(CROP_LABELS.values(), _CROP_COLORS, strict=True)),
     )
-    prob_heatmap_b64 = save_heatmap_base64(
-        conf_map,
-        title="Sınıflandırma Güven Düzeyi (0-1)",
-        cmap="Blues",
-    )
+    prob_heatmap_b64 = heatmap(conf_map, "Sınıflandırma Güven Düzeyi (0-1)", CONFIDENCE)
 
     predicted_counts = pd.Series(predictions_valid).value_counts().to_dict()
 

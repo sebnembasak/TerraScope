@@ -1,9 +1,9 @@
 import base64
 from io import BytesIO
 
-import matplotlib.pyplot as plt
 import numpy as np
 import pytest
+from matplotlib.image import imread
 
 from core import sentinel_client
 from core.area import AreaOfInterest
@@ -81,7 +81,7 @@ def test_index_image_stays_visible_when_some_pixels_are_missing(monkeypatch):
     monkeypatch.setattr(image_fetcher, "fetch_data", lambda *args: raster)
 
     encoded = ImageFetcher().fetch_image(SQUARE_KM, "2025-06-01", "2025-06-30", "ndvi")
-    alpha = plt.imread(BytesIO(base64.b64decode(encoded)))[..., 3]
+    alpha = imread(BytesIO(base64.b64decode(encoded)))[..., 3]
 
     np.testing.assert_array_equal(alpha, [[1, 1], [0, 1]])
 

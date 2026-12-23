@@ -7,7 +7,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from analyses.anomaly_detection import detect_anomalies_isoforest
-from analyses.plot_utils import save_heatmap_base64
+from analyses.charts import INDEX_SCALES, class_map, heatmap
 from config.thresholds import NDMI_DRY, NDMI_WET
 from core.area import AreaLike
 from core.sentinel_client import IndexQuery, fetch_indices
@@ -93,13 +93,11 @@ def moisture_analysis(
     return CommentedResult(
         stats=stats,
         charts={
-            "ndmi_heatmap": save_heatmap_base64(
-                vegetated, title="NDMI Haritası (Nem İçeriği)", cmap="BrBG"
-            ),
-            "anomaly_heatmap": save_heatmap_base64(
+            "ndmi_heatmap": heatmap(vegetated, "NDMI Haritası (Nem İçeriği)", INDEX_SCALES["ndmi"]),
+            "anomaly_heatmap": class_map(
                 np.where(np.isfinite(vegetated), extremes, np.nan),
-                title="En Uç Nem Değerleri",
-                cmap="Reds",
+                "En Uç Nem Değerleri",
+                [("Diğer bitkili alan", "#D9D9D9"), ("Uç değer", "#CB181D")],
             ),
         },
         commentary=generate_moisture_commentary(stats, f"{start_date} - {end_date}"),

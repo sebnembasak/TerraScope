@@ -3,10 +3,8 @@
 from dataclasses import dataclass
 from datetime import date, timedelta
 
-from matplotlib.colors import ListedColormap
-
 from analyses.burn_severity import SEVERITY_CLASSES, classify, summarize
-from analyses.plot_utils import generate_image
+from analyses.charts import ColorScale, class_map, heatmap, rgb_map
 from core.area import AreaLike, as_area
 from core.sentinel_client import IndexQuery, fetch_data
 from services.base_service import BaseAnalysisService
@@ -16,7 +14,7 @@ from utils.errors import NoDataError
 PRE_FIRE_DAYS = 90
 POST_FIRE_DAYS = 15
 
-_SEVERITY_CMAP = ListedColormap([c.color for c in SEVERITY_CLASSES])
+_DNBR_SCALE = ColorScale("RdBu_r", -1.0, 1.0)
 
 
 @dataclass(frozen=True)
@@ -91,15 +89,13 @@ class FireAnalysisService(BaseAnalysisService):
         total_area = area.area_km2
         analysed_area = area.bbox_area_km2 * summary.valid_fraction
 
-        dnbr_img = generate_image(delta_nbr, "dNBR Haritası", True, cmap="RdBu_r", vmin=-1, vmax=1)
-        severity_img = generate_image(
+        dnbr_img = heatmap(delta_nbr, "dNBR Haritası", _DNBR_SCALE)
+        severity_img = class_map(
             classify(delta_nbr),
             "Yangın Şiddeti (USGS dNBR sınıfları)",
-            cmap=_SEVERITY_CMAP,
-            vmin=-0.5,
-            vmax=len(SEVERITY_CLASSES) - 0.5,
+            [(severity.label, severity.color) for severity in SEVERITY_CLASSES],
         )
-        burned_area_img = generate_image(
+        burned_area_img = rgb_map(
             fetch_data(bbox_coords, post.start.isoformat(), post.end.isoformat(), "burned_area"),
             "Yanmış Alan Görünümü",
         )

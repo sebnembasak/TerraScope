@@ -12,7 +12,7 @@ from analyses.anomaly_detection import (
     detect_anomalies_kmeans,
     detect_anomalies_threshold,
 )
-from analyses.plot_utils import save_heatmap_base64, save_histogram_base64
+from analyses.charts import class_map, difference_map, histogram
 from config.thresholds import (
     DOMINANT_CHANGE_PERCENT,
     HIGH_RISK_ANOMALY_PERCENT,
@@ -214,13 +214,15 @@ def ndvi_anomaly_analysis(
     return CommentedResult(
         stats=stats,
         charts={
-            "difference_heatmap": save_heatmap_base64(
-                diff_map, title="NDVI Fark Haritası", cmap="RdYlGn"
+            "difference_heatmap": difference_map(diff_map, "NDVI Fark Haritası"),
+            "anomaly_heatmap": class_map(
+                display_mask,
+                "Belirgin NDVI Düşüşü",
+                [("Belirgin düşüş yok", "#D9D9D9"), ("Belirgin düşüş", "#CB181D")],
             ),
-            "anomaly_heatmap": save_heatmap_base64(
-                display_mask, title="Belirgin NDVI Düşüşü (Kırmızı = Düşüş)", cmap="Reds"
+            "diff_histogram": histogram(
+                diff_map, "NDVI Fark Dağılımı", "NDVI Fark Değeri", mark_mean=True
             ),
-            "diff_histogram": save_histogram_base64(diff_map, title="NDVI Fark Dağılımı"),
         },
         commentary=generate_commentary(stats, start_date_1, end_date_2),
     )

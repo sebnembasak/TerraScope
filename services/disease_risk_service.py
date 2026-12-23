@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from analyses.plot_utils import save_heatmap_base64
+from analyses.charts import RISK_PROBABILITY, class_map, heatmap
 from config.thresholds import (
     DISEASE_HIGH_RISK_PERCENT,
     DISEASE_MEDIUM_RISK_PERCENT,
@@ -153,12 +153,12 @@ def disease_risk_analysis(
     return CommentedResult(
         stats=stats,
         charts={
-            "risk_heatmap": save_heatmap_base64(
-                risk_map, title="Hastalık/Stres Risk Alanları (1=Yüksek Risk)", cmap="Reds"
+            "risk_heatmap": class_map(
+                risk_map,
+                "Hastalık/Stres Risk Alanları",
+                [("Düşük risk", "#D9D9D9"), ("Yüksek risk", "#CB181D")],
             ),
-            "prob_heatmap": save_heatmap_base64(
-                prob_map, title="Risk Güven Düzeyi (0-1)", cmap="plasma"
-            ),
+            "prob_heatmap": heatmap(prob_map, "Risk Güven Düzeyi (0-1)", RISK_PROBABILITY),
         },
         commentary=generate_risk_commentary(stats),
     )

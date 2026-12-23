@@ -1,16 +1,13 @@
 """Crop- and growth-stage-aware parcel risk report."""
 
-import base64
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date
-from io import BytesIO
 from typing import Literal
 
-import matplotlib.pyplot as plt
 import numpy as np
-import seaborn as sns
 
+from analyses.charts import INDEX_SCALES, difference_map, heatmap
 from config.crops import CROP_CALENDAR_TR, REGION_LABELS, STAGE_LABELS
 from config.thresholds import HIGH_RISK_SCORE, MEDIUM_RISK_SCORE
 from core.area import AreaLike
@@ -44,23 +41,11 @@ class ParcelRiskStats:
     index_means: Mapping[str, float]
 
 
-@dataclass(frozen=True)
-class _IndexMap:
-    index: str
-    style: tuple[str, str, float, float]
-
-
-_NDVI_MAP = _IndexMap("ndvi", ("Bitki Sağlığı (NDVI)", "RdYlGn", 0.0, 1.0))
-# Crops without an entry show NDVI and its deviation from the parcel mean.
+# Index and title of the primary and supporting maps. Other crops show NDVI and its deviation
+# from the parcel mean.
 _CROP_MAPS = {
-    "pamuk": (
-        _IndexMap("ndre", ("NDRE (Azot/Klorofil Haritası)", "YlGn", 0.2, 0.6)),
-        _IndexMap("ndvi", ("Referans NDVI Haritası", "RdYlGn", 0.0, 1.0)),
-    ),
-    "aycicegi": (
-        _IndexMap("ndmi", ("NDMI (Nem İçeriği Haritası)", "RdBu", -0.2, 0.4)),
-        _IndexMap("ndvi", ("Vejetasyon Haritası (NDVI)", "RdYlGn", 0.0, 1.0)),
-    ),
+    "pamuk": (("ndre", "NDRE (Azot/Klorofil Haritası)"), ("ndvi", "Referans NDVI Haritası")),
+    "aycicegi": (("ndmi", "NDMI (Nem İçeriği Haritası)"), ("ndvi", "Vejetasyon Haritası (NDVI)")),
 }
 
 
@@ -75,30 +60,6 @@ def _risk_level(score: int | None) -> RiskLevel | None:
 class AdvancedParcelRiskService(BaseAnalysisService):
     def __init__(self):
         self.client = SentinelClient()
-
-    def _generate_heatmap_b64(self, data, title, cmap="RdYlGn", vmin=0, vmax=1):
-        """Render a heatmap as a base64 PNG, or return ``None`` when there is no data."""
-        if data is None or np.all(np.isnan(data)):
-            return None
-
-        plt.figure(figsize=(6, 5))
-        sns.heatmap(
-            data,
-            cmap=cmap,
-            vmin=vmin,
-            vmax=vmax,
-            cbar=True,
-            square=True,
-            xticklabels=False,
-            yticklabels=False,
-        )
-        plt.title(title, fontsize=12)
-        plt.tight_layout()
-
-        buf = BytesIO()
-        plt.savefig(buf, format="png", bbox_inches="tight", dpi=100)
-        plt.close()
-        return base64.b64encode(buf.getvalue()).decode("utf-8")
 
     def analyze(
         self, bbox: AreaLike, crop_type: str, analysis_date: date
@@ -137,16 +98,19 @@ class AdvancedParcelRiskService(BaseAnalysisService):
         self, crop_type: str, cube: Mapping[str, np.ndarray], index_means: Mapping[str, float]
     ) -> dict[str, str]:
         """Render the crop's most diagnostic index and a supporting map."""
-        primary, secondary = _CROP_MAPS.get(crop_type, (_NDVI_MAP, None))
-        maps = {"primary": self._generate_heatmap_b64(cube[primary.index], *primary.style)}
-        if secondary is not None:
-            maps["secondary"] = self._generate_heatmap_b64(cube[secondary.index], *secondary.style)
-        else:
-            maps["secondary"] = self._generate_heatmap_b64(
-                cube["ndvi"] - index_means["ndvi_mean"],
-                "Varyasyon/Anomali Haritası",
-                "bwr",
-                -0.2,
-                0.2,
+
+        def index_map(index: str, title: str) -> str | None:
+            raster = cube[index]
+            return (
+                heatmap(raster, title, INDEX_SCALES[index]) if np.isfinite(raster).any() else None
             )
+
+        if crop_type in _CROP_MAPS:
+            primary, secondary = (index_map(*view) for view in _CROP_MAPS[crop_type])
+        else:
+            primary = index_map("ndvi", "Bitki Sağlığı (NDVI)")
+            secondary = difference_map(
+                cube["ndvi"] - index_means["ndvi_mean"], "Parsel Ortalamasından Fark (NDVI)"
+            )
+        maps = {"primary": primary, "secondary": secondary}
         return {name: image for name, image in maps.items() if image is not None}

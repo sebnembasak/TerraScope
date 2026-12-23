@@ -17,7 +17,6 @@ dependencies = [
     "python-dotenv>=1.2",
     "scikit-learn>=1.10",
     "scipy>=1.17",
-    "seaborn>=0.13",
     "sentinelhub>=3.12",
     "shapely>=2.2",
 ]

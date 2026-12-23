@@ -7,7 +7,7 @@ from datetime import date
 
 import numpy as np
 
-from analyses.plot_utils import save_heatmap_base64
+from analyses.charts import PERCENT_GAP, heatmap
 from analyses.time_windows import lookback_window
 from config.thresholds import (
     YIELD_GAP_MILD_PERCENT,
@@ -112,10 +112,8 @@ class YieldForecastService(BaseAnalysisService):
                 gap_label=_describe_gap(mean_gap_percent)[0],
             ),
             charts={
-                "yield_gap_heatmap": save_heatmap_base64(
-                    yield_gap_map,
-                    title="Potansiyel Verim Açığı Haritası (Max NDVI'a Göre)",
-                    cmap="RdYlGn_r",
+                "yield_gap_heatmap": heatmap(
+                    yield_gap_map, "Potansiyel Verim Açığı (Max NDVI'a Göre, %)", PERCENT_GAP
                 )
             },
             commentary=self._generate_commentary(mean_gap_percent),

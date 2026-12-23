@@ -19,8 +19,8 @@ PERIODS = ("2025-05-01", "2025-05-15", "2025-07-01", "2025-07-15")
 
 @pytest.fixture(autouse=True)
 def _stub_plots(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(service, "save_heatmap_base64", lambda *_args, **_kwargs: "img")
-    monkeypatch.setattr(service, "save_histogram_base64", lambda *_args, **_kwargs: "img")
+    for chart in ("class_map", "difference_map", "histogram"):
+        monkeypatch.setattr(service, chart, lambda *_args, **_kwargs: "img")
 
 
 @pytest.fixture

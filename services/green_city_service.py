@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-from analyses.plot_utils import generate_image
+from analyses.charts import rgb_map
 from core.area import AreaLike, as_area
 from core.sentinel_client import fetch_data
 from services.base_service import BaseAnalysisService
@@ -37,6 +37,6 @@ class GreenCityService(BaseAnalysisService):
     ) -> AnalysisResult[LandCoverStats]:
         """Render the visualisation selected by ``mode``."""
         title, description = _MODES[mode]
-        image = generate_image(fetch_data(bbox_coords, start_date, end_date, mode), title)
+        image = rgb_map(fetch_data(bbox_coords, start_date, end_date, mode), title)
         stats = LandCoverStats(mode, title, description, as_area(bbox_coords).area_km2)
         return AnalysisResult(stats, {"map": image})

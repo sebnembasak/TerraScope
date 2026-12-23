@@ -8,7 +8,7 @@ from datetime import date
 
 import numpy as np
 
-from analyses.plot_utils import plot_heatmap, plot_histogram, plot_index_series
+from analyses.charts import INDEX_SCALES, heatmap, histogram, index_series
 from analyses.time_series import detect_declines, detect_trend
 from analyses.time_windows import series_windows
 from config.thresholds import (
@@ -217,17 +217,15 @@ class AgriculturalAnalysisService(BaseAnalysisService):
         )
 
         charts = {}
-        for key, name, raster, color in (
-            ("ndvi", "NDVI", ndvi_rasters[latest], "g"),
-            ("evi", "EVI", evi_rasters[latest], "b"),
-            ("max_ndvi", "MAX NDVI", max_ndvi_raster, "y"),
+        for key, name, raster in (
+            ("ndvi", "NDVI", ndvi_rasters[latest]),
+            ("evi", "EVI", evi_rasters[latest]),
+            ("max_ndvi", "MAX NDVI", max_ndvi_raster),
         ):
-            charts[f"{key}_histogram"] = plot_histogram(
-                raster, f"{name} Dağılımı", f"{name} Değeri", "Frekans", color
-            )
-            charts[f"{key}_heatmap"] = plot_heatmap(raster, f"{name} Isı Haritası")
+            charts[f"{key}_histogram"] = histogram(raster, f"{name} Dağılımı", f"{name} Değeri")
+            charts[f"{key}_heatmap"] = heatmap(raster, f"{name} Haritası", INDEX_SCALES[key])
         if np.isfinite(ndvi_series).sum() >= MIN_SERIES_POINTS:
-            charts["series"] = plot_index_series(
+            charts["series"] = index_series(
                 dates, {"NDVI": ndvi_series, "EVI": evi_series}, [i for i, _ in declines]
             )
         return AnalysisResult(stats, charts)

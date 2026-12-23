@@ -5,11 +5,6 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-import matplotlib
-
-# Must run before any module imports pyplot; the server has no display.
-matplotlib.use("Agg")
-
 from flask import Flask
 from flask_cors import CORS
 

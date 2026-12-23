@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from analyses.plot_utils import save_heatmap_base64
+from analyses.charts import INDEX_SCALES, heatmap
 from config.thresholds import NDRE_ADEQUATE, NDRE_HIGH
 from core.area import AreaLike
 from core.sentinel_client import IndexQuery, fetch_indices
@@ -79,8 +79,8 @@ def ndre_analysis(bbox: AreaLike, start_date: str, end_date: str) -> CommentedRe
     return CommentedResult(
         stats=stats,
         charts={
-            "ndre_heatmap": save_heatmap_base64(
-                vegetated, title="NDRE Haritası (Klorofil Yoğunluğu)", cmap="YlGn"
+            "ndre_heatmap": heatmap(
+                vegetated, "NDRE Haritası (Klorofil Yoğunluğu)", INDEX_SCALES["ndre"]
             )
         },
         commentary=generate_ndre_commentary(stats, f"{start_date} - {end_date}"),
