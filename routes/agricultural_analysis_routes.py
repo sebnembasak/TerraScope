@@ -1,10 +1,11 @@
 from __future__ import annotations
 
-from flask import Blueprint, jsonify, render_template
+from flask import Blueprint, render_template
 from flask.typing import ResponseReturnValue
 
+from routes.reports import report_response
 from routes.schemas import DateRangeRequest, parse_body
-from services.agricultural_analysis_service import AnalysisService
+from services.agricultural_analysis_service import AgriculturalAnalysisService
 
 bp = Blueprint("agricultural_analysis", __name__)
 
@@ -17,7 +18,5 @@ def agricultural_analysis_page() -> ResponseReturnValue:
 @bp.post("/agricultural_analysis")
 def agricultural_analysis() -> ResponseReturnValue:
     params = parse_body(DateRangeRequest)
-    html = AnalysisService().analyze(
-        params.area, params.start_date.isoformat(), params.end_date.isoformat()
-    )
-    return jsonify({"analysis_html": html})
+    result = AgriculturalAnalysisService().analyze(params.area, params.start_date, params.end_date)
+    return report_response("agricultural.html", result)

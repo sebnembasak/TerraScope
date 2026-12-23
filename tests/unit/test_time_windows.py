@@ -5,8 +5,8 @@ import numpy as np
 import pytest
 
 from analyses.time_windows import MIN_WINDOW_DAYS, lookback_window, series_windows
-from services import agricultural_analysis_service, yield_forecast_service
-from services.agricultural_analysis_service import _clear_mean
+from services import yield_forecast_service
+from services.agricultural_analysis_service import AgriculturalAnalysisService, _clear_mean
 
 
 def _assert_contiguous(windows, start, end):
@@ -73,10 +73,10 @@ def test_time_series_requests_windows_instead_of_single_days(monkeypatch):
         requests.extend((q.start_date, q.end_date, q.index) for q in queries)
         return [np.full((4, 4), 0.5) for _ in queries]
 
-    monkeypatch.setattr(agricultural_analysis_service.AnalysisService, "fetch_indices", fake_fetch)
+    monkeypatch.setattr(AgriculturalAnalysisService, "fetch_indices", fake_fetch)
 
-    agricultural_analysis_service.AnalysisService().analyze(
-        [32.45, 37.85, 32.50, 37.89], "2025-04-01", "2025-09-30"
+    AgriculturalAnalysisService().analyze(
+        [32.45, 37.85, 32.50, 37.89], date(2025, 4, 1), date(2025, 9, 30)
     )
 
     series = [(s, e) for s, e, index in requests if index == "ndvi"]

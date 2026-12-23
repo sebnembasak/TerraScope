@@ -43,7 +43,6 @@ allowed-confusables = ["ı", "–", "−", "×", "’"]
 # Evalscripts embed Sentinel Hub JavaScript and reference notes verbatim.
 "evalscripts/*.py" = ["E501"]
 # These services still build HTML reports inline; the limit applies once they return data.
-"services/agricultural_analysis_service.py" = ["E501"]
 "services/crop_analytics.py" = ["E501"]
 "services/crop_classification_service.py" = ["E501"]
 "services/moisture_analysis_service.py" = ["E501"]

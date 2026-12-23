@@ -100,7 +100,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 throw new Error(data.error || `Sunucu hatası (${response.status})`);
             }
 
-            analysisResults.innerHTML = data.analysis_html || '<p class="empty-state">Gelen analiz verisi uygun değil.</p>';
+            analysisResults.innerHTML = data.report_html || '<p class="empty-state">Gelen analiz verisi uygun değil.</p>';
 
         } catch (error) {
             console.error('Hata:', error);

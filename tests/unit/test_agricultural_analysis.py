@@ -1,0 +1,105 @@
+from datetime import date
+
+import numpy as np
+import pytest
+
+from services import agricultural_analysis_service as service
+from services.agricultural_analysis_service import (
+    NDVI_CLASSES,
+    AgriculturalAnalysisService,
+    build_recommendations,
+    health_grade,
+    summarize_index,
+)
+
+NAN = float("nan")
+PAYLOAD = {
+    "bbox": [32.45, 37.85, 32.46, 37.86],
+    "start_date": "2025-04-01",
+    "end_date": "2025-06-30",
+}
+DATES = [date(2025, 4, 30), date(2025, 5, 31), date(2025, 6, 30)]
+
+
+@pytest.fixture
+def analyse(monkeypatch, client):
+    """Post an analysis whose monthly NDVI means are given; EVI is 0.1 lower."""
+
+    def run(*ndvi_means):
+        by_end = dict(zip([day.isoformat() for day in DATES], ndvi_means, strict=True))
+
+        def fake_fetch(self, area, queries):
+            return [
+                np.full((4, 4), by_end[q.end_date] - (0.1 if q.index == "evi" else 0))
+                for q in queries
+            ]
+
+        windows = [(day.replace(day=1), day) for day in DATES]
+        monkeypatch.setattr(service, "series_windows", lambda *_: windows)
+        monkeypatch.setattr(AgriculturalAnalysisService, "fetch_indices", fake_fetch)
+        response = client.post("/agricultural_analysis", json=PAYLOAD)
+        assert response.status_code == 200
+        return response.get_json()
+
+    return run
+
+
+@pytest.mark.parametrize("dtype", [np.float32, np.float64])
+def test_class_shares_follow_upper_bounds_and_skip_clouds(dtype):
+    raster = np.array([[0.2, 0.21, 0.5], [0.9, 1.0, NAN]], dtype=dtype)
+
+    summary = summarize_index(raster, NDVI_CLASSES)
+
+    assert [item.percent for item in summary.classes] == pytest.approx([20, 20, 20, 40])
+    assert summary.classes[0].lower is None
+    assert summary.max == 1.0
+
+
+@pytest.mark.parametrize(
+    ("mean", "letter"), [(0.6, "A+"), (0.45, "A"), (0.3, "B"), (0.15, "C"), (0.14, "D")]
+)
+def test_grade_bounds(mean, letter):
+    assert health_grade(mean).letter == letter
+
+
+@pytest.mark.parametrize(
+    ("slope", "expected"),
+    [(-0.05, "ortalama -0.050"), (0.05, "ortalama +0.050"), (0.005, "Sabit Trend")],
+)
+def test_trend_is_reported_in_ndvi_units(slope, expected):
+    (text,) = build_recommendations(0, slope)
+
+    assert expected in text
+    assert "%" not in text
+
+
+def test_severe_stress_adds_an_alert():
+    assert len(build_recommendations(20, 0)) == 1
+    assert "%20.1" in build_recommendations(20.1, 0)[1]
+
+
+def test_report_shows_series_and_decline(analyse):
+    body = analyse(0.6, 0.7, 0.3)
+    stats = body["stats"]
+
+    assert [p["end"] for p in stats["periods"]] == [d.isoformat() for d in DATES]
+    assert [p["ndvi"] for p in stats["periods"]] == pytest.approx([0.6, 0.7, 0.3])
+    assert [p["evi"] for p in stats["periods"]] == pytest.approx([0.5, 0.6, 0.2])
+    assert stats["declines"] == [{"end": "2025-06-30", "change": pytest.approx(-0.4)}]
+    assert stats["ndvi_grade"]["letter"] == "B"
+    assert "30.06.2025 tarihinde biten dönemde NDVI 0.40 düştü" in body["report_html"]
+    assert body["report_html"].count("data:image/png;base64,") == 7
+
+
+def test_cloudy_period_is_reported_as_missing(analyse):
+    body = analyse(0.7, NAN, 0.4)
+
+    assert body["stats"]["periods"][1] == {"end": "2025-05-31", "ndvi": None, "evi": None}
+    assert "31.05.2025: veri yok" in body["report_html"]
+
+
+def test_single_clear_period_has_no_series_chart(analyse):
+    html = analyse(NAN, NAN, 0.4)["report_html"]
+
+    assert "en az iki dönemde" in html
+    assert html.count("data:image/png;base64,") == 6
