@@ -9,7 +9,7 @@ import numpy as np
 from analyses.charts import INDEX_SCALES, heatmap
 from config.thresholds import NDRE_ADEQUATE, NDRE_HIGH
 from core.area import AreaLike
-from core.sentinel_client import IndexQuery, fetch_indices
+from core.imagery import ImagerySource, IndexQuery
 from services.coverage import require_mostly_clear
 from services.notices import APPROXIMATE_NOTICE
 from services.results import CommentedResult
@@ -56,13 +56,15 @@ def generate_ndre_commentary(stats: NdreStats, date_range: str) -> str:
     return comment
 
 
-def ndre_analysis(bbox: AreaLike, start_date: str, end_date: str) -> CommentedResult[NdreStats]:
+def ndre_analysis(
+    imagery: ImagerySource, bbox: AreaLike, start_date: str, end_date: str
+) -> CommentedResult[NdreStats]:
     """Map NDRE of the vegetated pixels and summarise it with statistics and commentary.
 
     Raises:
         NoDataError: If clouds hide most of the area or nothing in it is vegetated.
     """
-    ndre_2d, ndvi_2d = fetch_indices(
+    ndre_2d, ndvi_2d = imagery.fetch_indices(
         bbox, [IndexQuery(start_date, end_date, index) for index in ("ndre", "ndvi")]
     )
     require_mostly_clear(ndre_2d + ndvi_2d, bbox)

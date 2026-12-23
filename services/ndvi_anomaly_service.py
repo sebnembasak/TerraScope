@@ -19,7 +19,7 @@ from config.thresholds import (
     MEDIUM_RISK_ANOMALY_PERCENT,
 )
 from core.area import AreaLike
-from core.sentinel_client import fetch_index
+from core.imagery import ImagerySource, IndexQuery
 from services.coverage import require_mostly_clear
 from services.notices import APPROXIMATE_NOTICE
 from services.results import CommentedResult
@@ -173,6 +173,7 @@ def generate_commentary(stats: ChangeStats, start_date: str, end_date: str) -> s
 
 
 def ndvi_anomaly_analysis(
+    imagery: ImagerySource,
     bbox: AreaLike,
     start_date_1: str,
     end_date_1: str,
@@ -184,6 +185,7 @@ def ndvi_anomaly_analysis(
     """Compare NDVI between two periods and flag pixels with a significant decline.
 
     Args:
+        imagery: Source of the NDVI rasters.
         bbox: ``(min_lon, min_lat, max_lon, max_lat)`` in WGS84.
         start_date_1: Start of the earlier period (``YYYY-MM-DD``).
         end_date_1: End of the earlier period.
@@ -201,8 +203,13 @@ def ndvi_anomaly_analysis(
     """
     contamination = _validate_parameters(method, contamination)
 
-    earlier = fetch_index(bbox, start_date_1, end_date_1, "ndvi")
-    later = fetch_index(bbox, start_date_2, end_date_2, "ndvi")
+    earlier, later = imagery.fetch_indices(
+        bbox,
+        [
+            IndexQuery(start_date_1, end_date_1, "ndvi"),
+            IndexQuery(start_date_2, end_date_2, "ndvi"),
+        ],
+    )
     diff_map = _difference_map(earlier, later)
     require_mostly_clear(diff_map, bbox)
 

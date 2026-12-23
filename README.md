@@ -65,7 +65,7 @@ flowchart LR
   traces never leave the server (`routes/error_handlers.py`).
 - **`services/`** — analysis logic. Services raise domain errors (`utils/errors.py`) such as
   `NoDataError` (HTTP 422) instead of returning ad-hoc error payloads.
-- **`core/`** — Sentinel Hub client, raster cache, area geometry and a reusable Random Forest pipeline.
+- **`core/`** — imagery interface and its Sentinel Hub client, raster cache, area geometry and a reusable Random Forest pipeline.
 - **`evalscripts/`** — Sentinel Hub evalscripts, selected through a registry.
 - **`config/`** — environment profiles (`development`, `testing`, `production`), crop calendars and index
   thresholds with their sources.

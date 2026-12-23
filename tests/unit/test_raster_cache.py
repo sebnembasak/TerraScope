@@ -5,10 +5,12 @@ from types import SimpleNamespace
 
 import numpy as np
 import pytest
+from sentinelhub import SHConfig
 
 from core import sentinel_client
+from core.imagery import IndexQuery
 from core.raster_cache import RasterCache, cache_key
-from core.sentinel_client import IndexQuery, SentinelClient
+from core.sentinel_client import SentinelClient
 from utils.errors import ConfigurationError
 
 SETTLED = date(2024, 6, 30)
@@ -101,7 +103,7 @@ def test_limit_is_read_from_environment(monkeypatch):
         RasterCache.from_env()
 
 
-def test_client_downloads_only_missing_rasters_in_query_order(monkeypatch, tmp_path):
+def test_client_downloads_only_missing_rasters_in_query_order(monkeypatch, cache):
     batches = []
 
     class FakeDownloadClient:
@@ -110,7 +112,7 @@ def test_client_downloads_only_missing_rasters_in_query_order(monkeypatch, tmp_p
 
         def download(self, downloads, max_threads):
             batches.append([d.post_values["start"] for d in downloads])
-            return [np.array([[float(d.post_values["start"][-1])]]) for d in downloads]
+            return [np.array([[float(d.post_values["start"][-1]) / 10]]) for d in downloads]
 
     def fake_request(self, area, start, end, evalscript):
         payload = {"start": start, "end": end, "script": evalscript}
@@ -118,15 +120,13 @@ def test_client_downloads_only_missing_rasters_in_query_order(monkeypatch, tmp_p
             download_list=[SimpleNamespace(url="https://sh", post_values=payload)]
         )
 
-    monkeypatch.setenv("TERRASCOPE_CACHE_MAX_MB", "1")
-    monkeypatch.setenv("TERRASCOPE_CACHE_DIR", str(tmp_path))
-    monkeypatch.setattr(sentinel_client, "get_sentinel_hub_config", lambda: None)
     monkeypatch.setattr(sentinel_client, "SentinelHubDownloadClient", FakeDownloadClient)
     monkeypatch.setattr(SentinelClient, "_request", fake_request)
     first, second, third = (IndexQuery(f"2024-06-0{d}", "2024-06-30", "ndvi") for d in (1, 2, 3))
 
-    SentinelClient().fetch_many(BBOX, [second])
-    result = SentinelClient().fetch_many(BBOX, [first, second, third])
+    client = SentinelClient(SHConfig(use_defaults=True), cache)
+    client.fetch_indices(BBOX, [second])
+    result = client.fetch_indices(BBOX, [first, second, third])
 
     assert batches == [["2024-06-02"], ["2024-06-01", "2024-06-03"]]
-    assert [r.item() for r in result] == [1.0, 2.0, 3.0]
+    assert [r.item() for r in result] == pytest.approx([0.1, 0.2, 0.3])

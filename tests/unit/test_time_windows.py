@@ -5,8 +5,8 @@ import numpy as np
 import pytest
 
 from analyses.time_windows import MIN_WINDOW_DAYS, lookback_window, series_windows
-from services import yield_forecast_service
 from services.agricultural_analysis_service import AgriculturalAnalysisService, _clear_mean
+from services.yield_forecast_service import YieldForecastService
 
 
 def _assert_contiguous(windows, start, end):
@@ -66,16 +66,16 @@ def test_clear_mean_is_nan_when_mostly_cloudy():
     assert np.isnan(_clear_mean(data))
 
 
-def test_time_series_requests_windows_instead_of_single_days(monkeypatch):
+def test_time_series_requests_windows_instead_of_single_days(imagery):
     requests = []
 
-    def fake_fetch(self, bbox, queries):
-        requests.extend((q.start_date, q.end_date, q.index) for q in queries)
-        return [np.full((4, 4), 0.5) for _ in queries]
+    def raster(query):
+        requests.append((query.start_date, query.end_date, query.index))
+        return np.full((4, 4), 0.5)
 
-    monkeypatch.setattr(AgriculturalAnalysisService, "fetch_indices", fake_fetch)
+    imagery.index = raster
 
-    AgriculturalAnalysisService().analyze(
+    AgriculturalAnalysisService(imagery).analyze(
         [32.45, 37.85, 32.50, 37.89], date(2025, 4, 1), date(2025, 9, 30)
     )
 
@@ -88,16 +88,16 @@ def test_time_series_requests_windows_instead_of_single_days(monkeypatch):
     assert len(requests) == 13
 
 
-def test_yield_gap_uses_lookback_and_historical_maximum(monkeypatch):
+def test_yield_gap_uses_lookback_and_historical_maximum(imagery):
     requests = []
 
-    def fake_fetch(self, bbox, queries):
-        requests.extend((q.start_date, q.end_date, q.index) for q in queries)
-        return [np.full((4, 4), 0.8 if q.index == "max_ndvi" else 0.6) for q in queries]
+    def raster(query):
+        requests.append((query.start_date, query.end_date, query.index))
+        return np.full((4, 4), 0.8 if query.index == "max_ndvi" else 0.6)
 
-    monkeypatch.setattr(yield_forecast_service.YieldForecastService, "fetch_indices", fake_fetch)
+    imagery.index = raster
 
-    result = yield_forecast_service.YieldForecastService().analyze_yield_gap(
+    result = YieldForecastService(imagery).analyze_yield_gap(
         [32.45, 37.85, 32.50, 37.89], "2025-06-15", "2024-04-01", "2024-09-30"
     )
 

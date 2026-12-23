@@ -4,11 +4,11 @@ from io import BytesIO
 import numpy as np
 import pytest
 from matplotlib.image import imread
+from sentinelhub import SHConfig
 
 from core import sentinel_client
 from core.area import AreaOfInterest
 from core.sentinel_client import MAX_OUTPUT_PX, SentinelClient, _blank_outside, output_size
-from services import image_fetcher
 from services.image_fetcher import ImageFetcher
 from utils.errors import NoDataError
 
@@ -47,40 +47,34 @@ def test_requests_carry_size_and_polygon(monkeypatch, area):
     fake_request.input_data = lambda **kwargs: None
     fake_request.output_response = lambda *args: None
     monkeypatch.setattr(sentinel_client, "SentinelHubRequest", fake_request)
-    monkeypatch.setattr(sentinel_client, "get_sentinel_hub_config", lambda: None)
 
-    SentinelClient()._request(area, "2025-06-01", "2025-06-30", "//VERSION=3")
+    SentinelClient(SHConfig(use_defaults=True))._request(
+        area, "2025-06-01", "2025-06-30", "//VERSION=3"
+    )
 
     assert captured["size"] == output_size(area)
     assert (captured["geometry"] is not None) == isinstance(area, AreaOfInterest)
 
 
-def test_satellite_image_accepts_a_polygon_area(monkeypatch):
+def test_satellite_image_accepts_a_polygon_area(imagery):
     area = AreaOfInterest.from_geojson(TRIANGLE)
-    seen = []
+    imagery.image = np.zeros((4, 5, 3), dtype=np.uint8)
 
-    def fake_fetch(requested, *args):
-        seen.append(requested)
-        return np.zeros((4, 5, 3), dtype=np.uint8)
-
-    monkeypatch.setattr(image_fetcher, "fetch_data", fake_fetch)
-
-    assert ImageFetcher().fetch_image(area, "2025-06-01", "2025-06-30", "true_color")
-    assert seen == [area]
+    assert ImageFetcher(imagery).fetch_image(area, "2025-06-01", "2025-06-30", "true_color")
+    assert imagery.areas == [area]
 
 
-def test_missing_satellite_image_raises_no_data(monkeypatch):
-    monkeypatch.setattr(image_fetcher, "fetch_data", lambda *args: np.array([]))
+def test_missing_satellite_image_raises_no_data(imagery):
+    imagery.image = np.array([])
 
     with pytest.raises(NoDataError):
-        ImageFetcher().fetch_image(SQUARE_KM, "2025-06-01", "2025-06-30", "true_color")
+        ImageFetcher(imagery).fetch_image(SQUARE_KM, "2025-06-01", "2025-06-30", "true_color")
 
 
-def test_index_image_stays_visible_when_some_pixels_are_missing(monkeypatch):
-    raster = np.array([[0.1, 0.8], [np.nan, 0.4]], dtype=np.float32)
-    monkeypatch.setattr(image_fetcher, "fetch_data", lambda *args: raster)
+def test_index_image_stays_visible_when_some_pixels_are_missing(imagery):
+    imagery.image = np.array([[0.1, 0.8], [np.nan, 0.4]], dtype=np.float32)
 
-    encoded = ImageFetcher().fetch_image(SQUARE_KM, "2025-06-01", "2025-06-30", "ndvi")
+    encoded = ImageFetcher(imagery).fetch_image(SQUARE_KM, "2025-06-01", "2025-06-30", "ndvi")
     alpha = imread(BytesIO(base64.b64decode(encoded)))[..., 3]
 
     np.testing.assert_array_equal(alpha, [[1, 1], [0, 1]])

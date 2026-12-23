@@ -6,7 +6,6 @@ import pytest
 from config.thresholds import NDVI_CLASSES
 from services import agricultural_analysis_service as service
 from services.agricultural_analysis_service import (
-    AgriculturalAnalysisService,
     build_recommendations,
     health_grade,
     summarize_index,
@@ -23,24 +22,24 @@ DATES = [date(2025, 4, 30), date(2025, 5, 31), date(2025, 6, 30)]
 
 
 @pytest.fixture
-def analyse(monkeypatch, client):
+def analyse(monkeypatch, client, imagery):
     """Post an analysis whose monthly NDVI means are given; EVI is 0.1 lower."""
 
     def run(*ndvi_means, status=200):
         by_end = dict(zip([day.isoformat() for day in DATES], ndvi_means, strict=True))
 
-        def fake_fetch(self, area, queries):
+        def raster(query):
             season_max = max((m for m in ndvi_means if np.isfinite(m)), default=NAN)
             values = {
                 "ndvi": lambda end: by_end[end],
                 "evi": lambda end: by_end[end] - 0.1,
                 "max_ndvi": lambda _: season_max,
             }
-            return [np.full((4, 4), values[q.index](q.end_date)) for q in queries]
+            return np.full((4, 4), values[query.index](query.end_date))
 
         windows = [(day.replace(day=1), day) for day in DATES]
         monkeypatch.setattr(service, "series_windows", lambda *_: windows)
-        monkeypatch.setattr(AgriculturalAnalysisService, "fetch_indices", fake_fetch)
+        imagery.index = raster
         response = client.post("/agricultural_analysis", json=PAYLOAD)
         assert response.status_code == status
         return response.get_json()

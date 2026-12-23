@@ -4,6 +4,7 @@ from flask import Blueprint, jsonify
 from flask.typing import ResponseReturnValue
 
 from core.area import as_area
+from routes.imagery import current_imagery
 from routes.schemas import SatelliteImageRequest, parse_body
 from services.image_fetcher import ImageFetcher
 from utils.errors import InvalidRequestError
@@ -15,7 +16,7 @@ bp = Blueprint("satellite_image", __name__)
 def get_image() -> ResponseReturnValue:
     params = parse_body(SatelliteImageRequest)
     try:
-        image = ImageFetcher().fetch_image(
+        image = ImageFetcher(current_imagery()).fetch_image(
             params.area, params.start_date.isoformat(), params.end_date.isoformat(), params.mode
         )
     except ValueError as exc:

@@ -20,7 +20,7 @@ from config.thresholds import (
     IndexClass,
 )
 from core.area import AreaLike, as_area
-from core.sentinel_client import IndexQuery
+from core.imagery import IndexQuery
 from services.base_service import BaseAnalysisService
 from services.coverage import CLOUDY_MESSAGE, is_mostly_clear
 from services.results import AnalysisResult
@@ -202,7 +202,7 @@ class AgriculturalAnalysisService(BaseAnalysisService):
             for index in ("ndvi", "evi")
         ]
         queries.append(IndexQuery(start_date.isoformat(), end_date.isoformat(), "max_ndvi"))
-        *window_rasters, max_ndvi_raster = self.fetch_indices(bbox_coords, queries)
+        *window_rasters, max_ndvi_raster = self._imagery.fetch_indices(bbox_coords, queries)
         ndvi_rasters, evi_rasters = window_rasters[0::2], window_rasters[1::2]
 
         inside = as_area(bbox_coords).inside_fraction

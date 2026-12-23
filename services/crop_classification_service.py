@@ -7,8 +7,8 @@ import pandas as pd
 
 from analyses.charts import CONFIDENCE, class_map, heatmap
 from core.area import AreaLike
+from core.imagery import ImagerySource, IndexQuery
 from core.ml_pipeline import MODELS_DIR, MLPipeline
-from core.sentinel_client import fetch_index
 
 _MODEL_PATH = MODELS_DIR / "crop_classification.joblib"
 
@@ -74,11 +74,13 @@ def train_and_predict_crop_type(input_features: np.ndarray):
     return predictions, max_prob
 
 
-def crop_classification_analysis(bbox: AreaLike, start_date: str, end_date: str) -> dict:
+def crop_classification_analysis(
+    imagery: ImagerySource, bbox: AreaLike, start_date: str, end_date: str
+) -> dict:
     """Classify each pixel's crop type from NDVI, NDRE and EVI with a random forest."""
-    ndvi_2d = fetch_index(bbox, start_date, end_date, "ndvi")
-    ndre_2d = fetch_index(bbox, start_date, end_date, "ndre")
-    evi_2d = fetch_index(bbox, start_date, end_date, "evi")
+    ndvi_2d, ndre_2d, evi_2d = imagery.fetch_indices(
+        bbox, [IndexQuery(start_date, end_date, index) for index in ("ndvi", "ndre", "evi")]
+    )
 
     h, w = ndvi_2d.shape[:2]
 

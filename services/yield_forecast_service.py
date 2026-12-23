@@ -16,7 +16,7 @@ from config.thresholds import (
     YIELD_NDVI_RANGE,
 )
 from core.area import AreaLike
-from core.sentinel_client import IndexQuery
+from core.imagery import IndexQuery
 from services.base_service import BaseAnalysisService
 from services.coverage import require_mostly_clear
 from services.notices import APPROXIMATE_NOTICE
@@ -82,7 +82,7 @@ class YieldForecastService(BaseAnalysisService):
                 vegetated.
         """
         current_start, current_end = lookback_window(date.fromisoformat(current_date))
-        current_ndvi, max_ndvi = self.fetch_indices(
+        current_ndvi, max_ndvi = self._imagery.fetch_indices(
             bbox,
             [
                 IndexQuery(current_start.isoformat(), current_end.isoformat(), "ndvi"),

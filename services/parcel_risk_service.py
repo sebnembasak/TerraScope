@@ -11,7 +11,6 @@ from analyses.charts import INDEX_SCALES, difference_map, heatmap
 from config.crops import CROP_CALENDAR_TR, REGION_LABELS, STAGE_LABELS
 from config.thresholds import HIGH_RISK_SCORE, MEDIUM_RISK_SCORE
 from core.area import AreaLike
-from core.sentinel_client import SentinelClient
 from services.base_service import BaseAnalysisService
 from services.crop_analytics import crop_analyzer_factory
 from services.results import AnalysisResult
@@ -58,9 +57,6 @@ def _risk_level(score: int | None) -> RiskLevel | None:
 
 
 class AdvancedParcelRiskService(BaseAnalysisService):
-    def __init__(self):
-        self.client = SentinelClient()
-
     def analyze(
         self, bbox: AreaLike, crop_type: str, analysis_date: date
     ) -> AnalysisResult[ParcelRiskStats]:
@@ -70,7 +66,7 @@ class AdvancedParcelRiskService(BaseAnalysisService):
             NoDataError: If no pixel has a clear observation before the date.
         """
         day = analysis_date.isoformat()
-        cube = self.client.fetch_cube(bbox, day)
+        cube = self._imagery.fetch_cube(bbox, day)
         if cube is None:
             raise NoDataError(
                 "Belirtilen bölge ve tarih için uygun uydu görüntüsü bulunamadı "

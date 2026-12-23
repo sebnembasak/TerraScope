@@ -14,8 +14,8 @@ from config.thresholds import (
     VEGETATION_NDVI,
 )
 from core.area import AreaLike
+from core.imagery import ImagerySource, IndexQuery
 from core.ml_pipeline import MODELS_DIR, MLPipeline
-from core.sentinel_client import IndexQuery, fetch_indices
 from services.coverage import require_mostly_clear
 from services.notices import SYNTHETIC_MODEL_NOTICE
 from services.results import CommentedResult
@@ -106,14 +106,14 @@ def generate_risk_commentary(stats: DiseaseRiskStats) -> str:
 
 
 def disease_risk_analysis(
-    bbox: AreaLike, start_date: str, end_date: str
+    imagery: ImagerySource, bbox: AreaLike, start_date: str, end_date: str
 ) -> CommentedResult[DiseaseRiskStats]:
     """Classify vegetated pixels as healthy or stressed and summarise the risky area.
 
     Raises:
         NoDataError: If clouds hide most of the area or nothing in it is vegetated.
     """
-    ndvi_2d, ndre_2d, msi_2d = fetch_indices(
+    ndvi_2d, ndre_2d, msi_2d = imagery.fetch_indices(
         bbox, [IndexQuery(start_date, end_date, index) for index in ("ndvi", "ndre", "msi")]
     )
     combined = ndvi_2d + ndre_2d + msi_2d

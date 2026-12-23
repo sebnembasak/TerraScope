@@ -11,6 +11,7 @@ from collections.abc import Callable
 from flask import Blueprint, render_template
 from flask.typing import ResponseReturnValue
 
+from routes.imagery import current_imagery
 from routes.reports import commented_response, report_response
 from routes.schemas import (
     AnalysisRequest,
@@ -80,7 +81,9 @@ def _report[StatsT](template: str) -> Callable[[AnalysisResult[StatsT]], Respons
     respond=_report("agricultural.html"),
 )
 def _agricultural(params: DateRangeRequest) -> AnalysisResult[AgriculturalStats]:
-    return AgriculturalAnalysisService().analyze(params.area, params.start_date, params.end_date)
+    return AgriculturalAnalysisService(current_imagery()).analyze(
+        params.area, params.start_date, params.end_date
+    )
 
 
 @_analysis(
@@ -90,7 +93,7 @@ def _agricultural(params: DateRangeRequest) -> AnalysisResult[AgriculturalStats]
     respond=_report("fire.html"),
 )
 def _fire(params: FireAnalysisRequest) -> AnalysisResult[FireStats]:
-    return FireAnalysisService().analyze(params.area, params.fire_date)
+    return FireAnalysisService(current_imagery()).analyze(params.area, params.fire_date)
 
 
 @_analysis(
@@ -100,7 +103,7 @@ def _fire(params: FireAnalysisRequest) -> AnalysisResult[FireStats]:
     respond=_report("green_city.html"),
 )
 def _green_city(params: GreenCityRequest) -> AnalysisResult[LandCoverStats]:
-    return GreenCityService().analyze(
+    return GreenCityService(current_imagery()).analyze(
         params.area, params.start_date.isoformat(), params.end_date.isoformat(), params.mode
     )
 
@@ -112,7 +115,9 @@ def _green_city(params: GreenCityRequest) -> AnalysisResult[LandCoverStats]:
     respond=_report("parcel_risk.html"),
 )
 def _parcel_risk(params: ParcelRiskRequest) -> AnalysisResult[ParcelRiskStats]:
-    return AdvancedParcelRiskService().analyze(params.area, params.crop_type, params.end_date)
+    return AdvancedParcelRiskService(current_imagery()).analyze(
+        params.area, params.crop_type, params.end_date
+    )
 
 
 @_analysis(
@@ -123,7 +128,7 @@ def _parcel_risk(params: ParcelRiskRequest) -> AnalysisResult[ParcelRiskStats]:
 )
 def _disease_risk(params: DateRangeRequest) -> CommentedResult[DiseaseRiskStats]:
     return disease_risk_analysis(
-        params.area, params.start_date.isoformat(), params.end_date.isoformat()
+        current_imagery(), params.area, params.start_date.isoformat(), params.end_date.isoformat()
     )
 
 
@@ -135,6 +140,7 @@ def _disease_risk(params: DateRangeRequest) -> CommentedResult[DiseaseRiskStats]
 )
 def _moisture(params: MoistureRequest) -> CommentedResult[MoistureStats]:
     return moisture_analysis(
+        current_imagery(),
         params.area,
         params.start_date.isoformat(),
         params.end_date.isoformat(),
@@ -149,7 +155,9 @@ def _moisture(params: MoistureRequest) -> CommentedResult[MoistureStats]:
     respond=commented_response,
 )
 def _ndre(params: DateRangeRequest) -> CommentedResult[NdreStats]:
-    return ndre_analysis(params.area, params.start_date.isoformat(), params.end_date.isoformat())
+    return ndre_analysis(
+        current_imagery(), params.area, params.start_date.isoformat(), params.end_date.isoformat()
+    )
 
 
 @_analysis(
@@ -160,6 +168,7 @@ def _ndre(params: DateRangeRequest) -> CommentedResult[NdreStats]:
 )
 def _ndvi_anomaly(params: NdviAnomalyRequest) -> CommentedResult[ChangeStats]:
     return ndvi_anomaly_analysis(
+        current_imagery(),
         params.area,
         params.start_date_1.isoformat(),
         params.end_date_1.isoformat(),
@@ -177,7 +186,7 @@ def _ndvi_anomaly(params: NdviAnomalyRequest) -> CommentedResult[ChangeStats]:
     respond=commented_response,
 )
 def _yield_forecast(params: YieldForecastRequest) -> CommentedResult[YieldGapStats]:
-    return YieldForecastService().analyze_yield_gap(
+    return YieldForecastService(current_imagery()).analyze_yield_gap(
         params.area,
         params.current_date.isoformat(),
         params.historical_start_date.isoformat(),

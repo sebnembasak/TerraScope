@@ -2,21 +2,18 @@ import numpy as np
 import pytest
 
 from config.crops import CROP_CALENDAR_TR, REGION_LABELS, STAGE_LABELS
-from core.sentinel_client import SentinelClient
 from services.parcel_risk_service import _risk_level
 
 BBOX = [32.45, 37.85, 32.50, 37.89]
 
 
 @pytest.fixture
-def cube(monkeypatch):
-    data = {
+def cube(imagery):
+    imagery.cube = {
         name: np.full((4, 4), value)
         for name, value in {"ndvi": 0.3, "ndre": 0.2, "ndmi": 0.05}.items()
     }
-    monkeypatch.setattr("core.sentinel_client.get_sentinel_hub_config", lambda: None)
-    monkeypatch.setattr(SentinelClient, "fetch_cube", lambda self, bbox, day: data)
-    return data
+    return imagery.cube
 
 
 def _post(client, crop_type, end_date="2025-05-10"):
@@ -86,7 +83,7 @@ def test_index_without_data_is_shown_as_missing(client, cube):
     assert "Görüntü Yok" in html
 
 
-def test_missing_cube_returns_no_data(client, cube, monkeypatch):
-    monkeypatch.setattr(SentinelClient, "fetch_cube", lambda self, bbox, day: None)
+def test_missing_cube_returns_no_data(client, imagery):
+    imagery.cube = None
 
     assert _post(client, "bugday").status_code == 422

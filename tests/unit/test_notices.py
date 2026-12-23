@@ -1,3 +1,5 @@
+from unittest.mock import Mock
+
 import numpy as np
 import pytest
 
@@ -47,7 +49,7 @@ def _change(value):
 
 
 def _yield(value):
-    return YieldForecastService()._generate_commentary(value * 100)
+    return YieldForecastService(Mock())._generate_commentary(value * 100)
 
 
 @pytest.mark.parametrize("commentary", [_ndre, _moisture, _change, _yield])

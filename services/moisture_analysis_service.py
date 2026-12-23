@@ -10,7 +10,7 @@ from analyses.anomaly_detection import detect_anomalies_isoforest
 from analyses.charts import INDEX_SCALES, class_map, heatmap
 from config.thresholds import NDMI_DRY, NDMI_WET
 from core.area import AreaLike
-from core.sentinel_client import IndexQuery, fetch_indices
+from core.imagery import ImagerySource, IndexQuery
 from services.coverage import require_mostly_clear
 from services.notices import APPROXIMATE_NOTICE
 from services.results import CommentedResult
@@ -61,11 +61,16 @@ def generate_moisture_commentary(stats: MoistureStats, date_range: str) -> str:
 
 
 def moisture_analysis(
-    bbox: AreaLike, start_date: str, end_date: str, contamination: float = 0.05
+    imagery: ImagerySource,
+    bbox: AreaLike,
+    start_date: str,
+    end_date: str,
+    contamination: float = 0.05,
 ) -> CommentedResult[MoistureStats]:
     """Map NDMI of the vegetated pixels, its dry and wet shares and its extreme pixels.
 
     Args:
+        imagery: Source of the index rasters.
         bbox: Area of interest.
         start_date: First day of the range, ISO format.
         end_date: Last day of the range, ISO format.
@@ -74,7 +79,7 @@ def moisture_analysis(
     Raises:
         NoDataError: If clouds hide most of the area or nothing in it is vegetated.
     """
-    ndmi_2d, ndvi_2d = fetch_indices(
+    ndmi_2d, ndvi_2d = imagery.fetch_indices(
         bbox, [IndexQuery(start_date, end_date, index) for index in ("ndmi", "ndvi")]
     )
     require_mostly_clear(ndmi_2d + ndvi_2d, bbox)

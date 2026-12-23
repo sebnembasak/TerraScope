@@ -65,7 +65,7 @@ flowchart LR
   ayrıntıları (stack trace) sunucudan dışarı çıkmaz (`routes/error_handlers.py`).
 - **`services/`** — analiz mantığı. Servisler özel hata sözlükleri döndürmek yerine
   `NoDataError` (HTTP 422) gibi alan hataları fırlatır (`utils/errors.py`).
-- **`core/`** — Sentinel Hub istemcisi, görüntü önbelleği, alan geometrisi ve yeniden
+- **`core/`** — görüntü kaynağı arayüzü ve Sentinel Hub istemcisi, görüntü önbelleği, alan geometrisi ve yeniden
   kullanılabilir Random Forest pipeline'ı.
 - **`evalscripts/`** — bir kayıt (registry) üzerinden seçilen Sentinel Hub evalscript'leri.
 - **`config/`** — ortam profilleri (`development`, `testing`, `production`), ürün takvimleri ve kaynaklarıyla

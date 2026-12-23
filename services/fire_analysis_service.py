@@ -6,7 +6,7 @@ from datetime import date, timedelta
 from analyses.burn_severity import SEVERITY_CLASSES, classify, summarize
 from analyses.charts import ColorScale, class_map, heatmap, rgb_map
 from core.area import AreaLike, as_area
-from core.sentinel_client import IndexQuery, fetch_data
+from core.imagery import IndexQuery
 from services.base_service import BaseAnalysisService
 from services.results import AnalysisResult
 from utils.errors import NoDataError
@@ -68,7 +68,7 @@ class FireAnalysisService(BaseAnalysisService):
             NoDataError: If either window has no imagery or no pixel is clear in both.
         """
         pre, post = fire_windows(fire_date)
-        pre_nbr, post_nbr = self.fetch_indices(
+        pre_nbr, post_nbr = self._imagery.fetch_indices(
             bbox_coords,
             [
                 IndexQuery(pre.start.isoformat(), pre.end.isoformat(), "nbr"),
@@ -96,7 +96,9 @@ class FireAnalysisService(BaseAnalysisService):
             [(severity.label, severity.color) for severity in SEVERITY_CLASSES],
         )
         burned_area_img = rgb_map(
-            fetch_data(bbox_coords, post.start.isoformat(), post.end.isoformat(), "burned_area"),
+            self._imagery.fetch_image(
+                bbox_coords, post.start.isoformat(), post.end.isoformat(), "burned_area"
+            ),
             "Yanmış Alan Görünümü",
         )
 

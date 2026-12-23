@@ -1,22 +1,51 @@
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Callable, Sequence
 
+import numpy as np
 import pytest
 from flask import Flask
 from flask.testing import FlaskClient
 
+from core.area import AreaLike
+from core.imagery import IndexQuery
 from main import create_app
 
 
-@pytest.fixture(autouse=True)
-def _disable_raster_cache(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("TERRASCOPE_CACHE_MAX_MB", "0")
+class FakeImagery:
+    """Imagery source that serves the rasters a test assigns and records the requests."""
+
+    def __init__(self) -> None:
+        self.index: Callable[[IndexQuery], np.ndarray] | None = None
+        self.image: np.ndarray | None = None
+        self.cube: dict[str, np.ndarray] | None = None
+        self.areas: list[AreaLike] = []
+        self.modes: list[str] = []
+
+    def fetch_image(self, area: AreaLike, start_date: str, end_date: str, mode: str) -> np.ndarray:
+        assert self.image is not None, "the test assigned no image"
+        self.areas.append(area)
+        self.modes.append(mode)
+        return self.image
+
+    def fetch_indices(self, area: AreaLike, queries: Sequence[IndexQuery]) -> list[np.ndarray]:
+        assert self.index is not None, "the test assigned no index rasters"
+        self.areas.append(area)
+        return [self.index(query) for query in queries]
+
+    def fetch_cube(self, area: AreaLike, target_date: str) -> dict[str, np.ndarray] | None:
+        self.areas.append(area)
+        return self.cube
 
 
 @pytest.fixture
-def app() -> Iterator[Flask]:
-    yield create_app(env="testing")
+def imagery() -> FakeImagery:
+    return FakeImagery()
+
+
+@pytest.fixture
+def app(imagery: FakeImagery) -> Flask:
+    return create_app(env="testing", imagery=imagery)
 
 
 @pytest.fixture

@@ -2,14 +2,17 @@ from __future__ import annotations
 
 from typing import Any
 
+import numpy as np
 import pytest
 from flask import Flask
 from flask.testing import FlaskClient
 from sentinelhub.exceptions import DownloadFailedException
 
+from core.sentinel_client import SentinelClient
+from main import create_app
 from routes import analyses
 from services.results import CommentedResult
-from utils.errors import NoDataError
+from utils.errors import ConfigurationError, NoDataError
 
 VALID_BBOX = [32.40, 37.80, 32.50, 37.90]
 VALID_RANGE = {"bbox": VALID_BBOX, "start_date": "2025-06-01", "end_date": "2025-06-30"}
@@ -99,7 +102,7 @@ def test_bbox_accepts_comma_separated_string(
 ) -> None:
     captured: dict[str, Any] = {}
 
-    def fake_analysis(area: Any, start: str, end: str) -> CommentedResult[Any]:
+    def fake_analysis(imagery: Any, area: Any, start: str, end: str) -> CommentedResult[Any]:
         captured.update(bbox=tuple(area), start=start, end=end)
         return CommentedResult(stats={}, charts={}, commentary="")
 
@@ -194,7 +197,7 @@ def test_geometry_replaces_bbox_and_reaches_the_service(
 ) -> None:
     captured: dict[str, Any] = {}
 
-    def fake_analysis(area: Any, start: str, end: str) -> CommentedResult[Any]:
+    def fake_analysis(imagery: Any, area: Any, start: str, end: str) -> CommentedResult[Any]:
         captured["area"] = area
         return CommentedResult(stats={}, charts={}, commentary="")
 
@@ -226,3 +229,34 @@ def test_invalid_geometry_is_rejected(client: FlaskClient, geometry: dict[str, A
 
     assert response.status_code == 400
     assert response.get_json()["code"] == "INVALID_REQUEST"
+
+
+def test_missing_credentials_only_affect_analyses(monkeypatch: pytest.MonkeyPatch) -> None:
+    def missing() -> None:
+        raise ConfigurationError("Sentinel Hub kimlik bilgileri eksik.")
+
+    monkeypatch.setattr(SentinelClient, "from_env", missing)
+    client = create_app(env="testing").test_client()
+
+    assert client.get("/health").status_code == 200
+    assert client.get("/ndre_analysis").status_code == 200
+    assert client.post("/ndre_analysis", json=VALID_RANGE).status_code == 500
+
+
+def test_requests_share_one_client_per_application(
+    imagery: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    imagery.image = np.zeros((4, 4, 3), dtype=np.uint8)
+    built = []
+
+    def build() -> Any:
+        built.append(imagery)
+        return imagery
+
+    monkeypatch.setattr(SentinelClient, "from_env", build)
+    client = create_app(env="testing").test_client()
+    for _ in range(3):
+        response = client.post("/get_satellite_image", json={**VALID_RANGE, "mode": "true_color"})
+        assert response.status_code == 200
+
+    assert len(built) == 1
