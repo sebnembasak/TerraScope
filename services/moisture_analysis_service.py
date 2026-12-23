@@ -8,6 +8,7 @@ from config.thresholds import NDMI_DRY, NDMI_WET
 from core.area import AreaLike
 from core.sentinel_client import IndexQuery, fetch_indices
 from services.coverage import require_mostly_clear
+from services.notices import APPROXIMATE_NOTICE
 from services.vegetation import percent_of_valid, vegetated_only
 
 
@@ -16,11 +17,11 @@ def generate_moisture_commentary(stats, date_range):
     mean_ndmi = stats["mean_ndmi"]
 
     if mean_ndmi < NDMI_DRY:
-        assessment = "🔥 KURAKLIK UYARISI: Ortalama NDMI çok düşük. Bölge genelinde su stresi riski yüksektir."
+        assessment = "🔥 Olası Su Stresi: Ortalama NDMI düşük. Seyrek bitki örtüsü de NDMI'yı düşürür; toprak nemini sahada kontrol edin."
     elif mean_ndmi > NDMI_WET:
-        assessment = "🌊 AŞIRI NEM UYARISI: Ortalama NDMI çok yüksek. Bölge genelinde drenaj sorunları veya aşırı sulama olabilir."
+        assessment = "🌊 Yüksek Nem Göstergesi: Ortalama NDMI yüksek. Bu çoğunlukla yoğun ve su stresi olmayan bitki örtüsüdür; göllenme görüyorsanız drenajı kontrol edin."
     else:
-        assessment = "✅ İdeal Nem Seviyesi: Ortalama nem içeriği optimal aralıkta görünüyor."
+        assessment = "✅ Orta Nem Göstergesi: Ortalama NDMI beklenen aralıkta."
 
     return "\n".join(
         [
@@ -31,12 +32,14 @@ def generate_moisture_commentary(stats, date_range):
             assessment,
             "",
             "---",
-            f"🔥 Kuru alan (NDMI < {NDMI_DRY}): %{stats['dry_area_percent']:.2f}",
-            f"🌊 Aşırı nemli alan (NDMI > {NDMI_WET}): %{stats['wet_area_percent']:.2f}",
+            f"🔥 Düşük nem göstergeli alan (NDMI < {NDMI_DRY}): %{stats['dry_area_percent']:.2f}",
+            f"🌊 Yüksek nem göstergeli alan (NDMI > {NDMI_WET}): %{stats['wet_area_percent']:.2f}",
             "",
             "💧 Aksiyon: Uç değerler haritasındaki kırmızı bölgeler tarlanın geri kalanından en çok "
             "ayrışan yerlerdir; saha kontrolüne buralardan başlayın. Bu bölgelerin büyüklüğünü "
             "seçtiğiniz hassasiyet belirler, tek başına sorun olduğunu göstermez.",
+            "",
+            f"Not: {APPROXIMATE_NOTICE}",
         ]
     )
 

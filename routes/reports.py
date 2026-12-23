@@ -8,6 +8,7 @@ from flask import jsonify, render_template
 from flask.typing import ResponseReturnValue
 from pydantic_core import to_jsonable_python
 
+from services.notices import APPROXIMATE_NOTICE
 from services.results import AnalysisResult
 
 
@@ -16,7 +17,13 @@ def report_response(template: str, result: AnalysisResult[Any]) -> ResponseRetur
 
     Args:
         template: File name under ``templates/reports``.
-        result: Analysis result, available to the template as ``stats`` and ``charts``.
+        result: Analysis result, available to the template as ``stats`` and ``charts``;
+            ``notice`` holds the caveat about uncalibrated thresholds.
     """
-    html = render_template(f"reports/{template}", stats=result.stats, charts=result.charts)
+    html = render_template(
+        f"reports/{template}",
+        stats=result.stats,
+        charts=result.charts,
+        notice=APPROXIMATE_NOTICE,
+    )
     return jsonify({"report_html": html, "stats": to_jsonable_python(result.stats)})

@@ -27,12 +27,12 @@ class GradeBound(NamedTuple):
 VEGETATION_NDVI = 0.20
 
 # Uncalibrated. USGS only separates sparse (0.2-0.5) from dense or peak-stage vegetation
-# (0.6-0.9); the finer steps and the stress wording are assumptions.
+# (0.6-0.9); the finer steps are assumptions, so the labels describe cover rather than stress.
 NDVI_CLASSES = (
-    IndexClass("Şiddetli Stres", 0.2),
-    IndexClass("Orta Derece Stres", 0.3),
-    IndexClass("Hafif Stres", 0.5),
-    IndexClass("Sağlıklı Bitki Örtüsü", 1.0),
+    IndexClass("Çıplak Toprak veya Çok Seyrek Örtü", 0.2),
+    IndexClass("Seyrek Örtü", 0.3),
+    IndexClass("Orta Yoğunlukta Örtü", 0.5),
+    IndexClass("Yoğun Örtü", 1.0),
 )
 MAX_NDVI_CLASSES = (
     IndexClass("Düşük Potansiyel", 0.3),
@@ -44,10 +44,10 @@ NDVI_GRADES = (
     GradeBound(0.6, "A+", "Mükemmel"),
     GradeBound(0.45, "A", "Çok İyi"),
     GradeBound(0.3, "B", "İyi"),
-    GradeBound(0.15, "C", "Orta Stres"),
-    GradeBound(float("-inf"), "D", "Yüksek Stres/Çıplak Toprak"),
+    GradeBound(0.15, "C", "Düşük"),
+    GradeBound(float("-inf"), "D", "Çok Düşük veya Çıplak Toprak"),
 )
-SEVERE_STRESS_ALERT_PERCENT = 20
+BARE_GROUND_ALERT_PERCENT = 20
 
 # Uncalibrated. EVI must not reuse NDVI bounds: the two diverge wherever red reflectance is low
 # (Jiang et al., 2008, Remote Sensing of Environment 112).

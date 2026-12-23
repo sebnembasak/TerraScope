@@ -15,6 +15,7 @@ from config.thresholds import (
 from core.sentinel_client import IndexQuery
 from services.base_service import BaseAnalysisService
 from services.coverage import require_mostly_clear
+from services.notices import APPROXIMATE_NOTICE
 from utils.errors import NoDataError
 
 
@@ -26,6 +27,28 @@ def _mask_non_vegetation(ndvi: np.ndarray) -> np.ndarray:
     lowest, highest = YIELD_NDVI_RANGE
     ndvi[(ndvi < lowest) | (ndvi > highest)] = np.nan
     return ndvi
+
+
+def _describe_gap(mean_gap_percent: float) -> tuple[str, str]:
+    """Return a short label for the gap and a sentence that interprets it."""
+    if mean_gap_percent < YIELD_GAP_SMALL_PERCENT:
+        return "Düşük açık", "Düşük açık: Bitki örtüsü geçmişteki en yüksek düzeyine çok yakın."
+    if mean_gap_percent < YIELD_GAP_MILD_PERCENT:
+        return (
+            "Hafif açık",
+            "Hafif açık: Bitki örtüsü geçmişteki en yüksek düzeyinin biraz altında.",
+        )
+    if mean_gap_percent < YIELD_GAP_MODERATE_PERCENT:
+        return (
+            "Orta düzey açık",
+            "Orta düzey açık: Bitkiler stres altında olabilir. Haritada açığın yüksek olduğu "
+            "yerleri sahada kontrol edin.",
+        )
+    return (
+        "Yüksek açık",
+        "Yüksek açık: Bitki örtüsü geçmişteki en yüksek düzeyinin belirgin altında. Hasat veya "
+        "olgunlaşma dönemi değilse sahada kontrol edin.",
+    )
 
 
 class YieldForecastService(BaseAnalysisService):
@@ -72,6 +95,7 @@ class YieldForecastService(BaseAnalysisService):
 
         return {
             "mean_yield_gap_percent": float(round(mean_gap_percent, 2)),
+            "gap_label": _describe_gap(mean_gap_percent)[0],
             "yield_gap_heatmap": heatmap_b64,
             "commentary": self._generate_commentary(mean_gap_percent),
         }
@@ -89,17 +113,18 @@ class YieldForecastService(BaseAnalysisService):
         return full_map, float(np.nanmean(gap))
 
     def _generate_commentary(self, mean_gap_percent: float) -> str:
-        c = (
-            "Verim Açığı Tahmini Raporu\n\n"
-            f"Ortalama Potansiyel Verim Açığı: %{mean_gap_percent:.2f}\n\n"
+        return "\n".join(
+            [
+                "Verim Açığı Tahmini Raporu",
+                "",
+                f"Ortalama Potansiyel Verim Açığı: %{mean_gap_percent:.2f}",
+                "",
+                _describe_gap(mean_gap_percent)[1],
+                "",
+                "---",
+                "Açık, güncel NDVI'ın geçmişteki en yüksek NDVI'a uzaklığıdır; ölçülmüş verim "
+                "kaybı değildir. Olgunlaşma ve hasat döneminde NDVI'ın düşmesi beklenir.",
+                "",
+                f"Not: {APPROXIMATE_NOTICE}",
+            ]
         )
-        if mean_gap_percent < YIELD_GAP_SMALL_PERCENT:
-            c += "Mükemmel: Araziniz geçmişteki en iyi performansına çok yakın."
-        elif mean_gap_percent < YIELD_GAP_MILD_PERCENT:
-            c += "Hafif açık: Sulama ve gübreleme optimizasyonu önerilir."
-        elif mean_gap_percent < YIELD_GAP_MODERATE_PERCENT:
-            c += "Orta düzey açık: Bitkiler stres altında olabilir. Alan bazlı müdahale önerilir."
-        else:
-            c += "Yüksek açık: Kritik düzeyde verim kaybı. Acil müdahale gerekebilir."
-        c += "\n\n---\nBu analiz, NDVI geçmiş maksimum değerine göre normalize edilmiştir."
-        return c

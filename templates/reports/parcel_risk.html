@@ -30,6 +30,9 @@
             {% endif %}
 
             <div style="margin-top: 20px; font-size: 0.9em; color: #666;">
+                {% if stats.risk_score is not none %}
+                <p><i class="fas fa-info-circle"></i> {{ notice }}</p>
+                {% endif %}
                 <p><strong>Analiz Tarihi:</strong> {{ day(stats.analysis_date) }}</p>
                 <p><strong>Gelişim Dönemi:</strong> {{ stats.stage_label }}</p>
                 <p><strong>Kullanılan Ürün Takvimi:</strong> {{ stats.calendar_region }}</p>

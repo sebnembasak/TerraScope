@@ -78,24 +78,32 @@ class BugdayAnalyzer(BaseCropAnalyzer):
         if stage == "flowering":
             if mean_ndvi < limits.WHEAT_NDVI_FLOWERING_MIN:
                 self.risk_score = 90
-                self.diagnosis = "Kritik Çiçeklenme Dönemi Stresi"
+                self.diagnosis = "Çiçeklenme Döneminde Düşük Gelişim"
                 self.messages.append(
-                    f"ALARM: Çiçeklenme döneminde NDVI ({mean_ndvi:.2f}) kritik eşiğin ({limits.WHEAT_NDVI_FLOWERING_MIN}) altında."
+                    f"Çiçeklenme döneminde NDVI ({mean_ndvi:.2f}), beklenen alt sınırın "
+                    f"({limits.WHEAT_NDVI_FLOWERING_MIN}) altında. Olası nedenler: su stresi, besin "
+                    "eksikliği, hastalık veya seyrek ekim. Sahada kontrol edin."
                 )
             elif mean_ndvi < limits.WHEAT_NDVI_FLOWERING_OPTIMAL:
                 self.risk_score = 50
-                self.diagnosis = "Orta Seviye Gelişim Geriliği"
-                self.messages.append("Bitki gelişimi ortalamanın altında. Saha kontrolü önerilir.")
+                self.diagnosis = "Beklenenden Zayıf Gelişim"
+                self.messages.append(
+                    f"Çiçeklenme döneminde NDVI ({mean_ndvi:.2f}), beklenen düzeyin "
+                    f"({limits.WHEAT_NDVI_FLOWERING_OPTIMAL}) altında. Saha kontrolü önerilir."
+                )
             else:
                 self.risk_score = 10
-                self.diagnosis = "Sağlıklı Gelişim (Çiçeklenme)"
-                self.messages.append("Buğday gelişimi çiçeklenme dönemi için optimal seviyede.")
+                self.diagnosis = "Beklenen Gelişim (Çiçeklenme)"
+                self.messages.append("NDVI, çiçeklenme dönemi için beklenen aralıkta.")
 
         elif stage == "tillering":
             if mean_ndvi < limits.WHEAT_NDVI_TILLERING_MIN:
                 self.risk_score = 65
-                self.diagnosis = "Zayıf Kardeşlenme"
-                self.messages.append("Erken dönem çıkış problemleri veya don zararı riski.")
+                self.diagnosis = "Kardeşlenmede Düşük Gelişim"
+                self.messages.append(
+                    f"NDVI ({mean_ndvi:.2f}) düşük; çıkış sorunu veya don zararı olabilir. "
+                    "Sahada kontrol edin."
+                )
             else:
                 self.risk_score = 20
                 self.diagnosis = "Normal Kardeşlenme Gelişimi"
@@ -121,20 +129,22 @@ class AycicegiAnalyzer(BaseCropAnalyzer):
         if stage == "flowering":
             if mean_ndmi < limits.SUNFLOWER_NDMI_STRESS:
                 self.risk_score = 95
-                self.diagnosis = "Şiddetli Su Stresi"
+                self.diagnosis = "Olası Su Stresi"
                 self.messages.append(
-                    f"KRİTİK UYARI: Bitki su içeriği (NDMI: {mean_ndmi:.2f}) tehlikeli seviyede düşük."
+                    f"Bitki su içeriği göstergesi (NDMI: {mean_ndmi:.2f}) düşük. Su stresi veya seyrek "
+                    "bitki örtüsü olabilir; toprak nemini sahada kontrol edin."
                 )
             elif mean_ndvi > limits.SUNFLOWER_NDVI_GREEN and mean_ndmi < limits.SUNFLOWER_NDMI_LOW:
                 self.risk_score = 75
-                self.diagnosis = "Gizli Kuraklık Riski"
+                self.diagnosis = "Olası Erken Su Stresi"
                 self.messages.append(
-                    "Bitki yeşil görünüyor ancak su içeriği azalıyor (Fizyolojik Kuraklık)."
+                    f"Bitki yeşil görünüyor (NDVI: {mean_ndvi:.2f}) ancak su içeriği göstergesi "
+                    f"(NDMI: {mean_ndmi:.2f}) görece düşük. Toprak nemini sahada kontrol edin."
                 )
             else:
                 self.risk_score = 5
-                self.diagnosis = "Optimal Nem ve Gelişim"
-                self.messages.append("Nem ve gelişim değerleri Trakya koşulları için ideal.")
+                self.diagnosis = "Beklenen Nem ve Gelişim"
+                self.messages.append("Nem ve gelişim göstergeleri beklenen aralıkta.")
         return self.result_package()
 
 
@@ -150,14 +160,15 @@ class PamukAnalyzer(BaseCropAnalyzer):
         if stage in ["flowering", "boll_filling"]:
             if mean_ndre < limits.COTTON_NDRE_STRESS:
                 self.risk_score = 85
-                self.diagnosis = "Ciddi Azot Eksikliği"
+                self.diagnosis = "Olası Azot Eksikliği"
                 self.messages.append(
-                    f"UYARI: NDRE değeri ({mean_ndre:.2f}) kritik seviyenin altında. Azot açlığı olabilir."
+                    f"NDRE ({mean_ndre:.2f}) beklenenden düşük; azot eksikliği olabilir. Gübreleme "
+                    "kararından önce yaprak veya toprak analizi yaptırın."
                 )
             else:
                 self.risk_score = 0
-                self.diagnosis = "Sağlıklı Gelişim"
-                self.messages.append("Bitki canlılığı ve azot durumu optimal.")
+                self.diagnosis = "Beklenen Gelişim"
+                self.messages.append("NDRE beklenen aralıkta; azot eksikliği belirtisi görülmüyor.")
         return self.result_package()
 
 
@@ -188,32 +199,36 @@ class MisirAnalyzer(BaseCropAnalyzer):
         elif stage == "R_stage":
             if mean_ndmi < limits.MAIZE_NDMI_SILKING_MIN:
                 self.risk_score = 90
-                self.diagnosis = "Kritik Su Stresi (İpek Dönemi)"
+                self.diagnosis = "Olası Su Stresi (İpek Dönemi)"
                 self.messages.append(
-                    f"KRİTİK: NDMI ({mean_ndmi:.2f}) ipek döneminde tehlikeli seviyede. Tane bağlamama riski yüksek."
+                    f"NDMI ({mean_ndmi:.2f}) ipek dönemi için düşük. Bu dönemdeki su stresi tane "
+                    "tutumunu azaltabilir; toprak nemini sahada kontrol edin."
                 )
             # Once NDVI saturates, NDRE is the more sensitive nitrogen indicator.
             elif mean_ndvi >= limits.MAIZE_NDVI_SATURATION:
                 if mean_ndre < limits.MAIZE_NDRE_NITROGEN_RISK:
                     self.risk_score = 75
-                    self.diagnosis = "Azot Eksikliği (NDRE ile Tespit)"
+                    self.diagnosis = "Olası Azot Eksikliği"
                     self.messages.append(
-                        f"NDVI doygun ({mean_ndvi:.2f}) ama NDRE ({mean_ndre:.2f}) düşük. Azot takviyesi önceliklidir."
+                        f"NDVI yüksek ({mean_ndvi:.2f}) ama NDRE ({mean_ndre:.2f}) düşük; azot eksikliği "
+                        "olabilir. Gübreleme kararından önce yaprak veya toprak analizi yaptırın."
                     )
                 else:
                     self.risk_score = 10
-                    self.diagnosis = "Sağlıklı Tane Dolum"
-                    self.messages.append("Bitki canlılığı ve azot durumu optimal.")
+                    self.diagnosis = "Beklenen Tane Dolumu"
+                    self.messages.append(
+                        "NDRE beklenen aralıkta; azot eksikliği belirtisi görülmüyor."
+                    )
             else:
                 if mean_ndvi < limits.MAIZE_NDVI_GRAIN_FILL_MIN:
                     self.risk_score = 70
-                    self.diagnosis = "Genel Bitki Stresi (Verim Dönemi)"
+                    self.diagnosis = "Tane Dolumunda Düşük Gelişim"
                     self.messages.append(
-                        f"Verim döneminde NDVI ({mean_ndvi:.2f}) beklenenden düşük. Saha kontrolü önerilir."
+                        f"Tane dolumu döneminde NDVI ({mean_ndvi:.2f}) beklenenden düşük. Saha kontrolü önerilir."
                     )
                 else:
                     self.risk_score = 20
-                    self.diagnosis = "Normal Tane Dolum"
+                    self.diagnosis = "Normal Tane Dolumu"
 
         elif stage == "maturation":
             self.risk_score = 0

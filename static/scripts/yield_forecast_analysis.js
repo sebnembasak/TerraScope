@@ -44,16 +44,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
             if (response.ok && data.yield_gap_heatmap && data.mean_yield_gap_percent !== undefined) {
                 const gapPercent = data.mean_yield_gap_percent;
-                let gapClass;
-
-                if (gapPercent >= 15) {
-                    gapClass = 'high-gap';
-                } else if (gapPercent >= 5) {
-                    gapClass = 'high-gap';
-                } else {
-                    gapClass = 'low-gap';
-                }
-
                 heatmapImg.src = 'data:image/png;base64,' + data.yield_gap_heatmap;
                 heatmapImg.style.display = 'block';
                 mapPlaceholder.style.display = 'none';
@@ -63,13 +53,11 @@ document.addEventListener('DOMContentLoaded', function () {
                     <table>
                         <tr>
                             <td>Tahmini Ortalama Verim Açığı:</td>
-                            <td><strong class="${gapClass}">%${gapPercent}</strong></td>
+                            <td><strong>%${gapPercent}</strong></td>
                         </tr>
                         <tr>
                             <td>Durum:</td>
-                            <td><span style="font-weight: bold; color: ${gapPercent < 5 ? 'var(--success-color)' : gapPercent < 15 ? 'var(--info-color)' : 'var(--danger-color)'}">
-                                ${gapPercent < 5 ? 'Mükemmel/Düşük Açık' : gapPercent < 15 ? 'Hafif/Orta Açık' : 'Yüksek Açık/Kritik Risk'}
-                            </span></td>
+                            <td><strong>${data.gap_label}</strong></td>
                         </tr>
                         <tr>
                             <td colspan="2"><small style="color: var(--secondary-color);">*Açık yüzdesi, arazinizin geçmişteki maksimum potansiyeline göre ne kadar geride olduğunu gösterir.</small></td>

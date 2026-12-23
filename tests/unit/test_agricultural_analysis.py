@@ -77,7 +77,7 @@ def test_trend_is_reported_in_ndvi_units(slope, expected):
     assert "%" not in text
 
 
-def test_severe_stress_adds_an_alert():
+def test_large_bare_share_asks_for_a_field_check():
     assert len(build_recommendations(20, 0)) == 1
     assert "%20.1" in build_recommendations(20.1, 0)[1]
 

@@ -14,6 +14,7 @@ from config.thresholds import (
 from core.ml_pipeline import MODELS_DIR, MLPipeline
 from core.sentinel_client import IndexQuery, fetch_indices
 from services.coverage import require_mostly_clear
+from services.notices import SYNTHETIC_MODEL_NOTICE
 from services.vegetation import vegetated_only
 
 _MODEL_PATH = MODELS_DIR / "disease_risk.joblib"
@@ -75,16 +76,18 @@ def generate_risk_commentary(stats: dict) -> str:
 
     if risky > DISEASE_HIGH_RISK_PERCENT:
         lines.append(
-            f"KRİTİK UYARI: Vejetatif alanın %{risky:.2f}'si stres/hastalık riski taşıyor. "
-            "Kırmızı ile işaretlenmiş parselleri inceleyin."
+            f"Geniş alanda olası stres: Model, bitkili alanın %{risky:.2f}'sini stresli olarak "
+            "sınıflandırdı. Kırmızı ile işaretlenen yerleri sahada inceleyin."
         )
-        lines.append("Öneri: Koruyucu ilaçlama veya saha analizi önceliklidir.")
     elif risky > DISEASE_MEDIUM_RISK_PERCENT:
-        lines.append(f"Orta Risk (%{risky:.2f}): Yayılma riski için izlenmelidir.")
-        lines.append("Öneri: Lokal ilaçlama veya besin takviyesi değerlendirilebilir.")
+        lines.append(
+            f"Yer yer olası stres (%{risky:.2f}): Kırmızı ile işaretlenen yerleri sahada kontrol "
+            "edin ve değişimi izleyin."
+        )
     else:
-        lines.append("Düşük Risk: Tarla genelinde hastalık veya ciddi stres riski düşüktür.")
+        lines.append("Tarla genelinde yaygın bir stres belirtisi görülmüyor.")
 
+    lines += ["", f"Not: {SYNTHETIC_MODEL_NOTICE}"]
     return "\n".join(lines)
 
 

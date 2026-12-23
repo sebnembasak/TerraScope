@@ -89,12 +89,13 @@
         </div>
     </div>
 
-    <h3 class="section-heading-inner" style="margin-top: 30px;"><i class="fas fa-exclamation-triangle"></i> Otomatik Uzman Önerileri</h3>
+    <h3 class="section-heading-inner" style="margin-top: 30px;"><i class="fas fa-exclamation-triangle"></i> Otomatik Öneriler</h3>
     <ul style="list-style-type: square; padding-left: 20px;">
         {% for recommendation in stats.recommendations %}
         <li style="margin-bottom: 10px;">{{ recommendation }}</li>
         {% endfor %}
     </ul>
+    <p style="font-size: 0.9em;"><i class="fas fa-info-circle"></i> {{ notice }}</p>
 
     <h3 class="section-heading-inner" style="margin-top: 30px;"><i class="fas fa-chart-line"></i> Zaman İçinde Değişim</h3>
     {% if charts.series %}

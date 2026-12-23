@@ -53,7 +53,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     <table>
                         <tr><td>Genel Ortalama Fark:</td><td>${data.stats.mean_difference}</td></tr>
                         <tr><td>Standart Sapma:</td><td>${data.stats.std_difference}</td></tr>
-                        <tr><td>Kritik Anomali Oranı:</td><td><strong style="color: darkred;">%${data.stats.anomaly_ratio_percent}</strong></td></tr>
+                        <tr><td>Belirgin Düşüş Oranı:</td><td><strong style="color: darkred;">%${data.stats.anomaly_ratio_percent}</strong></td></tr>
                         <tr><td>İyileşme Alan Oranı:</td><td><span style="color: green;">%${data.stats.positive_change_percent}</span> (Ort. Artış: +${data.stats.mean_positive_change})</td></tr>
                         <tr><td>Kötüleşme Alan Oranı:</td><td><span style="color: red;">%${data.stats.negative_change_percent}</span> (Ort. Düşüş: ${data.stats.mean_negative_change})</td></tr>
                     </table>

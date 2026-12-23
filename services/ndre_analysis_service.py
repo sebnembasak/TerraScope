@@ -7,6 +7,7 @@ from config.thresholds import NDRE_ADEQUATE, NDRE_HIGH
 from core.area import AreaLike
 from core.sentinel_client import IndexQuery, fetch_indices
 from services.coverage import require_mostly_clear
+from services.notices import APPROXIMATE_NOTICE
 from services.vegetation import percent_of_valid, vegetated_only
 
 
@@ -20,17 +21,20 @@ def generate_ndre_commentary(stats, date_range):
     comment += f"🌿Ortalama NDRE Değeri: {mean_ndre:.4f}\n"
 
     if mean_ndre >= NDRE_HIGH:
-        comment += "🟢 Mükemmel Klorofil Seviyesi: NDRE değeri çok yüksek. Bitki canlı ve sağlıklı, Azot beslemesi optimal düzeyde görünüyor.\n"
-        comment += "👨‍🌾 Öneri: Rutin izlemeye devam edin. Aşırı Azot uygulamasına gerek yoktur.\n"
+        comment += (
+            "🟢 Yüksek Klorofil Göstergesi: NDRE yüksek. Azot eksikliği belirtisi görülmüyor.\n"
+        )
+        comment += "👨‍🌾 Öneri: Rutin izlemeye devam edin.\n"
     elif mean_ndre >= NDRE_ADEQUATE:
-        comment += "🟡 İyi Klorofil Seviyesi: NDRE değeri iyi durumda ancak dikkatli izleme gerektirir. Ürünün büyüme aşamasına bağlı olarak Azot ihtiyacı başlayabilir.\n"
-        comment += "👨‍🌾 Öneri: Eğer kritik büyüme dönemindeyseniz, Azot gübreleme planını gözden geçirin.\n"
+        comment += "🟡 Orta Klorofil Göstergesi: Büyüme aşamasına bağlı olarak azot ihtiyacı başlayabilir.\n"
+        comment += "👨‍🌾 Öneri: Hızlı büyüme dönemindeyseniz gübreleme planını yaprak veya toprak analiziyle gözden geçirin.\n"
     else:
-        comment += "🔴 Düşük Klorofil Seviyesi UYARISI: NDRE değeri kritik seviyede düşük. Ciddi Azot (N) veya diğer besin eksikliği olabilir. Bitki stres altında veya olgunlaşma aşamasında.\n"
-        comment += "👨‍🌾 Öneri: Hemen bir Azot takviyesi yapmayı veya toprak/yaprak analizi yapmayı düşünün.\n"
+        comment += "🔴 Düşük Klorofil Göstergesi: Azot veya başka bir besin eksikliği olabilir. Seyrek bitki örtüsü, erken gelişim ve olgunlaşma da NDRE'yi düşürür.\n"
+        comment += "👨‍🌾 Öneri: Gübreleme kararından önce yaprak veya toprak analizi yaptırın.\n"
 
     comment += "\n---\n"
     comment += "NDRE (Kırmızı Kenar İndeksi), klorofil konsantrasyonunu NDVI'dan daha iyi yansıtır. Yüksek değerler, yoğun klorofil ve kalın yaprak yapısına işaret eder."
+    comment += f"\n\nNot: {APPROXIMATE_NOTICE}"
 
     return comment
 

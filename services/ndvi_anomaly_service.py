@@ -21,6 +21,7 @@ from config.thresholds import (
 from core.area import AreaLike
 from core.sentinel_client import fetch_index
 from services.coverage import require_mostly_clear
+from services.notices import APPROXIMATE_NOTICE
 from utils.errors import InvalidRequestError, NoDataError
 
 DEFAULT_METHOD = "threshold"
@@ -113,7 +114,7 @@ def generate_commentary(stats: dict[str, float], start_date: str, end_date: str)
     if high_risk:
         lines.append(
             f"YÜKSEK RİSK: Taranan alanın %{anomaly_ratio:.2f}'lik kısmında belirgin NDVI düşüşü "
-            "var. Bu alanlarda saha ve kök kontrolü yapılmalıdır."
+            "var. Hasat veya olgunlaşma dönemi değilse bu alanları sahada kontrol edin."
         )
     elif anomaly_ratio > MEDIUM_RISK_ANOMALY_PERCENT:
         lines.append(
@@ -141,23 +142,21 @@ def generate_commentary(stats: dict[str, float], start_date: str, end_date: str)
             "sonrası canlanmaya işaret edebilir."
         )
     else:
-        lines.append(
-            "Dengeli değişim: İyileşme ve gerileme alanları dengelidir. "
-            "Bölgesel yönetim gerektirir."
-        )
+        lines.append("Dengeli değişim: İyileşme ve gerileme alanları birbirine yakın.")
 
     lines += ["", "---", ""]
 
     if high_risk:
         lines.append(
-            "Öneri: Düşüş görülen bölgeler için değişken oranlı gübreleme (VRT) planlayın ve "
-            "sulama sistemini kontrol edin."
+            "Öneri: Saha kontrolüne düşüş haritasında işaretlenen yerlerden başlayın; sulama, "
+            "besin, hastalık ve hasat durumunu ayrı ayrı değerlendirin."
         )
     else:
         lines.append(
             "Öneri: Normal tarımsal uygulamalara devam edin ve haftalık izlemeyi sürdürün."
         )
 
+    lines += ["", f"Not: {APPROXIMATE_NOTICE}"]
     return "\n".join(lines)
 
 
