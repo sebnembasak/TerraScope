@@ -1,6 +1,6 @@
 PYTHON ?= .venv/bin/python
 
-.PHONY: install lint format typecheck test check models run
+.PHONY: install lint format typecheck test check run
 
 install:
 	python3.12 -m venv .venv
@@ -22,9 +22,6 @@ test:
 
 check: lint typecheck test
 	$(PYTHON) -m ruff format --check .
-
-models:
-	$(PYTHON) -m scripts.train_models
 
 run:
 	$(PYTHON) -m flask --app terrascope.wsgi run --debug

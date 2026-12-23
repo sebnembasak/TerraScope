@@ -11,8 +11,8 @@ from sentinelhub.exceptions import DownloadFailedException
 
 from terrascope.app import create_app
 from terrascope.core.sentinel_client import SentinelClient
-from terrascope.services.disease_risk_service import DiseaseRiskService
 from terrascope.services.ndvi_anomaly_service import NdviAnomalyService
+from terrascope.services.plant_stress_service import PlantStressService
 from terrascope.services.results import CommentedResult
 from terrascope.utils.errors import ConfigurationError, NoDataError
 
@@ -24,7 +24,7 @@ PAGES = [
     "/education",
     "/contact",
     "/agricultural_analysis",
-    "/disease_risk",
+    "/plant_stress",
     "/fire_analysis",
     "/green_city_analysis",
     "/moisture_analysis",
@@ -64,7 +64,7 @@ def test_removed_debug_endpoint_is_gone(client: FlaskClient) -> None:
 
 
 def test_non_json_body_is_rejected(client: FlaskClient) -> None:
-    response = client.post("/disease_risk", data="bbox=1,2,3,4")
+    response = client.post("/plant_stress", data="bbox=1,2,3,4")
     assert response.status_code == 400
     assert response.get_json()["code"] == "INVALID_REQUEST"
 
@@ -90,7 +90,7 @@ def test_non_json_body_is_rejected(client: FlaskClient) -> None:
 def test_invalid_payload_returns_field_details(
     client: FlaskClient, payload: dict[str, Any], field: str
 ) -> None:
-    response = client.post("/disease_risk", json=payload)
+    response = client.post("/plant_stress", json=payload)
     body = response.get_json()
 
     assert response.status_code == 400
@@ -108,8 +108,8 @@ def test_bbox_accepts_comma_separated_string(
         captured.update(bbox=tuple(area), start=start, end=end)
         return CommentedResult(stats={}, charts={}, commentary="")
 
-    monkeypatch.setattr(DiseaseRiskService, "analyze", fake_analysis)
-    response = client.post("/disease_risk", json={**VALID_RANGE, "bbox": "32.4,37.8,32.5,37.9"})
+    monkeypatch.setattr(PlantStressService, "analyze", fake_analysis)
+    response = client.post("/plant_stress", json={**VALID_RANGE, "bbox": "32.4,37.8,32.5,37.9"})
 
     assert response.status_code == 200
     assert captured == {
@@ -125,8 +125,8 @@ def test_unexpected_error_hides_internals(
     def explode(*_: Any) -> None:
         raise RuntimeError("internal secret detail")
 
-    monkeypatch.setattr(DiseaseRiskService, "analyze", explode)
-    response = client.post("/disease_risk", json=VALID_RANGE)
+    monkeypatch.setattr(PlantStressService, "analyze", explode)
+    response = client.post("/plant_stress", json=VALID_RANGE)
 
     assert response.status_code == 500
     assert response.get_json()["code"] == "INTERNAL_ERROR"
@@ -137,8 +137,8 @@ def test_no_data_maps_to_422(client: FlaskClient, monkeypatch: pytest.MonkeyPatc
     def no_data(*_: Any) -> None:
         raise NoDataError()
 
-    monkeypatch.setattr(DiseaseRiskService, "analyze", no_data)
-    response = client.post("/disease_risk", json=VALID_RANGE)
+    monkeypatch.setattr(PlantStressService, "analyze", no_data)
+    response = client.post("/plant_stress", json=VALID_RANGE)
 
     assert response.status_code == 422
     assert response.get_json()["code"] == "NO_DATA"
@@ -150,8 +150,8 @@ def test_sentinel_hub_failure_maps_to_502(
     def upstream_down(*_: Any) -> None:
         raise DownloadFailedException("token expired")
 
-    monkeypatch.setattr(DiseaseRiskService, "analyze", upstream_down)
-    response = client.post("/disease_risk", json=VALID_RANGE)
+    monkeypatch.setattr(PlantStressService, "analyze", upstream_down)
+    response = client.post("/plant_stress", json=VALID_RANGE)
 
     assert response.status_code == 502
     assert response.get_json()["code"] == "UPSTREAM_ERROR"
@@ -203,9 +203,9 @@ def test_geometry_replaces_bbox_and_reaches_the_service(
         captured["area"] = area
         return CommentedResult(stats={}, charts={}, commentary="")
 
-    monkeypatch.setattr(DiseaseRiskService, "analyze", fake_analysis)
+    monkeypatch.setattr(PlantStressService, "analyze", fake_analysis)
     response = client.post(
-        "/disease_risk",
+        "/plant_stress",
         json={**VALID_RANGE, "bbox": "0,0,1,1", "geometry": SQUARE},
     )
 
@@ -227,7 +227,7 @@ def test_geometry_replaces_bbox_and_reaches_the_service(
     ],
 )
 def test_invalid_geometry_is_rejected(client: FlaskClient, geometry: dict[str, Any]) -> None:
-    response = client.post("/disease_risk", json={**VALID_RANGE, "geometry": geometry})
+    response = client.post("/plant_stress", json={**VALID_RANGE, "geometry": geometry})
 
     assert response.status_code == 400
     assert response.get_json()["code"] == "INVALID_REQUEST"

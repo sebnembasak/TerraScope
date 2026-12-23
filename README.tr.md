@@ -21,7 +21,7 @@ TerraScope, Sentinel-2 L2A görüntülerini Sentinel Hub Process API üzerinden 
 | **Değişim tespiti** | İki dönemi karşılaştırır, anlamlı düşüşleri işaretler | Mutlak eşikli ΔNDVI (K-Means / Isolation Forest opsiyonel) |
 | **Klorofil ve azot** | Kanopi klorofil durumu | NDRE |
 | **Nem** | Su içeriği ve nem anomalileri | NDMI, Isolation Forest |
-| **Bitki stresi** | Piksel bazlı stres sınıflandırması | NDVI + NDRE + MSI, Random Forest |
+| **Bitki stresi** | Klorofili veya suyu tarlanın en iyi bitkilerinin gerisinde kalan yerler | Tarlanın %95'lik dilimine göre NDRE ve MSI |
 | **Parsel riski** | Buğday, mısır, ayçiçeği ve pamuk için ürüne ve gelişim dönemine duyarlı risk skoru | Bulut maskeli 10 m küp (SCL), fenoloji takvimi |
 | **Verim açığı** | Güncel bitki örtüsünü aynı tarlanın geçmişteki en iyi durumuyla karşılaştırır | NDVI ve geçmiş maksimum |
 | **Yangın hasarı** | Yangın tarihinden sonra yanan alan ve şiddeti; 90 gün öncesi ile 15 gün sonrası | dNBR, USGS şiddet sınıfları |
@@ -67,8 +67,8 @@ Uygulama, `src/terrascope/` içindeki `terrascope` paketidir:
   ayrıntıları (stack trace) sunucudan dışarı çıkmaz (`routes/error_handlers.py`).
 - **`services/`** — analiz mantığı. Servisler özel hata sözlükleri döndürmek yerine
   `NoDataError` (HTTP 422) gibi alan hataları fırlatır (`utils/errors.py`).
-- **`core/`** — görüntü kaynağı arayüzü ve Sentinel Hub istemcisi, görüntü önbelleği, alan geometrisi ve yeniden
-  kullanılabilir Random Forest pipeline'ı.
+- **`core/`** — görüntü kaynağı arayüzü ve Sentinel Hub istemcisi, görüntü önbelleği ve alan
+  geometrisi.
 - **`evalscripts/`** — `.js` dosyaları halinde Sentinel Hub evalscript'leri; `imagery/<mod>.js` eklemek
   yeni bir görünüm tanımlar.
 - **`config/`** — ortam profilleri (`development`, `testing`, `production`), ürün takvimleri ve kaynaklarıyla
@@ -106,7 +106,6 @@ git clone https://github.com/sebnembasak/TerraScope.git
 cd TerraScope
 make install            # .venv oluşturur, bağımlılıkları kurar
 cp .env.example .env    # SH_CLIENT_ID ve SH_CLIENT_SECRET değerlerini girin
-make models             # stres sınıflandırıcısını models/ altına eğitir
 make run                # http://127.0.0.1:5000
 ```
 
@@ -116,7 +115,6 @@ make run                # http://127.0.0.1:5000
 python3.12 -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt
 pip install --no-deps -e .
-python -m scripts.train_models
 flask --app terrascope.wsgi run --debug
 ```
 
@@ -178,14 +176,14 @@ kontrolleri her push ve pull request'te çalıştırır.
 Veri setleri ve eğitilmiş modeller depoda tutulmaz.
 
 - **Görüntüler** ihtiyaç anında Sentinel Hub'dan çekilir.
-- **Stres sınıflandırıcısı** (`models/*.joblib`) yerelde `make models` ile üretilir.
+- **Eğitilmiş model** kullanılmıyor; anomali tespiti scikit-learn ile istenen alan üzerinde hesaplanır.
 
 ## Sınırlamalar
 
 TerraScope aktif olarak geliştiriliyor. Sonuçlar tarımsal tavsiye değil, karar destek amaçlıdır:
 
-- Stres sınıflandırıcısı etiketli saha verisiyle değil, **sentetik** indeks aralıklarıyla
-  eğitilmiştir; çıktısı gösterim amaçlıdır.
+- Bitki stresi analizi tarlayı kendi içinde karşılaştırır: her çizimde tek ürün olmalıdır, tarlanın
+  tamamını eşit etkileyen sorunları göremez ve nedeni göstermez.
 - Stres ve azot eşiklerinin çoğu **kalibre edilmemiş** çalışma değerleridir. `src/terrascope/config/thresholds.py`
   her eşiğin yayımlanmış kaynağını verir ya da kalibre edilmediğini belirtir.
 - Zaman serileri her pencere için ayrı bir Process API isteğiyle, eşzamanlı olarak oluşturuluyor;
@@ -201,7 +199,7 @@ TerraScope aktif olarak geliştiriliyor. Sonuçlar tarımsal tavsiye değil, kar
 - Statistical API ile daha hızlı zaman serisi
 - Haritada coğrafi konumlu sonuç katmanları
 - Her analiz için yapılandırılmış JSON sonuç, şablonlarla gösterim
-- Gerçek etiketli veriyle ve mekânsal çapraz doğrulamayla eğitilmiş stres ve ürün türü sınıflandırıcıları
+- Gerçek etiketli veriyle ve mekânsal çapraz doğrulamayla eğitilmiş ürün türü sınıflandırıcısı
 - Hız sınırlama ve konteyner tabanlı yayın
 - Kayıtlı parseller ve analiz geçmişi
 

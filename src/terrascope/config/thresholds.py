@@ -84,10 +84,18 @@ YIELD_GAP_SMALL_PERCENT = 5
 YIELD_GAP_MILD_PERCENT = 15
 YIELD_GAP_MODERATE_PERCENT = 30
 
-# Uncalibrated.
-DISEASE_HIGH_RISK_PERCENT = 20
-DISEASE_MEDIUM_RISK_PERCENT = 5
-MOSTLY_BARE_PERCENT = 50
+# Holland & Schepers (2013, Precision Agriculture 14, doi:10.1007/s11119-012-9301-6) take the 95th
+# percentile of a vegetation index as the level of adequately fertilised plants in the field.
+STRESS_REFERENCE_PERCENTILE = 95
+
+# Uncalibrated. Leaf chlorophyll meters use 95% of the reference as the limit (Varvel et al., 1997),
+# but 64-91% of the canopy pixels in Konya and Trabzon fall below that in satellite NDRE.
+STRESS_LEVEL_PERCENT = 80
+
+# USGS (see above) puts sparse vegetation at NDVI 0.2-0.5. There the indices follow soil cover
+# rather than the condition of the plants.
+DEVELOPED_CANOPY_NDVI = 0.5
+MOSTLY_SPARSE_PERCENT = 50
 
 # Uncalibrated. Parcel risk scores run from 0 to 100.
 HIGH_RISK_SCORE = 75

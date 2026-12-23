@@ -29,13 +29,13 @@ from terrascope.services.agricultural_analysis_service import (
     AgriculturalStats,
 )
 from terrascope.services.base_service import BaseAnalysisService
-from terrascope.services.disease_risk_service import DiseaseRiskService, DiseaseRiskStats
 from terrascope.services.fire_analysis_service import FireAnalysisService, FireStats
 from terrascope.services.green_city_service import GreenCityService, LandCoverStats
 from terrascope.services.moisture_analysis_service import MoistureAnalysisService, MoistureStats
 from terrascope.services.ndre_analysis_service import NdreAnalysisService, NdreStats
 from terrascope.services.ndvi_anomaly_service import ChangeStats, NdviAnomalyService
 from terrascope.services.parcel_risk_service import ParcelRiskService, ParcelRiskStats
+from terrascope.services.plant_stress_service import PlantStressService, PlantStressStats
 from terrascope.services.results import AnalysisResult, CommentedResult
 from terrascope.services.yield_forecast_service import YieldForecastService, YieldGapStats
 
@@ -134,15 +134,15 @@ def _parcel_risk(
 
 
 @_analysis(
-    "disease_risk",
-    DiseaseRiskService,
-    page="disease_risk_analysis.html",
+    "plant_stress",
+    PlantStressService,
+    page="plant_stress.html",
     schema=DateRangeRequest,
     respond=commented_response,
 )
-def _disease_risk(
-    service: DiseaseRiskService, params: DateRangeRequest
-) -> CommentedResult[DiseaseRiskStats]:
+def _plant_stress(
+    service: PlantStressService, params: DateRangeRequest
+) -> CommentedResult[PlantStressStats]:
     return service.analyze(params.area, params.start_date, params.end_date)
 
 

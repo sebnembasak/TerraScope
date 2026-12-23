@@ -16,7 +16,7 @@ TRIANGLE = {
     "coordinates": [[[32.90, 37.60], [32.92, 37.60], [32.91, 37.62], [32.90, 37.60]]],
 }
 PAYLOAD = {"bbox": list(BBOX), "start_date": "2025-04-01", "end_date": "2025-06-30"}
-URLS = ["/ndre_analysis", "/moisture_analysis", "/disease_risk"]
+URLS = ["/ndre_analysis", "/moisture_analysis", "/plant_stress"]
 
 
 def _raster(clear_rows, value=0.5):

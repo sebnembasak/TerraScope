@@ -21,7 +21,7 @@ vegetation, moisture, stress and change analyses for an area you draw on a map.
 | **Change detection** | Compares two periods and highlights significant declines | ΔNDVI with an absolute threshold (K-Means / Isolation Forest optional) |
 | **Chlorophyll & nitrogen** | Canopy chlorophyll status | NDRE |
 | **Moisture** | Water content and moisture anomalies | NDMI, Isolation Forest |
-| **Vegetation stress** | Pixel-level stress classification | NDVI + NDRE + MSI, Random Forest |
+| **Vegetation stress** | Places whose chlorophyll or water lags behind the field's best plants | NDRE and MSI relative to the field's 95th percentile |
 | **Parcel risk** | Crop- and growth-stage-aware risk score for wheat, maize, sunflower and cotton | Cloud-masked 10 m cube (SCL), phenology calendar |
 | **Yield gap** | Current vegetation versus the best historical state of the same field | NDVI vs. historical maximum |
 | **Fire damage** | Burn extent and severity after a fire date, 90 days before vs 15 days after | dNBR, USGS severity classes |
@@ -67,7 +67,7 @@ The application is the `terrascope` package in `src/terrascope/`:
   traces never leave the server (`routes/error_handlers.py`).
 - **`services/`** — analysis logic. Services raise domain errors (`utils/errors.py`) such as
   `NoDataError` (HTTP 422) instead of returning ad-hoc error payloads.
-- **`core/`** — imagery interface and its Sentinel Hub client, raster cache, area geometry and a reusable Random Forest pipeline.
+- **`core/`** — imagery interface and its Sentinel Hub client, raster cache and area geometry.
 - **`evalscripts/`** — Sentinel Hub evalscripts as `.js` files; adding `imagery/<mode>.js` registers a new
   view.
 - **`config/`** — environment profiles (`development`, `testing`, `production`), crop calendars and index
@@ -105,7 +105,6 @@ git clone https://github.com/sebnembasak/TerraScope.git
 cd TerraScope
 make install            # creates .venv and installs runtime + dev dependencies
 cp .env.example .env    # then fill in SH_CLIENT_ID and SH_CLIENT_SECRET
-make models             # trains the stress classifier into models/
 make run                # http://127.0.0.1:5000
 ```
 
@@ -115,7 +114,6 @@ Without `make`:
 python3.12 -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt
 pip install --no-deps -e .
-python -m scripts.train_models
 flask --app terrascope.wsgi run --debug
 ```
 
@@ -158,7 +156,7 @@ use `YYYY-MM-DD`.
 | `POST /ndvi_anomaly` | `bbox`, `start_date_1`, `end_date_1`, `start_date_2`, `end_date_2`, `method?`, `contamination?` |
 | `POST /ndre_analysis` | `bbox`, `start_date`, `end_date` |
 | `POST /moisture_analysis` | `bbox`, `start_date`, `end_date`, `contamination?` |
-| `POST /disease_risk` | `bbox`, `start_date`, `end_date` |
+| `POST /plant_stress` | `bbox`, `start_date`, `end_date` |
 | `POST /parcel_risk` | `bbox`, `end_date`, `crop_type` (`bugday`, `misir`, `aycicegi`, `pamuk`) |
 | `POST /yield_forecast_analysis` | `bbox`, `current_date`, `historical_start_date`, `historical_end_date` |
 | `POST /fire_analysis` | `bbox`, `fire_date` |
@@ -199,15 +197,15 @@ checks on every push and pull request.
 Datasets and trained models are not stored in the repository.
 
 - **Imagery** is fetched on demand from Sentinel Hub.
-- **The stress classifier** (`models/*.joblib`) is generated locally with `make models`.
+- **No trained model** is used; anomaly detection fits scikit-learn estimators on the requested area.
 
 ## Limitations
 
 TerraScope is under active development. Results should be treated as decision support, not as
 agronomic advice:
 
-- The stress classifier is trained on **synthetic** index ranges, not on labelled field data. Its
-  output is illustrative.
+- Vegetation stress compares a field with itself: it needs a single crop per drawing, misses problems
+  that affect the whole field evenly and does not identify causes.
 - Most stress and nitrogen thresholds are **uncalibrated** working values. `src/terrascope/config/thresholds.py`
   names the published source of each one or marks it as uncalibrated.
 - Time series are built from one Process API request per window, sent concurrently; a full
@@ -222,7 +220,7 @@ agronomic advice:
 - Faster time series via the Statistical API
 - Georeferenced result layers on the map
 - Structured JSON results for every analysis, rendered by templates
-- Stress and crop type classifiers trained on real labelled data with spatial cross-validation
+- A crop type classifier trained on real labelled data with spatial cross-validation
 - Rate limiting and a containerised deployment
 - Saved parcels and analysis history
 

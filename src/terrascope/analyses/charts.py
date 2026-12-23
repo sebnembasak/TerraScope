@@ -45,7 +45,7 @@ INDEX_SCALES: Mapping[str, ColorScale] = {
 }
 PERCENT_GAP = ColorScale("RdYlGn_r", 0.0, 100.0)
 # Has no white, which marks pixels without data.
-RISK_PROBABILITY = ColorScale("plasma", 0.0, 1.0)
+RELATIVE_LEVEL = ColorScale("viridis", 40.0, 100.0)
 
 
 def _encode(fig: Figure) -> str:

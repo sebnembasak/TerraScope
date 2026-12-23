@@ -1,17 +1,17 @@
 {% extends "base.html" %}
 
-{% block title %}Hastalık Riski Sınıflandırması (ML){% endblock %}
+{% block title %}Bitki Stresi Analizi{% endblock %}
 
 {% block styles %}
     <link rel="stylesheet" href="{{ url_for('static', filename='styles/analysis.css') }}">
 {% endblock %}
 
-{% block theme %}theme-disease{% endblock %}
+{% block theme %}theme-stress{% endblock %}
 
 {% block content %}
     <header class="page-header">
-        <h1>Hastalık Riski Sınıflandırması (ML) 🦠</h1>
-        <p class="subtitle">Makine öğrenmesi modelleri kullanarak bitki sağlığı verilerine dayalı hastalık riski sınıflandırması yapar.</p>
+        <h1>Bitki Stresi Analizi 🌿</h1>
+        <p class="subtitle">Klorofil veya su düzeyi tarlanın en iyi bitkilerinin gerisinde kalan yerleri gösterir. Tek ürünlü tek bir tarla çizin.</p>
     </header>
 
     <main class="analysis-container">
@@ -41,32 +41,36 @@
                 <input type="hidden" id="bbox" name="bbox" />
 
                 <button type="submit" class="primary-action">
-                    <i class="fas fa-microscope"></i> Risk Sınıflandırması Yap
+                    <i class="fas fa-microscope"></i> Stresi Analiz Et
                 </button>
             </form>
         </section>
 
         <section id="analysis-results" class="results-section">
-            <h2>Analiz Sonuçları ve Görselleştirmeler 🚨</h2>
+            <h2>Analiz Sonuçları ve Görselleştirmeler</h2>
 
             <div id="commentary" class="commentary">
-                Lütfen tarih aralığını ve analiz alanını seçip Risk Sınıflandırması Yap butonuna tıklayın.
+                Lütfen tarih aralığını ve analiz alanını seçip Stresi Analiz Et butonuna tıklayın.
             </div>
 
             <div id="stats" class="stats-area"></div>
 
             <div class="visualization-grid">
                 <div class="vis-item">
-                    <h3>Hastalık/Stres Risk Alanları (Kırmızı = Yüksek Risk)</h3>
-                    <img id="risk-heatmap" class="heatmap-img" alt="Hastalık Risk Haritası" />
+                    <h3>Referansın Gerisinde Kalan Yerler</h3>
+                    <img id="stress-map" class="heatmap-img" alt="Bitki stresi haritası" />
                 </div>
                 <div class="vis-item">
-                    <h3>Risk Güven Düzeyi (0-1)</h3>
-                    <img id="prob-heatmap" class="heatmap-img" alt="Risk Güven Haritası" />
+                    <h3>Klorofil Düzeyi</h3>
+                    <img id="chlorophyll-map" class="heatmap-img" alt="Referansa göre klorofil haritası" />
+                </div>
+                <div class="vis-item">
+                    <h3>Su Düzeyi</h3>
+                    <img id="water-map" class="heatmap-img" alt="Referansa göre su haritası" />
                 </div>
             </div>
         </section>
     </main>
 
-    <script type="module" src="{{ url_for('static', filename='scripts/disease_risk_analysis.js') }}"></script>
+    <script type="module" src="{{ url_for('static', filename='scripts/plant_stress.js') }}"></script>
 {% endblock %}

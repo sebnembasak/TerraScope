@@ -5,14 +5,14 @@ import pytest
 
 from terrascope.config.crops import CROP_CALENDAR_TR
 from terrascope.services.crop_analytics import assess_crop
-from terrascope.services.disease_risk_service import DiseaseRiskStats, generate_risk_commentary
 from terrascope.services.moisture_analysis_service import (
     MoistureStats,
     generate_moisture_commentary,
 )
 from terrascope.services.ndre_analysis_service import NdreStats, generate_ndre_commentary
 from terrascope.services.ndvi_anomaly_service import ChangeStats, generate_commentary
-from terrascope.services.notices import APPROXIMATE_NOTICE, SYNTHETIC_MODEL_NOTICE
+from terrascope.services.notices import APPROXIMATE_NOTICE
+from terrascope.services.plant_stress_service import PlantStressStats, generate_stress_commentary
 from terrascope.services.yield_forecast_service import _describe_gap, generate_yield_commentary
 
 CATEGORICAL_WORDS = ("KRİTİK", "ALARM", "UYARI", "Acil", "Ciddi", "Şiddetli", "Hemen")
@@ -64,18 +64,22 @@ def test_commentary_is_tentative_and_carries_the_notice(commentary, value):
     assert not any(word in text for word in CATEGORICAL_WORDS)
 
 
-@pytest.mark.parametrize("risky", [0, 10, 80])
-def test_disease_result_is_not_presented_as_a_diagnosis(risky):
-    text = generate_risk_commentary(
-        DiseaseRiskStats(
-            risky_area_percent=risky,
-            risky_pixels_count=risky,
-            total_valid_pixels=100,
-            masked_pixels_count=0,
-        )
+@pytest.mark.parametrize("behind", [0, 10, 80])
+def test_stress_result_is_not_presented_as_a_diagnosis(behind):
+    text = generate_stress_commentary(
+        PlantStressStats(
+            low_chlorophyll_percent=behind,
+            low_water_percent=behind,
+            low_both_percent=behind,
+            below_reference_percent=behind,
+            sparse_percent=0,
+            assessed_pixels=100,
+        ),
+        "",
     )
 
-    assert SYNTHETIC_MODEL_NOTICE in text
+    assert "hastalık teşhisi değildir" in text
+    assert APPROXIMATE_NOTICE in text
     assert not any(word in text for word in CATEGORICAL_WORDS)
 
 

@@ -5,10 +5,10 @@ from pathlib import Path
 import pytest
 
 import terrascope
-from terrascope.services.disease_risk_service import DiseaseRiskStats
 from terrascope.services.moisture_analysis_service import MoistureStats
 from terrascope.services.ndre_analysis_service import NdreStats
 from terrascope.services.ndvi_anomaly_service import ChangeStats
+from terrascope.services.plant_stress_service import PlantStressStats
 from terrascope.services.yield_forecast_service import YieldGapStats
 
 ROOT = Path(terrascope.__file__).parent
@@ -59,7 +59,7 @@ def test_cdn_files_have_integrity_hashes():
 @pytest.mark.parametrize(
     ("script", "stats_type"),
     [
-        ("disease_risk_analysis.js", DiseaseRiskStats),
+        ("plant_stress.js", PlantStressStats),
         ("moisture_analysis.js", MoistureStats),
         ("ndre_analysis.js", NdreStats),
         ("ndvi_anomaly.js", ChangeStats),

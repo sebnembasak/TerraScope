@@ -17,7 +17,7 @@
             <button class="tab-button active" onclick="openTab(event, 'Giris')"><i class="fas fa-flag"></i> Başlangıç Kılavuzu</button>
             <button class="tab-button" onclick="openTab(event, 'Indeksler')"><i class="fas fa-chart-area"></i> Temel İndeksler (NDVI, NDRE)</button>
             <button class="tab-button" onclick="openTab(event, 'Moduller')"><i class="fas fa-cubes"></i> Analiz Modülleri</button>
-            <button class="tab-button" onclick="openTab(event, 'Yontemler')"><i class="fas fa-brain"></i> Yapay Zeka Metotları</button>
+            <button class="tab-button" onclick="openTab(event, 'Yontemler')"><i class="fas fa-brain"></i> Yöntemler</button>
         </div>
 
         <div id="Giris" class="tab-content">
@@ -43,7 +43,7 @@
             </div>
 
             <div class="tip-box">
-                <i class="fas fa-lightbulb"></i> İpucu: Gelişmiş analizler (Hastalık Riski, Verim Açığı), genellikle tek bir tarih aralığı yerine "Geçmiş Performans" ile "Mevcut Durum" kıyaslaması gerektirir.
+                <i class="fas fa-lightbulb"></i> İpucu: Değişim ve verim açığı analizleri, tek bir tarih aralığı yerine "Geçmiş Performans" ile "Mevcut Durum" kıyaslaması gerektirir.
             </div>
         </div>
 
@@ -90,11 +90,11 @@
                 </ul>
             </div>
             <div class="module-card module-risk">
-                <h3>2. Hastalık Riski Analizi (ML)</h3>
+                <h3>2. Bitki Stresi Analizi</h3>
                 <ul>
-                    <li><strong>İşlev:</strong> NDVI, NDRE, NDMI gibi birden fazla indeks verisini kullanarak Random Forest (Rastgele Orman) ile piksel bazında risk sınıflandırması yapar.</li>
-                    <li><strong>Kullanım Amacı:</strong> Erken dönem hastalık, zararlı veya ciddi stres riskine sahip kritik alanları belirler.</li>
-                    <li><strong>Çıktı:</strong> Risk Haritası ve Güven Haritası (Müdahale önceliklendirmesi için).</li>
+                    <li><strong>İşlev:</strong> Her noktanın klorofil (NDRE) ve su (MSI) düzeyini, aynı tarlanın en iyi bitkileriyle karşılaştırır.</li>
+                    <li><strong>Kullanım Amacı:</strong> Tarla içinde geride kalan ve önce kontrol edilmesi gereken yerleri gösterir. Nedeni göstermez, hastalık teşhisi koymaz.</li>
+                    <li><strong>Çıktı:</strong> Stres haritası ile klorofil ve su düzeyi haritaları.</li>
                 </ul>
             </div>
             <div class="module-card module-yield">
@@ -108,7 +108,7 @@
         </div>
 
         <div id="Yontemler" class="tab-content" style="display:none;">
-            <h2 class="content-header"><i class="fas fa-microscope"></i> Yapay Zeka ve İstatistik Metotları</h2>
+            <h2 class="content-header"><i class="fas fa-microscope"></i> İstatistik ve Makine Öğrenmesi Yöntemleri</h2>
 
             <div class="module-card module-anomaly">
                 <h3>Isolation Forest ve K-Means (Anomali Tespiti)</h3>
@@ -119,12 +119,12 @@
                 </ul>
             </div>
 
-            <div class="module-card module-classifier">
-                <h3>Random Forest ve SMOTE (Sınıflandırma)</h3>
-                <p><strong>Ne İşe Yarar:</strong> Yüksek doğrulukla piksel bazında risk sınıflandırması yapar (Hastalık Analizi).</p>
+            <div class="module-card module-reference">
+                <h3>Tarla İçi Referans (Bitki Stresi)</h3>
+                <p><strong>Ne İşe Yarar:</strong> Ürüne ve döneme göre değişen sabit eşikler yerine tarlayı kendi içinde karşılaştırır.</p>
                 <ul>
-                    <li><strong>Random Forest:</strong> Çok sayıda karar ağacı kullanarak hataları minimize eder ve genel tahmin gücünü artırır.</li>
-                    <li><strong>SMOTE (Sentetik Azınlık Örneklemesi):</strong> Yüksek riskli (azınlık) parsellerin yetersiz olduğu durumlarda sentetik örnekler üreterek modelin bu kritik sınıfları doğru öğrenmesini sağlar.</li>
+                    <li><strong>Referans:</strong> Tarladaki değerlerin %95'lik diliminde kalan, yani en iyi durumdaki bitkilerin düzeyidir.</li>
+                    <li><strong>Karşılaştırma:</strong> Referansın %80'inin altında kalan yerler işaretlenir. Bu sınır saha verisiyle kalibre edilmemiştir.</li>
                 </ul>
             </div>
 
