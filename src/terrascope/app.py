@@ -15,6 +15,7 @@ from terrascope.routes import register_blueprints
 from terrascope.routes.error_handlers import register_error_handlers
 from terrascope.routes.imagery import EXTENSION_KEY
 from terrascope.routes.rate_limit import init_rate_limit
+from terrascope.routes.security_headers import init_security_headers
 from terrascope.utils.logging_config import configure_logging
 
 
@@ -52,6 +53,7 @@ def create_app(
     if imagery is not None:
         app.extensions[EXTENSION_KEY] = imagery
 
+    init_security_headers(app)
     init_rate_limit(app)
     register_blueprints(app)
     register_error_handlers(app)
