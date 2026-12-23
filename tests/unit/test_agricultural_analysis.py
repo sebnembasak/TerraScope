@@ -66,20 +66,30 @@ def test_grade_bounds(mean, letter):
     assert health_grade(mean).letter == letter
 
 
-@pytest.mark.parametrize(
-    ("slope", "expected"),
-    [(-0.05, "ortalama -0.050"), (0.05, "ortalama +0.050"), (0.005, "Sabit Trend")],
-)
-def test_trend_is_reported_in_ndvi_units(slope, expected):
-    (text,) = build_recommendations(0, slope)
-
-    assert expected in text
-    assert "%" not in text
-
-
 def test_large_bare_share_asks_for_a_field_check():
-    assert len(build_recommendations(20, 0)) == 1
-    assert "%20.1" in build_recommendations(20.1, 0)[1]
+    assert len(build_recommendations(20, None, 3)) == 1
+    assert "%20.1" in build_recommendations(20.1, None, 3)[1]
+
+
+@pytest.mark.parametrize(
+    ("means", "expected"),
+    [
+        ((0.3, 0.6, 0.45), "31.05.2025 tarihinde biten dönemde en yüksek değerindeydi (0.60)"),
+        ((0.6, 0.3, 0.5), "31.05.2025 tarihinde biten dönemde en düşük değerindeydi (0.30)"),
+        ((0.5, 0.5, 0.5), "belirgin bir artış veya düşüş eğilimi göstermiyor"),
+        ((NAN, NAN, 0.5), "en az iki bulutsuz dönem gerekir"),
+    ],
+)
+def test_first_recommendation_describes_where_the_season_is_heading(analyse, means, expected):
+    assert expected in analyse(*means)["stats"]["recommendations"][0]
+
+
+@pytest.mark.parametrize(("latest", "growing"), [(-0.03, False), (0.5, True)])
+def test_rise_over_water_or_bare_soil_is_not_called_growth(analyse, latest, growing):
+    text = analyse(-0.14, -0.1, latest)["stats"]["recommendations"][0]
+
+    assert "yükseldi" in text
+    assert ("gelişiyor" in text) is growing
 
 
 def test_report_shows_series_and_decline(analyse):

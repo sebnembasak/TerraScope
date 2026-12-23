@@ -23,4 +23,27 @@ def test_decline_is_measured_across_cloudy_periods():
 @pytest.mark.parametrize("series", [[], [0.5], [NAN, NAN]])
 def test_short_series_have_no_decline_or_trend(series):
     assert detect_declines(series) == []
-    assert detect_trend(series) == 0.0
+    assert detect_trend(series) is None
+
+
+@pytest.mark.parametrize(
+    ("series", "start", "change"),
+    [
+        ([0.28, 0.33, 0.49, 0.58, 0.585, 0.47], 4, -0.115),
+        ([0.3, 0.4, 0.5], 0, 0.2),
+        ([0.6, 0.3, 0.55], 1, 0.25),
+        ([0.3, 0.6, 0.7, 0.695], 0, 0.395),
+        ([0.5, 0.8, 0.49, 0.495], 1, -0.305),
+        ([0.3, 0.7, 0.7, 0.5], 2, -0.2),
+        ([0.3, 0.7, NAN, 0.5, NAN], 1, -0.2),
+    ],
+)
+def test_trend_starts_at_the_latest_turning_point(series, start, change):
+    trend = detect_trend(series)
+
+    assert trend.start == start
+    assert trend.change == pytest.approx(change)
+
+
+def test_small_fluctuations_are_not_a_trend():
+    assert detect_trend([0.6, 0.605, 0.598, 0.6]) is None

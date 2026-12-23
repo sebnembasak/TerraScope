@@ -17,7 +17,6 @@ from config.thresholds import (
     MAX_NDVI_CLASSES,
     NDVI_CLASSES,
     NDVI_GRADES,
-    NDVI_TREND,
     IndexClass,
 )
 from core.area import AreaLike, as_area
@@ -75,13 +74,23 @@ class Decline:
 
 
 @dataclass(frozen=True)
+class NdviTrend:
+    """Latest lasting NDVI move, from the season's highest or lowest period mean."""
+
+    start: date
+    end: date
+    start_ndvi: float
+    end_ndvi: float
+
+
+@dataclass(frozen=True)
 class AgriculturalStats:
     """Season overview; the NDVI and EVI summaries describe the clear window ending on
     ``latest_clear_end``."""
 
     periods: tuple[PeriodMean, ...]
     latest_clear_end: date
-    ndvi_trend: float
+    ndvi_trend: NdviTrend | None
     declines: tuple[Decline, ...]
     ndvi_grade: Grade
     ndvi: IndexSummary
@@ -133,28 +142,38 @@ def health_grade(mean_ndvi: float) -> Grade:
     return Grade(bound.letter, bound.label)
 
 
-def build_recommendations(bare_percent: float, ndvi_trend: float) -> tuple[str, ...]:
-    """Build recommendations from the NDVI trend and the share of bare or barely covered area."""
-    if ndvi_trend < -NDVI_TREND:
-        trend = (
-            "📉 Negatif Trend: NDVI, analiz süresince belirgin bir düşüş (dönem başına ortalama "
-            f"{ndvi_trend:+.3f}) gösteriyor. Olgunlaşma ve hasat döneminde beklenir; "
+def _describe_trend(trend: NdviTrend | None, clear_periods: int) -> str:
+    if clear_periods < MIN_SERIES_POINTS:
+        return "☁️ Eğilim için en az iki bulutsuz dönem gerekir. Tarih aralığını genişletin."
+    if trend is None:
+        return "↔️ NDVI, analiz süresince belirgin bir artış veya düşüş eğilimi göstermiyor."
+
+    since = f"{trend.start:%d.%m.%Y} tarihinde biten dönemde"
+    if trend.end_ndvi < trend.start_ndvi:
+        return (
+            f"📉 NDVI, {since} en yüksek değerindeydi ({trend.start_ndvi:.2f}); sonra "
+            f"{trend.end_ndvi:.2f} değerine düştü. Olgunlaşma ve hasat döneminde beklenir; "
             "değilse sahada kontrol edin."
         )
-    elif ndvi_trend > NDVI_TREND:
-        trend = (
-            "📈 Pozitif Trend: NDVI, analiz süresince belirgin bir artış (dönem başına ortalama "
-            f"{ndvi_trend:+.3f}) gösteriyor. Bitki örtüsü gelişiyor."
-        )
-    else:
-        trend = (
-            "↔️ Sabit Trend: NDVI, analiz süresince stabil görünüyor. "
-            "Önemli bir değişim sinyali yok."
-        )
+    rise = (
+        f"📈 NDVI, {since} en düşük değerindeydi ({trend.start_ndvi:.2f}); sonra "
+        f"{trend.end_ndvi:.2f} değerine yükseldi."
+    )
+    # Bare soil and water also fluctuate, which says nothing about plants.
+    if trend.end_ndvi <= NDVI_CLASSES[0].upper:
+        return rise
+    return f"{rise} Bitki örtüsü gelişiyor olabilir."
+
+
+def build_recommendations(
+    bare_percent: float, trend: NdviTrend | None, clear_periods: int
+) -> tuple[str, ...]:
+    """Build recommendations from the NDVI trend and the share of bare or barely covered area."""
+    trend_text = _describe_trend(trend, clear_periods)
     if bare_percent <= BARE_GROUND_ALERT_PERCENT:
-        return (trend,)
+        return (trend_text,)
     return (
-        trend,
+        trend_text,
         f"🔎 Düşük Bitki Örtüsü: Alanın %{bare_percent:.1f} kadarı çıplak toprak veya çok seyrek "
         "bitki örtüsü. Hasat edilmiş veya nadasa bırakılmış olabilir; ekili alansa sahada "
         "kontrol edin.",
@@ -193,7 +212,13 @@ class AgriculturalAnalysisService(BaseAnalysisService):
         if clear.size == 0:
             raise NoDataError(CLOUDY_MESSAGE)
         latest = int(clear[-1])
-        ndvi_trend = float(detect_trend(ndvi_series))
+        move = detect_trend(ndvi_series)
+        ndvi_trend = None
+        if move is not None:
+            ndvi_trend = NdviTrend(
+                dates[move.start], dates[move.end], ndvi_series[move.start], ndvi_series[move.end]
+            )
+        clear_periods = int(np.isfinite(ndvi_series).sum())
         declines = detect_declines(ndvi_series)
 
         # Each window holds its most recent clear observation per pixel, so the current-state
@@ -213,7 +238,9 @@ class AgriculturalAnalysisService(BaseAnalysisService):
             ndvi=ndvi,
             evi=evi,
             max_ndvi=summarize_index(max_ndvi_raster, MAX_NDVI_CLASSES),
-            recommendations=build_recommendations(ndvi.classes[0].percent, ndvi_trend),
+            recommendations=build_recommendations(
+                ndvi.classes[0].percent, ndvi_trend, clear_periods
+            ),
         )
 
         charts = {}
@@ -224,7 +251,7 @@ class AgriculturalAnalysisService(BaseAnalysisService):
         ):
             charts[f"{key}_histogram"] = histogram(raster, f"{name} Dağılımı", f"{name} Değeri")
             charts[f"{key}_heatmap"] = heatmap(raster, f"{name} Haritası", INDEX_SCALES[key])
-        if np.isfinite(ndvi_series).sum() >= MIN_SERIES_POINTS:
+        if clear_periods >= MIN_SERIES_POINTS:
             charts["series"] = index_series(
                 dates, {"NDVI": ndvi_series, "EVI": evi_series}, [i for i, _ in declines]
             )

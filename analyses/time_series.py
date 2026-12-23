@@ -1,11 +1,12 @@
 """Decline and trend detection for index time series."""
 
 from collections.abc import Sequence
+from dataclasses import dataclass
 from itertools import pairwise
 
 import numpy as np
 
-from config.thresholds import NDVI_DECLINE
+from config.thresholds import NDVI_DECLINE, NDVI_TREND
 
 
 def detect_declines(
@@ -24,16 +25,37 @@ def detect_declines(
     return [(i, change) for i, change in changes if change <= threshold]
 
 
-def detect_trend(series):
-    """Return the slope of a least-squares line through the non-NaN points."""
-    series = np.array(series)
-    x = np.arange(len(series))
-    mask = ~np.isnan(series)
-    if np.sum(mask) < 2:
-        return 0.0
+@dataclass(frozen=True)
+class Trend:
+    """Latest lasting move of a series, from its highest or lowest point to its last one."""
 
-    try:
-        coef = np.polyfit(x[mask], series[mask], 1)[0]
-        return coef
-    except np.linalg.LinAlgError:
-        return 0.0
+    start: int
+    end: int
+    change: float
+
+
+def detect_trend(series: Sequence[float], threshold: float = NDVI_TREND) -> Trend | None:
+    """Find where the series is heading, ignoring NaN points.
+
+    A single line through a whole season hides the fall after its peak, so the move is measured
+    from the most recent extreme that the last point clearly differs from.
+
+    Args:
+        series: Values at regular steps.
+        threshold: Smallest mean change per step that counts as a move.
+
+    Returns:
+        The move, or ``None`` when the series is flat or has fewer than two points.
+    """
+    clear = [(value, i) for i, value in enumerate(series) if np.isfinite(value)]
+    if not clear:
+        return None
+    last_value, last = clear[-1]
+    # On ties the later point wins, so a plateau counts as part of the peak or trough.
+    highest = max(clear)
+    lowest = min(clear, key=lambda point: (point[0], -point[1]))
+    for value, i in sorted((highest, lowest), key=lambda point: point[1], reverse=True):
+        change = last_value - value
+        if i < last and abs(change) / (last - i) > threshold:
+            return Trend(i, last, change)
+    return None

@@ -58,7 +58,8 @@ EVI_CLASSES = (
     IndexClass("Çok Yüksek Gelişim", 1.0),
 )
 
-# Uncalibrated. Mean NDVI change per composite window that counts as a trend.
+# Uncalibrated. Mean NDVI change per composite window, since the last peak or low, that counts as a
+# trend.
 NDVI_TREND = 0.01
 
 # Uncalibrated. NDVI change between two dates that counts as a decline.

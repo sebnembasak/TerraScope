@@ -17,7 +17,7 @@ vegetation, moisture, stress and change analyses for an area you draw on a map.
 | Analysis | What it does | Indices / method |
 |---|---|---|
 | **Imagery viewer** | True colour, false colour, SWIR and index visualisations for any date range | Evalscript per mode |
-| **Vegetation health** | Time series, distribution and trend of vegetation vigour | NDVI, EVI, max NDVI, decline detection, linear trend |
+| **Vegetation health** | Time series, distribution and trend of vegetation vigour | NDVI, EVI, max NDVI, decline detection, trend since the seasonal peak or low |
 | **Change detection** | Compares two periods and highlights significant declines | ΔNDVI with an absolute threshold (K-Means / Isolation Forest optional) |
 | **Chlorophyll & nitrogen** | Canopy chlorophyll status | NDRE |
 | **Moisture** | Water content and moisture anomalies | NDMI, Isolation Forest |
