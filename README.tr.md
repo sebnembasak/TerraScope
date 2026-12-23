@@ -107,6 +107,11 @@ flask --app wsgi run --debug
 | `TERRASCOPE_SECRET_KEY` | üretimde | Flask gizli anahtarı |
 | `TERRASCOPE_LOG_LEVEL` | hayır | Profilin log seviyesini değiştirir |
 | `TERRASCOPE_CORS_ORIGINS` | hayır | API'yi çağırabilecek origin'ler (virgülle ayrılmış) |
+| `TERRASCOPE_CACHE_DIR` | hayır | Görüntü önbelleği klasörü (varsayılan `.cache/rasters`) |
+| `TERRASCOPE_CACHE_MAX_MB` | hayır | Önbellek boyut sınırı, MB (varsayılan 512, `0` kapatır) |
+
+Görüntüler diskte önbelleğe alınır; aynı analiz tekrarlandığında Sentinel Hub'a yeni istek gitmez.
+Son 10 gün içinde biten pencerelerin sonuçları, yeni görüntü gelebileceği için 6 saat sonra yenilenir.
 
 ### Üretim
 
@@ -166,11 +171,11 @@ TerraScope aktif olarak geliştiriliyor. Sonuçlar tarımsal tavsiye değil, kar
 
 ## Yol haritası
 
-- Statistical API ve önbellekle daha hızlı zaman serisi
+- Statistical API ile daha hızlı zaman serisi
 - Haritada coğrafi konumlu sonuç katmanları
 - Her analiz için yapılandırılmış JSON sonuç, şablonlarla gösterim
 - Gerçek etiketli veriyle ve mekânsal çapraz doğrulamayla eğitilmiş sınıflandırıcılar
-- İstek önbelleği, hız sınırlama ve konteyner tabanlı yayın
+- Hız sınırlama ve konteyner tabanlı yayın
 - Kayıtlı parseller ve analiz geçmişi
 
 ## Teşekkür ve atıflar

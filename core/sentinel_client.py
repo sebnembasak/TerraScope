@@ -21,6 +21,7 @@ from sentinelhub import (
 
 from analyses.evalscript_utils import get_evalscript
 from core.area import AreaLike, as_area
+from core.raster_cache import RasterCache, cache_key
 from evalscripts.spectral_indices import CLEAR_PIXEL_JS
 from sentinel_hub_config import get_sentinel_hub_config
 from utils.normalizer import normalize
@@ -106,10 +107,11 @@ def _blank_outside(image: np.ndarray, area: BBoxCoords) -> np.ndarray:
 
 
 class SentinelClient:
-    """Fetch evalscript outputs and multi-index cubes with a shared configuration."""
+    """Fetch evalscript outputs and multi-index cubes through a shared disk cache."""
 
     def __init__(self) -> None:
         self._config = get_sentinel_hub_config()
+        self._cache = RasterCache.from_env()
 
     def fetch(
         self,
@@ -129,8 +131,10 @@ class SentinelClient:
         Returns:
             An ``(H, W)`` or ``(H, W, C)`` array, or an empty array when nothing is returned.
         """
-        data = self._request(bbox_coords, start_date, end_date, get_evalscript(mode)).get_data()
-        return _blank_outside(data[0], bbox_coords) if data else np.array([])
+        (raster,) = self._download(
+            bbox_coords, [(start_date, end_date, get_evalscript(mode))], max_threads=1
+        )
+        return _blank_outside(raster, bbox_coords)
 
     def fetch_many(
         self,
@@ -145,15 +149,37 @@ class SentinelClient:
         """
         if not queries:
             return []
-        requests = [
-            self._request(bbox_coords, q.start_date, q.end_date, get_evalscript(q.index))
-            for q in queries
-        ]
-        client = SentinelHubDownloadClient(config=self._config)
-        data = client.download(
-            [request.download_list[0] for request in requests], max_threads=max_threads
+        return self._download(
+            bbox_coords,
+            [(q.start_date, q.end_date, get_evalscript(q.index)) for q in queries],
+            max_threads,
         )
-        return [np.asarray(item) for item in data]
+
+    def _download(
+        self,
+        bbox_coords: BBoxCoords,
+        jobs: Sequence[tuple[str, str, str]],
+        max_threads: int,
+    ) -> list[np.ndarray]:
+        """Resolve ``(start_date, end_date, evalscript)`` jobs, requesting only cache misses."""
+        downloads = [self._request(bbox_coords, *job).download_list[0] for job in jobs]
+        keys = [cache_key({"url": d.url, "body": d.post_values}) for d in downloads]
+        rasters: dict[int, np.ndarray] = {}
+        if self._cache is not None:
+            for i, (_, end_date, _) in enumerate(jobs):
+                cached = self._cache.get(keys[i], datetime.date.fromisoformat(end_date))
+                if cached is not None:
+                    rasters[i] = cached
+
+        missing = [i for i in range(len(jobs)) if i not in rasters]
+        if missing:
+            client = SentinelHubDownloadClient(config=self._config)
+            results = client.download([downloads[i] for i in missing], max_threads=max_threads)
+            for i, result in zip(missing, results, strict=True):
+                rasters[i] = np.asarray(result)
+                if self._cache is not None:
+                    self._cache.put(keys[i], rasters[i])
+        return [rasters[i] for i in range(len(jobs))]
 
     def _request(
         self,
@@ -196,12 +222,9 @@ class SentinelClient:
         date_obj = datetime.datetime.strptime(target_date, "%Y-%m-%d")
         start_date = (date_obj - datetime.timedelta(days=lookback_days)).strftime("%Y-%m-%d")
 
-        request = self._request(bbox_coords, start_date, target_date, _CUBE_EVALSCRIPT)
-        data = request.get_data()
-        if not data:
-            return None
-
-        img = data[0]
+        (img,) = self._download(
+            bbox_coords, [(start_date, target_date, _CUBE_EVALSCRIPT)], max_threads=1
+        )
         if np.all(np.isnan(img[..., 0])):
             return None
 

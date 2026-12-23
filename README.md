@@ -106,6 +106,11 @@ flask --app wsgi run --debug
 | `TERRASCOPE_SECRET_KEY` | in production | Flask secret key |
 | `TERRASCOPE_LOG_LEVEL` | no | Overrides the profile's log level |
 | `TERRASCOPE_CORS_ORIGINS` | no | Comma-separated origins allowed to call the API |
+| `TERRASCOPE_CACHE_DIR` | no | Raster cache directory (default `.cache/rasters`) |
+| `TERRASCOPE_CACHE_MAX_MB` | no | Raster cache size limit in MB (default 512, `0` disables it) |
+
+Rasters are cached on disk, so repeating an analysis sends no new Sentinel Hub request. Results for
+windows that ended within the last 10 days expire after 6 hours, because new scenes may still arrive.
 
 ### Production
 
@@ -187,11 +192,11 @@ agronomic advice:
 
 ## Roadmap
 
-- Faster time series via the Statistical API and response caching
+- Faster time series via the Statistical API
 - Georeferenced result layers on the map
 - Structured JSON results for every analysis, rendered by templates
 - Classifiers trained on real labelled data with spatial cross-validation
-- Request caching, rate limiting and a containerised deployment
+- Rate limiting and a containerised deployment
 - Saved parcels and analysis history
 
 ## Acknowledgements
