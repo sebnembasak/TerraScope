@@ -1,8 +1,9 @@
 from __future__ import annotations
 
-from flask import Blueprint, jsonify, render_template
+from flask import Blueprint, render_template
 from flask.typing import ResponseReturnValue
 
+from routes.reports import report_response
 from routes.schemas import GreenCityRequest, parse_body
 from services.green_city_service import GreenCityService
 
@@ -17,7 +18,7 @@ def green_city_page() -> ResponseReturnValue:
 @bp.post("/green_city_analysis")
 def green_city_analysis() -> ResponseReturnValue:
     params = parse_body(GreenCityRequest)
-    html = GreenCityService().analyze(
+    result = GreenCityService().analyze(
         params.area, params.start_date.isoformat(), params.end_date.isoformat(), params.mode
     )
-    return jsonify({"analysis_html": html})
+    return report_response("green_city.html", result)

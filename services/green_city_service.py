@@ -1,9 +1,12 @@
 """Urban and land-cover analyses: barren soil, landslides, forest loss and green space."""
 
+from dataclasses import dataclass
+
 from analyses.plot_utils import generate_image
-from core.area import as_area
+from core.area import AreaLike, as_area
 from core.sentinel_client import fetch_data
 from services.base_service import BaseAnalysisService
+from services.results import AnalysisResult
 
 # Each mode's evalscript returns a ready-made RGB visualisation, so the report shows the
 # rendered map rather than statistics over colour values.
@@ -18,15 +21,22 @@ _MODES: dict[str, tuple[str, str]] = {
 }
 
 
+@dataclass(frozen=True)
+class LandCoverStats:
+    """Description of a rendered land-cover visualisation."""
+
+    mode: str
+    title: str
+    description: str
+    area_km2: float
+
+
 class GreenCityService(BaseAnalysisService):
-    def analyze(self, bbox_coords, start_date, end_date, mode):
-        """Render the visualisation selected by ``mode`` and return its HTML report."""
+    def analyze(
+        self, bbox_coords: AreaLike, start_date: str, end_date: str, mode: str
+    ) -> AnalysisResult[LandCoverStats]:
+        """Render the visualisation selected by ``mode``."""
         title, description = _MODES[mode]
         image = generate_image(fetch_data(bbox_coords, start_date, end_date, mode), title)
-        area_size = as_area(bbox_coords).area_km2
-        return f"""
-    <h3>{title}</h3>
-    <p>{description}</p>
-    <p><b>Analiz Alanı:</b> {area_size:.2f} km²</p>
-    <img src="data:image/png;base64,{image}" alt="{title}">
-    """
+        stats = LandCoverStats(mode, title, description, as_area(bbox_coords).area_km2)
+        return AnalysisResult(stats, {"map": image})

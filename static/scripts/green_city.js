@@ -29,7 +29,7 @@ document.getElementById('green-sentinel-form').addEventListener('submit', async 
         if (!response.ok) {
             throw new Error(data.error || `Sunucu hatası (${response.status})`);
         }
-        results.innerHTML = data.analysis_html;
+        results.innerHTML = data.report_html;
     } catch (error) {
         results.textContent = `Hata: ${error.message}`;
     }

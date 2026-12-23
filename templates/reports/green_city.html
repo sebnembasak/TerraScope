@@ -1,0 +1,5 @@
+{% from "reports/_macros.html" import chart %}
+<h3>{{ stats.title }}</h3>
+<p>{{ stats.description }}</p>
+<p><b>Analiz Alanı:</b> {{ "%.2f"|format(stats.area_km2) }} km²</p>
+{{ chart(charts.map, stats.title) }}
