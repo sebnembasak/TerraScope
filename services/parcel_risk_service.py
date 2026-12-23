@@ -1,17 +1,66 @@
 """Crop- and growth-stage-aware parcel risk report."""
 
 import base64
+from collections.abc import Mapping
+from dataclasses import dataclass
+from datetime import date
 from io import BytesIO
+from typing import Literal
 
 import matplotlib.pyplot as plt
 import numpy as np
 import seaborn as sns
 
+from core.area import AreaLike
 from core.sentinel_client import SentinelClient
 from services.base_service import BaseAnalysisService
 from services.config_data import CROP_CALENDAR_TR
 from services.crop_analytics import crop_analyzer_factory
+from services.results import AnalysisResult
 from utils.errors import NoDataError
+
+RiskLevel = Literal["low", "medium", "high"]
+
+
+@dataclass(frozen=True)
+class ParcelRiskStats:
+    """Rule-based risk assessment of one parcel; ``risk_score`` ranges from 0 to 100."""
+
+    crop: str
+    analysis_date: date
+    stage: str
+    region: str
+    risk_score: int
+    risk_level: RiskLevel
+    diagnosis: str
+    findings: tuple[str, ...]
+    index_means: Mapping[str, float]
+
+
+@dataclass(frozen=True)
+class _IndexMap:
+    index: str
+    style: tuple[str, str, float, float]
+
+
+_NDVI_MAP = _IndexMap("ndvi", ("Bitki Sağlığı (NDVI)", "RdYlGn", 0.0, 1.0))
+# Crops without an entry show NDVI and its deviation from the parcel mean.
+_CROP_MAPS = {
+    "pamuk": (
+        _IndexMap("ndre", ("NDRE (Azot/Klorofil Haritası)", "YlGn", 0.2, 0.6)),
+        _IndexMap("ndvi", ("Referans NDVI Haritası", "RdYlGn", 0.0, 1.0)),
+    ),
+    "aycicegi": (
+        _IndexMap("ndmi", ("NDMI (Nem İçeriği Haritası)", "RdBu", -0.2, 0.4)),
+        _IndexMap("ndvi", ("Vejetasyon Haritası (NDVI)", "RdYlGn", 0.0, 1.0)),
+    ),
+}
+
+
+def _risk_level(score: int) -> RiskLevel:
+    if score > 75:
+        return "high"
+    return "medium" if score > 40 else "low"
 
 
 class AdvancedParcelRiskService(BaseAnalysisService):
@@ -42,93 +91,52 @@ class AdvancedParcelRiskService(BaseAnalysisService):
         plt.close()
         return base64.b64encode(buf.getvalue()).decode("utf-8")
 
-    def analyze_parcel(self, bbox, crop_type, date):
-        """Assess the parcel for ``crop_type`` on ``date`` and return an HTML report."""
-        data_cube = self.client.fetch_cube(bbox, date)
+    def analyze(
+        self, bbox: AreaLike, crop_type: str, analysis_date: date
+    ) -> AnalysisResult[ParcelRiskStats]:
+        """Assess the parcel for ``crop_type`` on ``analysis_date``.
 
-        if data_cube is None:
+        Raises:
+            NoDataError: If no pixel has a clear observation before the date.
+        """
+        day = analysis_date.isoformat()
+        cube = self.client.fetch_cube(bbox, day)
+        if cube is None:
             raise NoDataError(
                 "Belirtilen bölge ve tarih için uygun uydu görüntüsü bulunamadı "
                 "(bulutluluk yüksek olabilir)."
             )
 
-        analyzer = crop_analyzer_factory(crop_type, data_cube, date)
-        analysis_result = analyzer.analyze()
+        assessment = crop_analyzer_factory(crop_type, cube, day).analyze()
+        index_means = dict(assessment["stats"])
+        stage = index_means.pop("stage")
+        stats = ParcelRiskStats(
+            crop=assessment["crop"],
+            analysis_date=analysis_date,
+            stage=stage,
+            region=CROP_CALENDAR_TR[crop_type]["region_default"],
+            risk_score=assessment["score"],
+            risk_level=_risk_level(assessment["score"]),
+            diagnosis=assessment["diagnosis"],
+            findings=tuple(assessment["details"]),
+            index_means=index_means,
+        )
+        return AnalysisResult(stats, self._render_maps(crop_type, cube, index_means))
 
-        # Each crop is shown through its most diagnostic index.
-        visuals = {}
-
-        if crop_type.lower() in ["pamuk", "cotton"]:
-            visuals["primary"] = self._generate_heatmap_b64(
-                data_cube["ndre"], "NDRE (Azot/Klorofil Haritası)", "YlGn", 0.2, 0.6
-            )
-            visuals["secondary"] = self._generate_heatmap_b64(
-                data_cube["ndvi"], "Referans NDVI Haritası", "RdYlGn", 0.0, 1.0
-            )
-        elif crop_type.lower() in ["aycicegi", "sunflower"]:
-            visuals["primary"] = self._generate_heatmap_b64(
-                data_cube["ndmi"], "NDMI (Nem İçeriği Haritası)", "RdBu", -0.2, 0.4
-            )
-            visuals["secondary"] = self._generate_heatmap_b64(
-                data_cube["ndvi"], "Vejetasyon Haritası (NDVI)", "RdYlGn", 0.0, 1.0
-            )
+    def _render_maps(
+        self, crop_type: str, cube: Mapping[str, np.ndarray], index_means: Mapping[str, float]
+    ) -> dict[str, str]:
+        """Render the crop's most diagnostic index and a supporting map."""
+        primary, secondary = _CROP_MAPS.get(crop_type, (_NDVI_MAP, None))
+        maps = {"primary": self._generate_heatmap_b64(cube[primary.index], *primary.style)}
+        if secondary is not None:
+            maps["secondary"] = self._generate_heatmap_b64(cube[secondary.index], *secondary.style)
         else:
-            visuals["primary"] = self._generate_heatmap_b64(
-                data_cube["ndvi"], "Bitki Sağlığı (NDVI)", "RdYlGn", 0.0, 1.0
+            maps["secondary"] = self._generate_heatmap_b64(
+                cube["ndvi"] - index_means["ndvi_mean"],
+                "Varyasyon/Anomali Haritası",
+                "bwr",
+                -0.2,
+                0.2,
             )
-            mean_val = analysis_result["stats"].get("ndvi_mean", 0.5)
-            anomaly_map = data_cube["ndvi"] - mean_val
-            visuals["secondary"] = self._generate_heatmap_b64(
-                anomaly_map, "Varyasyon/Anomali Haritası", "bwr", -0.2, 0.2
-            )
-
-        risk_score = analysis_result["score"]
-        risk_color = "#28a745"
-        if risk_score > 75:
-            risk_color = "#dc3545"
-        elif risk_score > 40:
-            risk_color = "#ffc107"
-
-        html_report = f"""
-        <div class="analysis-report" style="font-family: Arial, sans-serif; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
-            <h2 style="color: #333; border-bottom: 2px solid {risk_color}; padding-bottom: 10px;">
-                Tarımsal Parsel Risk Analizi: {analysis_result["crop"].upper()}
-            </h2>
-
-            <div style="display: flex; justify-content: space-between; margin-top: 20px;">
-                <div style="width: 48%;">
-                    <div style="background-color: {risk_color}; color: white; padding: 15px; border-radius: 5px; text-align: center;">
-                        <h3 style="margin:0;">Risk Skoru</h3>
-                        <div style="font-size: 3em; font-weight: bold;">{risk_score}/100</div>
-                        <div>{analysis_result["diagnosis"]}</div>
-                    </div>
-
-                    <div style="margin-top: 20px;">
-                        <h4 style="color: #555;"><i class="fas fa-clipboard-list"></i> Tespitler ve Öneriler</h4>
-                        <ul style="background-color: #f9f9f9; padding: 15px 15px 15px 30px; border-radius: 5px;">
-                            {"".join(f'<li style="margin-bottom: 8px;">{msg}</li>' for msg in analysis_result["details"])}
-                        </ul>
-                    </div>
-
-                    <div style="margin-top: 20px; font-size: 0.9em; color: #666;">
-                        <p><strong>Analiz Tarihi:</strong> {date}</p>
-                        <p><strong>Fenolojik Evre:</strong> {analysis_result["stats"].get("stage", "Bilinmiyor")}</p>
-                        <p><strong>Bölge:</strong> {CROP_CALENDAR_TR.get(crop_type.lower(), {}).get("region_default", "Genel")}</p>
-                    </div>
-                </div>
-
-                <div style="width: 48%;">
-                    <div style="margin-bottom: 20px;">
-                        <h4 style="text-align: center;">Birincil Analiz Haritası</h4>
-                        {f'<img src="data:image/png;base64,{visuals["primary"]}" style="width: 100%; border-radius: 5px; border: 1px solid #eee;" />' if visuals["primary"] else "<p>Görüntü Yok</p>"}
-                    </div>
-                    <div>
-                        <h4 style="text-align: center;">Destekleyici İndeks</h4>
-                        {f'<img src="data:image/png;base64,{visuals["secondary"]}" style="width: 100%; border-radius: 5px; border: 1px solid #eee;" />' if visuals["secondary"] else "<p>Görüntü Yok</p>"}
-                    </div>
-                </div>
-            </div>
-        </div>
-        """
-
-        return {"status": "success", "html_report": html_report, "raw_data": analysis_result}
+        return {name: image for name, image in maps.items() if image is not None}

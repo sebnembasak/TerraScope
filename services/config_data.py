@@ -4,7 +4,9 @@ Calendars are generalised for the main growing region of each crop in Turkey; da
 (month, day) tuples.
 """
 
-CROP_CALENDAR_TR = {
+from typing import Any
+
+CROP_CALENDAR_TR: dict[str, dict[str, Any]] = {
     "bugday": {
         "region_default": "Ic_Anadolu",
         "planting": (10, 1),

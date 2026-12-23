@@ -40,8 +40,8 @@ document.addEventListener('DOMContentLoaded', function() {
 
                 const data = await response.json().catch(() => ({}));
 
-                if (response.ok && data.status === 'success') {
-                    reportArea.innerHTML = data.html_report;
+                if (response.ok) {
+                    reportArea.innerHTML = data.report_html;
                     reportArea.scrollIntoView({ behavior: 'smooth' });
                 } else {
                     reportArea.innerHTML = `

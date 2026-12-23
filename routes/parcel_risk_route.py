@@ -1,8 +1,9 @@
 from __future__ import annotations
 
-from flask import Blueprint, jsonify, render_template
+from flask import Blueprint, render_template
 from flask.typing import ResponseReturnValue
 
+from routes.reports import report_response
 from routes.schemas import ParcelRiskRequest, parse_body
 from services.parcel_risk_service import AdvancedParcelRiskService
 
@@ -17,7 +18,5 @@ def parcel_risk_page() -> ResponseReturnValue:
 @bp.post("/parcel_risk")
 def parcel_risk() -> ResponseReturnValue:
     params = parse_body(ParcelRiskRequest)
-    result = AdvancedParcelRiskService().analyze_parcel(
-        bbox=params.area, crop_type=params.crop_type, date=params.end_date.isoformat()
-    )
-    return jsonify(result)
+    result = AdvancedParcelRiskService().analyze(params.area, params.crop_type, params.end_date)
+    return report_response("parcel_risk.html", result)
