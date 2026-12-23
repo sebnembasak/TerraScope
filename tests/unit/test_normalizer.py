@@ -5,7 +5,7 @@ import warnings
 import numpy as np
 import pytest
 
-from utils.normalizer import INDEX_RANGES, normalize, normalize_msi, normalize_nbr
+from utils.normalizer import INDEX_RANGES, normalize
 
 
 def test_single_outlier_does_not_rescale_image() -> None:
@@ -60,10 +60,3 @@ def test_index_name_is_case_insensitive() -> None:
 def test_unknown_index_raises() -> None:
     with pytest.raises(ValueError, match="Unknown index"):
         normalize([0.1], "savi")
-
-
-def test_named_wrappers_match_generic_function() -> None:
-    data = np.array([-3.0, 0.4, 5.0])
-
-    np.testing.assert_array_equal(normalize_nbr(data), normalize(data, "nbr"))
-    np.testing.assert_array_equal(normalize_msi(data), normalize(data, "msi"))

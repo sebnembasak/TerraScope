@@ -24,18 +24,12 @@ loadStylesheet('https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leafle
 loadScript('https://unpkg.com/leaflet@1.7.1/dist/leaflet.js', function() {
     loadScript('https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.js', function() {
 
-        const isParcelRiskPage = !!document.querySelector('script[src*="parcel_risk_analysis.js"]');
-
-        const defaultCenter = isParcelRiskPage ? [39.93, 32.85] : [39.93, 32.85];
-        const defaultZoom = isParcelRiskPage ? 10 : 10;
-
-        var map = L.map('map').setView(defaultCenter, defaultZoom);
+        var map = L.map('map').setView([39.93, 32.85], 10);
 
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
             maxZoom: 18,
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         }).addTo(map);
-
-        window.map = map;
 
         var drawnItems = new L.FeatureGroup();
         map.addLayer(drawnItems);
@@ -46,7 +40,8 @@ loadScript('https://unpkg.com/leaflet@1.7.1/dist/leaflet.js', function() {
                 polyline: false,
                 rectangle: true,
                 circle: false,
-                marker: false
+                marker: false,
+                circlemarker: false
             },
             edit: {
                 featureGroup: drawnItems

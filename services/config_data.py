@@ -78,14 +78,3 @@ THRESHOLDS = {
         "ndmi_silking_min": 0.15,
     },
 }
-
-VISUALIZATION_PARAMS = {
-    "ndvi": {"min": 0.0, "max": 1.0, "cmap": "RdYlGn"},
-    "ndre": {"min": 0.2, "max": 0.6, "cmap": "YlGn"},
-    "ndmi": {"min": -0.2, "max": 0.4, "cmap": "RdBu"},
-    "risk_map": {
-        "min": 0,
-        "max": 100,
-        "cmap": "RdYlGn_r",
-    },
-}

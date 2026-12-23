@@ -10,7 +10,6 @@ def _blueprints() -> tuple[Blueprint, ...]:
     from routes import (
         agricultural_analysis_routes,
         contact_routes,
-        data_analysis_routes,
         disease_risk_route,
         education_routes,
         fire_analysis_routes,
@@ -29,7 +28,6 @@ def _blueprints() -> tuple[Blueprint, ...]:
         home_routes.bp,
         education_routes.bp,
         contact_routes.bp,
-        data_analysis_routes.bp,
         health_routes.bp,
         get_satellite_image_routes.bp,
         agricultural_analysis_routes.bp,

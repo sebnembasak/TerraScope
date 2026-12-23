@@ -48,38 +48,3 @@ def normalize(data: npt.ArrayLike, index: str) -> FloatArray:
     values = np.array(data, dtype=np.float32)
     values[~np.isfinite(values)] = np.nan
     return np.clip(values, low, high)
-
-
-def normalize_ndvi(data: npt.ArrayLike) -> FloatArray:
-    """Normalise an NDVI raster."""
-    return normalize(data, "ndvi")
-
-
-def normalize_ndre(data: npt.ArrayLike) -> FloatArray:
-    """Normalise an NDRE raster."""
-    return normalize(data, "ndre")
-
-
-def normalize_ndmi(data: npt.ArrayLike) -> FloatArray:
-    """Normalise an NDMI raster."""
-    return normalize(data, "ndmi")
-
-
-def normalize_nbr(data: npt.ArrayLike) -> FloatArray:
-    """Normalise an NBR raster."""
-    return normalize(data, "nbr")
-
-
-def normalize_evi(data: npt.ArrayLike) -> FloatArray:
-    """Normalise an EVI raster."""
-    return normalize(data, "evi")
-
-
-def normalize_msi(data: npt.ArrayLike) -> FloatArray:
-    """Normalise an MSI raster."""
-    return normalize(data, "msi")
-
-
-def normalize_dnbr(data: npt.ArrayLike) -> FloatArray:
-    """Normalise a dNBR raster."""
-    return normalize(data, "dnbr")

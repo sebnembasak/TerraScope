@@ -18,7 +18,6 @@ Direction = Literal["negative", "positive", "both"]
 # as a significant vegetation decline in change-detection practice; smaller shifts are
 # within the range of phenology, illumination and residual atmospheric noise.
 NDVI_DECLINE_THRESHOLD = -0.15
-ROBUST_Z_THRESHOLD = -2.0
 
 # Scales the median absolute deviation to the standard deviation of a normal distribution.
 _MAD_TO_STD = 1.4826

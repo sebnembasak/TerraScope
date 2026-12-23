@@ -13,10 +13,6 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
     <link rel="stylesheet" href="{{ url_for('static', filename='styles/agri_base.css') }}">
-
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css"
-          xintegrity="sha512-Rksm5RenBEKSFL7qBL+tGdsAhmB+I6+sILuKjsdIqHE6C+EW2V8LjT+bVpWc8QtA+VDMccK6ymwM8k+z9SPlkGg=="
-          crossorigin=""/>
 </head>
 <body>
 
@@ -39,10 +35,6 @@
     </div>
 </footer>
 
-    <script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"
-            xintegrity="sha512-XQoYMqMTK8LvdxFBxH5tI85fB39S3lB6j3lC0N2Xn5s1/s11z+r9jP0K5G2zP2f1t1l3V9g9"
-            crossorigin=""></script>
-    <script src="{{ url_for('static', filename='scripts/main.js') }}"></script>
     {% block scripts %}{% endblock %}
 </body>
 </html>

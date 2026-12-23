@@ -16,7 +16,6 @@ PAGES = [
     "/",
     "/education",
     "/contact",
-    "/data_analyze",
     "/agricultural_analysis",
     "/disease_risk",
     "/fire_analysis",

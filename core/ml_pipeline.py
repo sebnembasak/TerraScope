@@ -132,13 +132,6 @@ class MLPipeline:
         self._model = joblib.load(path)
         self._model_path = path
 
-    @classmethod
-    def from_file(cls, path: str) -> MLPipeline:
-        """Create a pipeline from a persisted model."""
-        instance = cls()
-        instance.load(path)
-        return instance
-
     @property
     def is_fitted(self) -> bool:
         return self._model is not None

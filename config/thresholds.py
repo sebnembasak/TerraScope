@@ -138,11 +138,3 @@ def get_thresholds(crop_type: str, region: str | None = None) -> dict:
     if region and region in crop:
         return crop[region]
     return crop["default"]
-
-
-VISUALIZATION_PARAMS: dict = {
-    "ndvi": {"min": 0.0, "max": 1.0, "cmap": "RdYlGn"},
-    "ndre": {"min": 0.2, "max": 0.6, "cmap": "YlGn"},
-    "ndmi": {"min": -0.2, "max": 0.4, "cmap": "RdBu"},
-    "risk_map": {"min": 0, "max": 100, "cmap": "RdYlGn_r"},
-}

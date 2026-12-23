@@ -1,7 +1,7 @@
 """Urban and land-cover analyses: barren soil, landslides, forest loss and green space."""
 
-from analyses.analysis_functions import calculate_area_size
 from analyses.plot_utils import generate_image
+from core.area import as_area
 from core.sentinel_client import fetch_data
 from services.base_service import BaseAnalysisService
 
@@ -23,7 +23,7 @@ class GreenCityService(BaseAnalysisService):
         """Render the visualisation selected by ``mode`` and return its HTML report."""
         title, description = _MODES[mode]
         image = generate_image(fetch_data(bbox_coords, start_date, end_date, mode), title)
-        area_size = calculate_area_size(bbox_coords)
+        area_size = as_area(bbox_coords).area_km2
         return f"""
     <h3>{title}</h3>
     <p>{description}</p>

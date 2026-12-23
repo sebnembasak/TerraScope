@@ -7,8 +7,8 @@ from io import BytesIO
 import numpy as np
 from matplotlib import pyplot as plt
 
-from analyses.analysis_functions import detect_anomalies, detect_trend
 from analyses.plot_utils import plot_heatmap, plot_histogram
+from analyses.time_series import detect_anomalies, detect_trend
 from analyses.time_windows import series_windows
 from core.area import as_area
 from core.sentinel_client import IndexQuery

@@ -3,7 +3,7 @@ from __future__ import annotations
 from flask import Blueprint, jsonify
 from flask.typing import ResponseReturnValue
 
-from analyses.analysis_functions import calculate_area_size
+from core.area import as_area
 from routes.schemas import SatelliteImageRequest, parse_body
 from services.image_fetcher import ImageFetcher
 from utils.errors import InvalidRequestError
@@ -21,4 +21,4 @@ def get_image() -> ResponseReturnValue:
     except ValueError as exc:
         # The evalscript registry raises ValueError for modes it does not know.
         raise InvalidRequestError(f"Desteklenmeyen görüntü modu: {params.mode!r}.") from exc
-    return jsonify({"image": image, "area_size": calculate_area_size(params.area)})
+    return jsonify({"image": image, "area_size": as_area(params.area).area_km2})
