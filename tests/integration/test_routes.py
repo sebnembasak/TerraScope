@@ -35,6 +35,13 @@ def test_pages_render(client: FlaskClient, path: str) -> None:
     assert client.get(path).status_code == 200
 
 
+def test_contact_page_collects_no_personal_data(client: FlaskClient) -> None:
+    page = client.get("/contact").get_data(as_text=True)
+
+    assert "<form" not in page
+    assert 'href="https://github.com/sebnembasak"' in page
+
+
 def test_every_page_is_covered(app: Flask) -> None:
     pages = {rule.rule for rule in app.url_map.iter_rules() if "GET" in (rule.methods or ())}
 
