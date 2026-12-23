@@ -1,0 +1,30 @@
+{% from "reports/_macros.html" import chart, day %}
+<h3>Yangın Analizi</h3>
+<p>Yangın öncesi: {{ day(stats.pre_fire.start) }} – {{ day(stats.pre_fire.end) }} ·
+   Yangın sonrası: {{ day(stats.post_fire.start) }} – {{ day(stats.post_fire.end) }}</p>
+
+<h4>Yangın Şiddeti</h4>
+{{ chart(charts.severity, "Yangın şiddeti haritası") }}
+<table>
+    <tr><th>Sınıf</th><th>Pay</th><th>Alan</th></tr>
+    {% for item in stats.severity %}
+    <tr>
+        <td><span style="display:inline-block;width:12px;height:12px;background:{{ item.color }};margin-right:6px"></span>{{ item.label }}</td>
+        <td>%{{ "%.2f"|format(item.percent) }}</td>
+        <td>{{ "%.2f"|format(item.area_km2) }} km²</td>
+    </tr>
+    {% endfor %}
+</table>
+
+<h4>dNBR Haritası</h4>
+{{ chart(charts.dnbr, "dNBR haritası") }}
+
+<h4>Yanmış Alan Görünümü</h4>
+{{ chart(charts.burned_area, "Yanmış alan görünümü") }}
+
+<h4>Özet</h4>
+<p>Toplam alan: {{ "%.2f"|format(stats.total_area_km2) }} km²</p>
+<p>Bulutsuz analiz edilen alan: {{ "%.2f"|format(stats.analysed_area_km2) }} km²
+   (%{{ "%.1f"|format(stats.analysed_percent) }})</p>
+<p>Yanmış alan (dNBR ≥ 0.1): {{ "%.2f"|format(stats.burned_area_km2) }} km²
+   (%{{ "%.2f"|format(stats.burned_percent) }})</p>

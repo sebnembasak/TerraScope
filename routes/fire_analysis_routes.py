@@ -1,8 +1,9 @@
 from __future__ import annotations
 
-from flask import Blueprint, jsonify, render_template
+from flask import Blueprint, render_template
 from flask.typing import ResponseReturnValue
 
+from routes.reports import report_response
 from routes.schemas import FireAnalysisRequest, parse_body
 from services.fire_analysis_service import FireAnalysisService
 
@@ -17,5 +18,5 @@ def fire_analysis_page() -> ResponseReturnValue:
 @bp.post("/fire_analysis")
 def fire_analysis() -> ResponseReturnValue:
     params = parse_body(FireAnalysisRequest)
-    html = FireAnalysisService().analyze(params.area, params.fire_date.isoformat())
-    return jsonify({"fire_analysis_results": html})
+    result = FireAnalysisService().analyze(params.area, params.fire_date)
+    return report_response("fire.html", result)

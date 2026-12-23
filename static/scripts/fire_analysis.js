@@ -34,7 +34,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
             const data = await response.json();
 
-            resultsDiv.innerHTML = data.fire_analysis_results || '<p class="empty-state">Analiz sonucu alınamadı.</p>';
+            resultsDiv.innerHTML = data.report_html || '<p class="empty-state">Analiz sonucu alınamadı.</p>';
 
         } catch (error) {
             console.error('Error:', error);

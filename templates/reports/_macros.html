@@ -1,0 +1,7 @@
+{% macro chart(image, alt) -%}
+<img src="data:image/png;base64,{{ image }}" alt="{{ alt }}">
+{%- endmacro %}
+
+{% macro day(value) -%}
+{{ value.strftime("%d.%m.%Y") }}
+{%- endmacro %}
