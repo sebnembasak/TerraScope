@@ -15,6 +15,7 @@ from analyses.anomaly_detection import (
 from analyses.plot_utils import save_heatmap_base64, save_histogram_base64
 from core.area import AreaLike
 from core.sentinel_client import fetch_index
+from services.coverage import require_mostly_clear
 from utils.errors import InvalidRequestError, NoDataError
 
 DEFAULT_METHOD = "threshold"
@@ -55,8 +56,6 @@ def _difference_map(earlier: np.ndarray, later: np.ndarray) -> np.ndarray:
 
     diff = np.asarray(later, dtype=np.float64) - np.asarray(earlier, dtype=np.float64)
     diff[~np.isfinite(diff)] = np.nan
-    if not np.any(np.isfinite(diff)):
-        raise NoDataError()
     return diff
 
 
@@ -186,13 +185,14 @@ def ndvi_anomaly_analysis(
 
     Raises:
         InvalidRequestError: Unknown method or contamination outside ``(0, 0.5]``.
-        NoDataError: Missing, mismatched or fully invalid imagery.
+        NoDataError: Missing or mismatched imagery, or most of the area not clear in both periods.
     """
     contamination = _validate_parameters(method, contamination)
 
     earlier = fetch_index(bbox, start_date_1, end_date_1, "ndvi")
     later = fetch_index(bbox, start_date_2, end_date_2, "ndvi")
     diff_map = _difference_map(earlier, later)
+    require_mostly_clear(diff_map, bbox)
 
     anomaly_mask = _DETECTORS[method](diff_map, contamination)
     stats = compute_change_stats(diff_map, anomaly_mask)

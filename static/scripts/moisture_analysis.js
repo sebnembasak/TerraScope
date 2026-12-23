@@ -38,7 +38,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     <table>
                         <tr><td>Ortalama NDMI:</td><td><strong style="font-size: 1.1em; color: var(--info-color);">${data.stats.mean_ndmi}</strong></td></tr>
                         <tr><td>Standart Sapma:</td><td>${data.stats.std_ndmi}</td></tr>
-                        <tr><td>Anomali Oranı:</td><td><strong style="color: var(--danger-color);">%${data.stats.anomaly_ratio_percent}</strong></td></tr>
+                        <tr><td>Kuru Alan Oranı:</td><td><strong style="color: var(--danger-color);">%${data.stats.dry_area_percent}</strong></td></tr>
+                        <tr><td>Aşırı Nemli Alan Oranı:</td><td>%${data.stats.wet_area_percent}</td></tr>
+                        <tr><td>Bitkili Alan Oranı:</td><td>%${data.stats.vegetated_percent}</td></tr>
                     </table>
                 `;
 

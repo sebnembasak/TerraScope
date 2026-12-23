@@ -8,6 +8,7 @@ from analyses.plot_utils import save_heatmap_base64
 from analyses.time_windows import lookback_window
 from core.sentinel_client import IndexQuery
 from services.base_service import BaseAnalysisService
+from services.coverage import require_mostly_clear
 from utils.errors import NoDataError
 
 
@@ -26,17 +27,18 @@ class YieldForecastService(BaseAnalysisService):
 
         Current NDVI is the latest clear observation in the window ending on ``current_date``;
         the reference is the maximum clear NDVI over the historical period.
+
+        Raises:
+            NoDataError: If most of the area is not clear in both periods or nothing in it is
+                vegetated.
         """
         current_start, current_end = lookback_window(date.fromisoformat(current_date))
-        current_ndvi, max_ndvi = (
-            _mask_non_vegetation(raster)
-            for raster in self.fetch_indices(
-                bbox,
-                [
-                    IndexQuery(current_start.isoformat(), current_end.isoformat(), "ndvi"),
-                    IndexQuery(historical_start_date, historical_end_date, "max_ndvi"),
-                ],
-            )
+        current_ndvi, max_ndvi = self.fetch_indices(
+            bbox,
+            [
+                IndexQuery(current_start.isoformat(), current_end.isoformat(), "ndvi"),
+                IndexQuery(historical_start_date, historical_end_date, "max_ndvi"),
+            ],
         )
 
         if current_ndvi.ndim != 2 or max_ndvi.ndim != 2:
@@ -45,10 +47,12 @@ class YieldForecastService(BaseAnalysisService):
                 f"{current_ndvi.shape} ve {max_ndvi.shape}"
             )
 
-        if np.all(np.isnan(current_ndvi)) or np.all(np.isnan(max_ndvi)):
+        require_mostly_clear(current_ndvi + max_ndvi, bbox)
+        current_ndvi = _mask_non_vegetation(current_ndvi)
+        max_ndvi = _mask_non_vegetation(max_ndvi)
+        if not np.isfinite(current_ndvi + max_ndvi).any():
             raise NoDataError(
-                "Belirtilen tarih aralıklarında NDVI verisi bulunamadı. "
-                "Lütfen tarihleri kontrol edin."
+                "Seçilen alanda bitki örtüsü tespit edilemedi. Lütfen tarım arazisi seçin."
             )
 
         yield_gap_map, mean_gap_percent = self._calculate_yield_gap(current_ndvi, max_ndvi)
@@ -68,9 +72,6 @@ class YieldForecastService(BaseAnalysisService):
     def _calculate_yield_gap(self, current_ndvi: np.ndarray, max_ndvi: np.ndarray):
         """Return the per-pixel gap to the maximum in percent and its mean."""
         valid = (~np.isnan(current_ndvi)) & (~np.isnan(max_ndvi))
-        if not np.any(valid):
-            return np.full(current_ndvi.shape, np.nan), 0.0
-
         cur = current_ndvi[valid]
         maxv = np.maximum(max_ndvi[valid], cur)  # The current value can exceed the reference.
         denom = np.maximum(maxv, 0.001)

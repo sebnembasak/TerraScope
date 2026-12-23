@@ -6,21 +6,18 @@ import numpy as np
 
 from analyses.plot_utils import save_heatmap_base64
 from core.ml_pipeline import MODELS_DIR, MLPipeline
-from core.sentinel_client import fetch_index
+from core.sentinel_client import IndexQuery, fetch_indices
 from services.coverage import require_mostly_clear
-from utils.errors import NoDataError
+from services.vegetation import VEGETATION_NDVI, vegetated_only
 
 _MODEL_PATH = MODELS_DIR / "disease_risk.joblib"
-
-# Pixels below this NDVI (built-up land, bare soil, water) are not cropland.
-_VEG_THRESHOLD = 0.20
 
 
 def _create_training_data() -> tuple[np.ndarray, np.ndarray]:
     """Build a synthetic NDVI, NDRE and MSI training set for healthy and stressed crops.
 
     The class ranges overlap slightly so the model has to weigh all three features.
-    Non-vegetated pixels are excluded upstream by ``_VEG_THRESHOLD`` and therefore absent.
+    Non-vegetated pixels are excluded upstream by ``VEGETATION_NDVI`` and therefore absent.
     """
     rng = np.random.default_rng(seed=42)
     n = 80
@@ -91,26 +88,22 @@ def disease_risk_analysis(bbox, start_date, end_date) -> dict:
     Raises:
         NoDataError: If clouds hide most of the area or nothing in it is vegetated.
     """
-    ndvi_2d = fetch_index(bbox, start_date, end_date, "ndvi")
-    ndre_2d = fetch_index(bbox, start_date, end_date, "ndre")
-    msi_2d = fetch_index(bbox, start_date, end_date, "msi")
-    require_mostly_clear(ndvi_2d + ndre_2d + msi_2d, bbox)
+    ndvi_2d, ndre_2d, msi_2d = fetch_indices(
+        bbox, [IndexQuery(start_date, end_date, index) for index in ("ndvi", "ndre", "msi")]
+    )
+    combined = ndvi_2d + ndre_2d + msi_2d
+    require_mostly_clear(combined, bbox)
+    vegetated_only(combined, ndvi_2d)
 
     h, w = ndvi_2d.shape[:2]
     features = np.stack([ndvi_2d.flatten(), ndre_2d.flatten(), msi_2d.flatten()], axis=1)
 
     nan_mask = np.isnan(features).any(axis=1)
-    veg_mask = ndvi_2d.flatten() >= _VEG_THRESHOLD
+    veg_mask = ndvi_2d.flatten() >= VEGETATION_NDVI
     valid_mask = ~nan_mask & veg_mask
 
     masked_count = int(np.sum(~veg_mask & ~nan_mask))
     valid_features = features[valid_mask]
-
-    if valid_features.shape[0] == 0:
-        raise NoDataError(
-            "Seçilen alanda tarımsal vejetasyon tespit edilemedi "
-            f"(NDVI eşiği: {_VEG_THRESHOLD}). Lütfen tarım arazisi seçin."
-        )
 
     pipeline = get_pipeline()
     preds = pipeline.predict(valid_features)

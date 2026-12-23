@@ -4,8 +4,9 @@ import numpy as np
 
 from analyses.plot_utils import save_heatmap_base64
 from core.area import AreaLike
-from core.sentinel_client import fetch_index
+from core.sentinel_client import IndexQuery, fetch_indices
 from services.coverage import require_mostly_clear
+from services.vegetation import percent_of_valid, vegetated_only
 
 
 def generate_ndre_commentary(stats, date_range):
@@ -14,6 +15,7 @@ def generate_ndre_commentary(stats, date_range):
 
     mean_ndre = stats["mean_ndre"]
 
+    comment += f"🌱 Değerlendirilen bitkili alan: %{stats['vegetated_percent']:.0f}\n"
     comment += f"🌿Ortalama NDRE Değeri: {mean_ndre:.4f}\n"
 
     if mean_ndre >= 0.45:
@@ -33,33 +35,37 @@ def generate_ndre_commentary(stats, date_range):
 
 
 def ndre_analysis(bbox: AreaLike, start_date: str, end_date: str) -> dict:
-    """Map NDRE over the date range and summarise it with statistics and commentary.
+    """Map NDRE of the vegetated pixels and summarise it with statistics and commentary.
 
     Raises:
-        NoDataError: If clouds hide most of the area.
+        NoDataError: If clouds hide most of the area or nothing in it is vegetated.
     """
-    ndre_2d = fetch_index(bbox, start_date, end_date, "ndre")
-    require_mostly_clear(ndre_2d, bbox)
+    ndre_2d, ndvi_2d = fetch_indices(
+        bbox, [IndexQuery(start_date, end_date, index) for index in ("ndre", "ndvi")]
+    )
+    require_mostly_clear(ndre_2d + ndvi_2d, bbox)
+    vegetated = vegetated_only(ndre_2d, ndvi_2d)
 
     ndre_heatmap_b64 = save_heatmap_base64(
-        ndre_2d,
+        vegetated,
         title="NDRE Haritası (Klorofil Yoğunluğu)",
         cmap="YlGn",
     )
 
-    mean_ndre = np.nanmean(ndre_2d)
-    max_ndre = np.nanmax(ndre_2d)
-    min_ndre = np.nanmin(ndre_2d)
-    std_ndre = np.nanstd(ndre_2d)
+    mean_ndre = np.nanmean(vegetated)
+    max_ndre = np.nanmax(vegetated)
+    min_ndre = np.nanmin(vegetated)
+    std_ndre = np.nanstd(vegetated)
 
-    valid_pixels = np.sum(~np.isnan(ndre_2d))
+    valid_pixels = np.sum(~np.isnan(vegetated))
 
     stats = {
-        "mean_ndre": float(round(mean_ndre, 4)),
-        "max_ndre": float(round(max_ndre, 4)),
-        "min_ndre": float(round(min_ndre, 4)),
-        "std_ndre": float(round(std_ndre, 4)),
+        "mean_ndre": round(float(mean_ndre), 4),
+        "max_ndre": round(float(max_ndre), 4),
+        "min_ndre": round(float(min_ndre), 4),
+        "std_ndre": round(float(std_ndre), 4),
         "valid_pixels": int(valid_pixels),
+        "vegetated_percent": round(percent_of_valid(np.isfinite(vegetated), ndre_2d), 2),
     }
 
     commentary = generate_ndre_commentary(stats, f"{start_date} - {end_date}")

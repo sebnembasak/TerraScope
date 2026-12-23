@@ -38,6 +38,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         <tr><td>Maksimum NDRE:</td><td>${data.stats.max_ndre}</td></tr>
                         <tr><td>Minimum NDRE:</td><td>${data.stats.min_ndre}</td></tr>
                         <tr><td>Standart Sapma:</td><td>${data.stats.std_ndre}</td></tr>
+                        <tr><td>Bitkili Alan Oranı:</td><td>%${data.stats.vegetated_percent}</td></tr>
                     </table>
                 `;
 
