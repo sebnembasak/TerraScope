@@ -14,7 +14,7 @@ venv/
 .env.*
 !.env.example
 
-# Datasets and trained models (see README: "Data and models")
+# Local datasets and models
 data/
 model/
 models/

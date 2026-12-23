@@ -251,7 +251,7 @@ def test_requests_share_one_client_per_application(
     imagery.image = np.zeros((4, 4, 3), dtype=np.uint8)
     built = []
 
-    def build() -> Any:
+    def build(_budget: Any) -> Any:
         built.append(imagery)
         return imagery
 

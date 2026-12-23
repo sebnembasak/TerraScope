@@ -129,6 +129,9 @@ flask --app terrascope.wsgi run --debug
 | `TERRASCOPE_CORS_ORIGINS` | no | Comma-separated origins allowed to call the API |
 | `TERRASCOPE_CACHE_DIR` | no | Raster cache directory (default `.cache/rasters`) |
 | `TERRASCOPE_CACHE_MAX_MB` | no | Raster cache size limit in MB (default 512, `0` disables it) |
+| `TERRASCOPE_RATE_LIMIT` | no | Analyses per visitor address (`10 per minute; 60 per hour` in production, off elsewhere; `0` disables it) |
+| `TERRASCOPE_DAILY_UNITS` | no | Estimated Sentinel Hub processing units spent per UTC day (1000 in production, off elsewhere; `0` disables it) |
+| `TERRASCOPE_PROXY_COUNT` | no | Trusted reverse proxies in front of the application (default 0) |
 
 Rasters are cached on disk, so repeating an analysis sends no new Sentinel Hub request. Results for
 windows that ended within the last 10 days expire after 6 hours, because new scenes may still arrive.
@@ -136,8 +139,14 @@ windows that ended within the last 10 days expire after 6 hours, because new sce
 ### Production
 
 ```bash
-TERRASCOPE_ENV=production TERRASCOPE_SECRET_KEY=... gunicorn --timeout 180 terrascope.wsgi:app
+docker build -t terrascope .
+docker run --rm -p 8080:8080 --env-file .env -e TERRASCOPE_ENV=production \
+  -e TERRASCOPE_SECRET_KEY=... terrascope
 ```
+
+The container runs a single gunicorn worker with eight threads. Both limits are counted in its memory:
+they restart with the container and apply to each instance separately, so run only one. Behind a reverse
+proxy set `TERRASCOPE_PROXY_COUNT`, otherwise all visitors share one address and one limit.
 
 `GET /health` returns `{"status": "ok"}` for liveness checks.
 
@@ -178,6 +187,8 @@ Error responses:
 |---|---|---|
 | 400 | `INVALID_REQUEST` | Missing or invalid fields (see `details`) |
 | 422 | `NO_DATA` | No usable imagery for the area and dates |
+| 429 | `RATE_LIMITED` | Too many analyses from one address (see `Retry-After`) |
+| 429 | `QUOTA_EXCEEDED` | The analysis does not fit in the daily unit budget |
 | 502 | `UPSTREAM_ERROR` | Sentinel Hub request failed |
 | 500 | `INTERNAL_ERROR` | Unexpected server error |
 
@@ -192,12 +203,10 @@ pre-commit install
 Tests do not call Sentinel Hub; external requests are replaced with fakes. CI runs the same
 checks on every push and pull request.
 
-## Data and models
+## Data
 
-Datasets and trained models are not stored in the repository.
-
-- **Imagery** is fetched on demand from Sentinel Hub.
-- **No trained model** is used; anomaly detection fits scikit-learn estimators on the requested area.
+The repository holds no datasets and no trained models. Imagery is fetched on demand from Sentinel Hub,
+and anomaly detection fits its scikit-learn estimators on the requested area.
 
 ## Limitations
 
@@ -220,8 +229,7 @@ agronomic advice:
 - Faster time series via the Statistical API
 - Georeferenced result layers on the map
 - Structured JSON results for every analysis, rendered by templates
-- A crop type classifier trained on real labelled data with spatial cross-validation
-- Rate limiting and a containerised deployment
+- A public deployment
 - Saved parcels and analysis history
 
 ## Acknowledgements

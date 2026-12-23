@@ -23,6 +23,7 @@ from terrascope.core.area import AreaLike, as_area
 from terrascope.core.credentials import get_sentinel_hub_config
 from terrascope.core.imagery import IndexQuery
 from terrascope.core.raster_cache import RasterCache, cache_key
+from terrascope.core.unit_budget import UnitBudget, estimate_units
 from terrascope.evalscripts.registry import get_evalscript
 from terrascope.evalscripts.spectral_indices import CUBE_EVALSCRIPT
 from terrascope.utils.normalizer import normalize
@@ -82,12 +83,18 @@ def _as_index_2d(raw: np.ndarray, index: str) -> np.ndarray:
 class SentinelClient:
     """Imagery source backed by the Process API and an optional disk cache."""
 
-    def __init__(self, config: SHConfig, cache: RasterCache | None = None) -> None:
+    def __init__(
+        self,
+        config: SHConfig,
+        cache: RasterCache | None = None,
+        budget: UnitBudget | None = None,
+    ) -> None:
         self._config = config
         self._cache = cache
+        self._budget = budget
 
     @classmethod
-    def from_env(cls) -> SentinelClient:
+    def from_env(cls, budget: UnitBudget | None = None) -> SentinelClient:
         """Build a client from the environment.
 
         Raises:
@@ -95,7 +102,7 @@ class SentinelClient:
         """
         # Loads the .env file, which may also hold the cache settings.
         config = get_sentinel_hub_config()
-        return cls(config, RasterCache.from_env())
+        return cls(config, RasterCache.from_env(), budget)
 
     def fetch_image(self, area: AreaLike, start: date, end: date, mode: str) -> np.ndarray:
         """Run the evalscript registered for ``mode``.
@@ -123,7 +130,11 @@ class SentinelClient:
         area: AreaLike,
         jobs: Sequence[tuple[date, date, str]],
     ) -> list[np.ndarray]:
-        """Resolve ``(start, end, evalscript)`` jobs, requesting only cache misses."""
+        """Resolve ``(start, end, evalscript)`` jobs, requesting only cache misses.
+
+        Raises:
+            QuotaExceededError: If the misses do not fit in the daily unit budget.
+        """
         downloads = [self._request(area, *job).download_list[0] for job in jobs]
         keys = [cache_key({"url": d.url, "body": d.post_values}) for d in downloads]
         rasters: dict[int, np.ndarray] = {}
@@ -135,6 +146,11 @@ class SentinelClient:
 
         missing = [i for i in range(len(jobs)) if i not in rasters]
         if missing:
+            if self._budget is not None:
+                size = output_size(area)
+                self._budget.spend(
+                    sum(estimate_units(jobs[i][2], size, *jobs[i][:2]) for i in missing)
+                )
             client = SentinelHubDownloadClient(config=self._config)
             results = client.download(
                 [downloads[i] for i in missing], max_threads=MAX_PARALLEL_REQUESTS

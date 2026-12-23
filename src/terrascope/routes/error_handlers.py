@@ -11,12 +11,18 @@ from typing import Any
 
 from flask import Flask, Response, jsonify, request
 from flask.typing import ResponseReturnValue
+from flask_limiter import RateLimitExceeded
 from pydantic import ValidationError
 from pydantic_core import ErrorDetails
 from sentinelhub.exceptions import DownloadFailedException
 from werkzeug.exceptions import HTTPException
 
-from terrascope.utils.errors import InvalidRequestError, TerraScopeError, UpstreamServiceError
+from terrascope.utils.errors import (
+    InvalidRequestError,
+    RateLimitError,
+    TerraScopeError,
+    UpstreamServiceError,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -91,6 +97,10 @@ def _handle_upstream_error(error: DownloadFailedException) -> tuple[Response, in
     return _json_error(UpstreamServiceError())
 
 
+def _handle_rate_limit(_: RateLimitExceeded) -> tuple[Response, int]:
+    return _handle_domain_error(RateLimitError())
+
+
 def _handle_http_error(error: HTTPException) -> ResponseReturnValue:
     if request.method == "GET" and not request.is_json:
         return error.get_response()
@@ -109,5 +119,6 @@ def register_error_handlers(app: Flask) -> None:
     app.register_error_handler(TerraScopeError, _handle_domain_error)
     app.register_error_handler(ValidationError, _handle_validation_error)
     app.register_error_handler(DownloadFailedException, _handle_upstream_error)
+    app.register_error_handler(RateLimitExceeded, _handle_rate_limit)
     app.register_error_handler(HTTPException, _handle_http_error)
     app.register_error_handler(Exception, _handle_unexpected_error)

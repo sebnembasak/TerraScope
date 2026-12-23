@@ -1,0 +1,7 @@
+# Only what the image needs, so credentials and local files never enter the build context.
+*
+!requirements.txt
+!pyproject.toml
+!src
+**/__pycache__
+**/*.egg-info

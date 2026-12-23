@@ -38,6 +38,18 @@ class NoDataError(TerraScopeError):
     default_message = "Seçilen alan ve tarih aralığı için geçerli uydu verisi bulunamadı."
 
 
+class RateLimitError(TerraScopeError):
+    status_code = 429
+    code = "RATE_LIMITED"
+    default_message = "Kısa sürede çok fazla analiz istediniz. Biraz bekleyip tekrar deneyin."
+
+
+class QuotaExceededError(TerraScopeError):
+    status_code = 429
+    code = "QUOTA_EXCEEDED"
+    default_message = "Bugünkü uydu verisi kotası doldu. Lütfen yarın tekrar deneyin."
+
+
 class UpstreamServiceError(TerraScopeError):
     status_code = 502
     code = "UPSTREAM_ERROR"

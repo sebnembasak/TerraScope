@@ -130,6 +130,9 @@ flask --app terrascope.wsgi run --debug
 | `TERRASCOPE_CORS_ORIGINS` | hayır | API'yi çağırabilecek origin'ler (virgülle ayrılmış) |
 | `TERRASCOPE_CACHE_DIR` | hayır | Görüntü önbelleği klasörü (varsayılan `.cache/rasters`) |
 | `TERRASCOPE_CACHE_MAX_MB` | hayır | Önbellek boyut sınırı, MB (varsayılan 512, `0` kapatır) |
+| `TERRASCOPE_RATE_LIMIT` | hayır | Ziyaretçi adresi başına analiz sayısı (üretimde `10 per minute; 60 per hour`, diğerlerinde kapalı; `0` kapatır) |
+| `TERRASCOPE_DAILY_UNITS` | hayır | Bir UTC gününde harcanabilecek tahmini Sentinel Hub işlem birimi (üretimde 1000, diğerlerinde kapalı; `0` kapatır) |
+| `TERRASCOPE_PROXY_COUNT` | hayır | Uygulamanın önündeki güvenilir ters vekil sayısı (varsayılan 0) |
 
 Görüntüler diskte önbelleğe alınır; aynı analiz tekrarlandığında Sentinel Hub'a yeni istek gitmez.
 Son 10 gün içinde biten pencerelerin sonuçları, yeni görüntü gelebileceği için 6 saat sonra yenilenir.
@@ -137,8 +140,14 @@ Son 10 gün içinde biten pencerelerin sonuçları, yeni görüntü gelebileceğ
 ### Üretim
 
 ```bash
-TERRASCOPE_ENV=production TERRASCOPE_SECRET_KEY=... gunicorn --timeout 180 terrascope.wsgi:app
+docker build -t terrascope .
+docker run --rm -p 8080:8080 --env-file .env -e TERRASCOPE_ENV=production \
+  -e TERRASCOPE_SECRET_KEY=... terrascope
 ```
+
+Konteyner sekiz iş parçacıklı tek bir gunicorn işçisi çalıştırır. İki sınır da bellekte sayılır:
+konteynerle birlikte sıfırlanır ve her kopyada ayrı işler, bu yüzden tek kopya çalıştırın. Ters vekil
+arkasında `TERRASCOPE_PROXY_COUNT` ayarlanmalıdır, yoksa bütün ziyaretçiler tek adres ve tek sınır paylaşır.
 
 `GET /health`, sağlık kontrolü için `{"status": "ok"}` döner.
 
@@ -157,6 +166,8 @@ Hata yanıtları:
 |---|---|---|
 | 400 | `INVALID_REQUEST` | Eksik veya geçersiz alan (`details` içinde) |
 | 422 | `NO_DATA` | Alan ve tarihler için kullanılabilir görüntü yok |
+| 429 | `RATE_LIMITED` | Bir adresten çok fazla analiz istendi (`Retry-After` başlığına bakın) |
+| 429 | `QUOTA_EXCEEDED` | Analiz günlük birim bütçesine sığmıyor |
 | 502 | `UPSTREAM_ERROR` | Sentinel Hub isteği başarısız |
 | 500 | `INTERNAL_ERROR` | Beklenmeyen sunucu hatası |
 
@@ -171,12 +182,10 @@ pre-commit install
 Testler Sentinel Hub'ı çağırmaz; dış istekler sahte (fake) nesnelerle değiştirilir. CI aynı
 kontrolleri her push ve pull request'te çalıştırır.
 
-## Veri ve modeller
+## Veri
 
-Veri setleri ve eğitilmiş modeller depoda tutulmaz.
-
-- **Görüntüler** ihtiyaç anında Sentinel Hub'dan çekilir.
-- **Eğitilmiş model** kullanılmıyor; anomali tespiti scikit-learn ile istenen alan üzerinde hesaplanır.
+Depoda veri seti veya eğitilmiş model yoktur. Görüntüler Sentinel Hub'dan istek üzerine alınır; anomali
+tespiti scikit-learn modellerini her seferinde istenen alan üzerinde kurar.
 
 ## Sınırlamalar
 
@@ -199,8 +208,7 @@ TerraScope aktif olarak geliştiriliyor. Sonuçlar tarımsal tavsiye değil, kar
 - Statistical API ile daha hızlı zaman serisi
 - Haritada coğrafi konumlu sonuç katmanları
 - Her analiz için yapılandırılmış JSON sonuç, şablonlarla gösterim
-- Gerçek etiketli veriyle ve mekânsal çapraz doğrulamayla eğitilmiş ürün türü sınıflandırıcısı
-- Hız sınırlama ve konteyner tabanlı yayın
+- Herkese açık yayın
 - Kayıtlı parseller ve analiz geçmişi
 
 ## Teşekkür ve atıflar

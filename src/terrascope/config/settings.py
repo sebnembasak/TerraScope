@@ -10,6 +10,8 @@ from __future__ import annotations
 import os
 from typing import Any
 
+from limits import parse_many
+
 from terrascope.utils.errors import ConfigurationError
 
 _DEV_ONLY_SECRET = "dev-only-insecure-key"
@@ -20,17 +22,42 @@ _COMMON: dict[str, Any] = {
     "LOG_LEVEL": "INFO",
     "MAX_CONTENT_LENGTH": 1 * 1024 * 1024,
     "JSON_SORT_KEYS": False,
+    "RATE_LIMIT": "",
+    "DAILY_UNITS": 0,
+    "PROXY_COUNT": 0,
 }
 
 _PROFILES: dict[str, dict[str, Any]] = {
     "development": {"DEBUG": True, "LOG_LEVEL": "DEBUG", "SECRET_KEY": _DEV_ONLY_SECRET},
     "testing": {"TESTING": True, "LOG_LEVEL": "WARNING", "SECRET_KEY": "testing-key"},
-    "production": {},
+    # Not derived from measured traffic; adjust to the Sentinel Hub plan.
+    "production": {"RATE_LIMIT": "10 per minute; 60 per hour", "DAILY_UNITS": 1000},
 }
 
 
 def _split_csv(raw: str) -> list[str]:
     return [item.strip() for item in raw.split(",") if item.strip()]
+
+
+def _read_count(variable: str, default: int) -> int:
+    raw = os.environ.get(variable) or str(default)
+    if not raw.isdecimal():
+        raise ConfigurationError(f"{variable} negatif olmayan bir tam sayı olmalı.")
+    return int(raw)
+
+
+def _read_rate_limit(default: str) -> str:
+    raw = os.environ.get("TERRASCOPE_RATE_LIMIT") or default
+    if raw in ("", "0"):
+        return ""
+    try:
+        parse_many(raw)
+    except ValueError as exc:
+        # The limiter itself only logs a malformed limit and then lets every request through.
+        raise ConfigurationError(
+            "TERRASCOPE_RATE_LIMIT '10 per minute; 60 per hour' biçiminde olmalı."
+        ) from exc
+    return raw
 
 
 def load_config(name: str | None = None) -> dict[str, Any]:
@@ -43,7 +70,8 @@ def load_config(name: str | None = None) -> dict[str, Any]:
         Upper-case settings ready for ``app.config.update``.
 
     Raises:
-        ConfigurationError: If the profile is unknown or production has no secret key.
+        ConfigurationError: If the profile is unknown, a limit is malformed or production has no
+            secret key.
     """
     profile_name = (name or os.environ.get("TERRASCOPE_ENV") or "development").lower()
     if profile_name not in _PROFILES:
@@ -55,6 +83,9 @@ def load_config(name: str | None = None) -> dict[str, Any]:
     if log_level := os.environ.get("TERRASCOPE_LOG_LEVEL"):
         settings["LOG_LEVEL"] = log_level
     settings["CORS_ORIGINS"] = _split_csv(os.environ.get("TERRASCOPE_CORS_ORIGINS", ""))
+    settings["RATE_LIMIT"] = _read_rate_limit(settings["RATE_LIMIT"])
+    settings["DAILY_UNITS"] = _read_count("TERRASCOPE_DAILY_UNITS", settings["DAILY_UNITS"])
+    settings["PROXY_COUNT"] = _read_count("TERRASCOPE_PROXY_COUNT", settings["PROXY_COUNT"])
 
     if profile_name == "production" and not settings.get("SECRET_KEY"):
         raise ConfigurationError("Üretim ortamında TERRASCOPE_SECRET_KEY tanımlanmalıdır.")

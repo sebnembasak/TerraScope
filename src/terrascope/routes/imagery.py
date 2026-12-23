@@ -6,6 +6,7 @@ from flask import current_app
 
 from terrascope.core.imagery import ImagerySource
 from terrascope.core.sentinel_client import SentinelClient
+from terrascope.core.unit_budget import UnitBudget
 
 EXTENSION_KEY = "terrascope_imagery"
 
@@ -18,6 +19,8 @@ def current_imagery() -> ImagerySource:
     """
     extensions = current_app.extensions
     if EXTENSION_KEY not in extensions:
+        daily_units = current_app.config["DAILY_UNITS"]
+        budget = UnitBudget(daily_units) if daily_units else None
         # Keeps the client of whichever concurrent first request stores it first.
-        extensions.setdefault(EXTENSION_KEY, SentinelClient.from_env())
+        extensions.setdefault(EXTENSION_KEY, SentinelClient.from_env(budget))
     return extensions[EXTENSION_KEY]

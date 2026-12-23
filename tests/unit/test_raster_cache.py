@@ -10,8 +10,10 @@ from sentinelhub import SHConfig
 from terrascope.core import sentinel_client
 from terrascope.core.imagery import IndexQuery
 from terrascope.core.raster_cache import RasterCache, cache_key
-from terrascope.core.sentinel_client import SentinelClient
-from terrascope.utils.errors import ConfigurationError
+from terrascope.core.sentinel_client import SentinelClient, output_size
+from terrascope.core.unit_budget import UnitBudget, estimate_units
+from terrascope.evalscripts.registry import get_evalscript
+from terrascope.utils.errors import ConfigurationError, QuotaExceededError
 
 SETTLED = date(2024, 6, 30)
 BBOX = [32.45, 37.85, 32.4614, 37.859]
@@ -103,7 +105,9 @@ def test_limit_is_read_from_environment(monkeypatch):
         RasterCache.from_env()
 
 
-def test_client_downloads_only_missing_rasters_in_query_order(monkeypatch, cache):
+@pytest.fixture
+def batches(monkeypatch):
+    """Start dates of every batch that a client downloads."""
     batches = []
 
     class FakeDownloadClient:
@@ -122,6 +126,10 @@ def test_client_downloads_only_missing_rasters_in_query_order(monkeypatch, cache
 
     monkeypatch.setattr(sentinel_client, "SentinelHubDownloadClient", FakeDownloadClient)
     monkeypatch.setattr(SentinelClient, "_request", fake_request)
+    return batches
+
+
+def test_client_downloads_only_missing_rasters_in_query_order(batches, cache):
     first, second, third = (IndexQuery(date(2024, 6, d), SETTLED, "ndvi") for d in (1, 2, 3))
 
     client = SentinelClient(SHConfig(use_defaults=True), cache)
@@ -130,3 +138,16 @@ def test_client_downloads_only_missing_rasters_in_query_order(monkeypatch, cache
 
     assert batches == [["2024-06-02"], ["2024-06-01", "2024-06-03"]]
     assert [r.item() for r in result] == pytest.approx([0.1, 0.2, 0.3])
+
+
+def test_cached_rasters_do_not_use_the_daily_budget(batches, cache):
+    first, second = (IndexQuery(date(2024, 6, d), SETTLED, "ndvi") for d in (1, 2))
+    cost = estimate_units(get_evalscript("ndvi"), output_size(BBOX), first.start, first.end)
+    client = SentinelClient(SHConfig(use_defaults=True), cache, UnitBudget(cost))
+
+    client.fetch_indices(BBOX, [first])
+    client.fetch_indices(BBOX, [first])
+    with pytest.raises(QuotaExceededError):
+        client.fetch_indices(BBOX, [second])
+
+    assert batches == [["2024-06-01"]]

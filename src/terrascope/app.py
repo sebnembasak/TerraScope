@@ -7,12 +7,14 @@ from typing import Any
 
 from flask import Flask
 from flask_cors import CORS
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from terrascope.config.settings import load_config
 from terrascope.core.imagery import ImagerySource
 from terrascope.routes import register_blueprints
 from terrascope.routes.error_handlers import register_error_handlers
 from terrascope.routes.imagery import EXTENSION_KEY
+from terrascope.routes.rate_limit import init_rate_limit
 from terrascope.utils.logging_config import configure_logging
 
 
@@ -39,12 +41,18 @@ def create_app(
 
     configure_logging(app.config["LOG_LEVEL"])
 
+    if proxies := app.config["PROXY_COUNT"]:
+        app.wsgi_app = ProxyFix(  # type: ignore[method-assign]
+            app.wsgi_app, x_for=proxies, x_proto=proxies
+        )
+
     if app.config["CORS_ORIGINS"]:
         CORS(app, origins=app.config["CORS_ORIGINS"])
 
     if imagery is not None:
         app.extensions[EXTENSION_KEY] = imagery
 
+    init_rate_limit(app)
     register_blueprints(app)
     register_error_handlers(app)
     return app
