@@ -72,6 +72,13 @@
     <h2 class="section-heading-inner" style="font-size: 1.5em; text-align: left;"><i class="fas fa-seedling"></i> Gelişmiş Tarımsal Analiz Raporu</h2>
 
     <h3 style="color: var(--secondary-color); margin-top: 30px;"><i class="fas fa-tachometer-alt"></i> Hızlı Yönlendirme Metrikleri</h3>
+    {% set last_end = stats.periods[-1].end %}
+    <p>
+        NDVI ve EVI değerleri {{ day(stats.latest_clear_end) }} tarihinde biten döneme aittir.
+        {% if stats.latest_clear_end != last_end %}
+        <strong>Sonraki dönemlerde alanın büyük kısmı bulutlu olduğu için güncel durum farklı olabilir.</strong>
+        {% endif %}
+    </p>
     <div class="metric-grid">
         {{ grade_card("Genel Sağlık Notu (NDVI)", stats.ndvi_grade, stats.ndvi.mean, "var(--success-color)") }}
         {{ grade_card("Biokütle Gelişim Notu (EVI)", stats.evi_grade, stats.evi.mean, "#007BFF") }}

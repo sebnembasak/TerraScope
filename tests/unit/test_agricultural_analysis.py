@@ -11,6 +11,7 @@ from services.agricultural_analysis_service import (
     health_grade,
     summarize_index,
 )
+from utils.errors import NoDataError
 
 NAN = float("nan")
 PAYLOAD = {
@@ -25,20 +26,23 @@ DATES = [date(2025, 4, 30), date(2025, 5, 31), date(2025, 6, 30)]
 def analyse(monkeypatch, client):
     """Post an analysis whose monthly NDVI means are given; EVI is 0.1 lower."""
 
-    def run(*ndvi_means):
+    def run(*ndvi_means, status=200):
         by_end = dict(zip([day.isoformat() for day in DATES], ndvi_means, strict=True))
 
         def fake_fetch(self, area, queries):
-            return [
-                np.full((4, 4), by_end[q.end_date] - (0.1 if q.index == "evi" else 0))
-                for q in queries
-            ]
+            season_max = max((m for m in ndvi_means if np.isfinite(m)), default=NAN)
+            values = {
+                "ndvi": lambda end: by_end[end],
+                "evi": lambda end: by_end[end] - 0.1,
+                "max_ndvi": lambda _: season_max,
+            }
+            return [np.full((4, 4), values[q.index](q.end_date)) for q in queries]
 
         windows = [(day.replace(day=1), day) for day in DATES]
         monkeypatch.setattr(service, "series_windows", lambda *_: windows)
         monkeypatch.setattr(AgriculturalAnalysisService, "fetch_indices", fake_fetch)
         response = client.post("/agricultural_analysis", json=PAYLOAD)
-        assert response.status_code == 200
+        assert response.status_code == status
         return response.get_json()
 
     return run
@@ -96,6 +100,28 @@ def test_cloudy_period_is_reported_as_missing(analyse):
 
     assert body["stats"]["periods"][1] == {"end": "2025-05-31", "ndvi": None, "evi": None}
     assert "31.05.2025: veri yok" in body["report_html"]
+
+
+def test_cloudy_last_period_falls_back_to_the_latest_clear_one(analyse):
+    body = analyse(0.5, 0.7, NAN)
+
+    assert body["stats"]["latest_clear_end"] == "2025-05-31"
+    assert body["stats"]["ndvi_grade"]["letter"] == "A+"
+    assert "31.05.2025 tarihinde biten döneme aittir" in body["report_html"]
+    assert "güncel durum farklı olabilir" in body["report_html"]
+
+
+def test_clear_last_period_has_no_staleness_warning(analyse):
+    body = analyse(0.5, 0.7, 0.7)
+
+    assert body["stats"]["latest_clear_end"] == "2025-06-30"
+    assert "güncel durum farklı olabilir" not in body["report_html"]
+
+
+def test_fully_cloudy_range_is_an_error_instead_of_a_grade(analyse):
+    body = analyse(NAN, NAN, NAN, status=NoDataError.status_code)
+
+    assert "bulutsuz" in body["error"]
 
 
 def test_single_clear_period_has_no_series_chart(analyse):

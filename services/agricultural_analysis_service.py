@@ -15,6 +15,7 @@ from core.area import AreaLike, as_area
 from core.sentinel_client import IndexQuery
 from services.base_service import BaseAnalysisService
 from services.results import AnalysisResult
+from utils.errors import NoDataError
 
 MIN_CLEAR_FRACTION = 0.5
 MIN_SERIES_POINTS = 2
@@ -98,9 +99,11 @@ class Decline:
 
 @dataclass(frozen=True)
 class AgriculturalStats:
-    """Season overview; the NDVI and EVI summaries describe the latest window."""
+    """Season overview; the NDVI and EVI summaries describe the clear window ending on
+    ``latest_clear_end``."""
 
     periods: tuple[PeriodMean, ...]
+    latest_clear_end: date
     ndvi_trend: float
     declines: tuple[Decline, ...]
     ndvi_grade: Grade
@@ -127,21 +130,25 @@ def _clear_mean(index_2d: np.ndarray, inside_fraction: float = 1.0) -> float:
 
 
 def summarize_index(index_2d: np.ndarray, classes: Sequence[tuple[str, float]]) -> IndexSummary:
-    """Summarise the clear pixels of a raster and their distribution over ``classes``."""
+    """Summarise the clear pixels of a raster and their distribution over ``classes``.
+
+    Raises:
+        NoDataError: If no pixel is clear.
+    """
     valid = index_2d[np.isfinite(index_2d)]
+    if valid.size == 0:
+        raise NoDataError()
     bounds = [upper for _, upper in classes]
     # In float64 a float32 pixel of exactly 0.2 exceeds 0.2 and would land in the next class.
     inner_bounds = np.array(bounds[:-1], dtype=valid.dtype)
     counts = np.bincount(np.digitize(valid, inner_bounds, right=True), minlength=len(classes))
-    percents = counts / max(valid.size, 1) * 100
+    percents = counts / valid.size * 100
     shares = tuple(
         ClassShare(label, lower, upper, float(percent))
         for (label, upper), lower, percent in zip(
             classes, [None, *bounds[:-1]], percents, strict=True
         )
     )
-    if valid.size == 0:
-        return IndexSummary(0.0, 0.0, 0.0, 0.0, shares)
     return IndexSummary(
         float(valid.mean()), float(valid.std()), float(valid.min()), float(valid.max()), shares
     )
@@ -190,7 +197,11 @@ class AgriculturalAnalysisService(BaseAnalysisService):
     def analyze(
         self, bbox_coords: AreaLike, start_date: date, end_date: date
     ) -> AnalysisResult[AgriculturalStats]:
-        """Summarise crop health over the season and its latest state."""
+        """Summarise crop health over the season and its latest clear state.
+
+        Raises:
+            NoDataError: If clouds hide most of the area in every window.
+        """
         windows = series_windows(start_date, end_date)
         dates = [last for _, last in windows]
 
@@ -206,19 +217,27 @@ class AgriculturalAnalysisService(BaseAnalysisService):
         inside = as_area(bbox_coords).inside_fraction
         ndvi_series = [_clear_mean(raster, inside) for raster in ndvi_rasters]
         evi_series = [_clear_mean(raster, inside) for raster in evi_rasters]
+        clear = np.flatnonzero(np.isfinite(ndvi_series) & np.isfinite(evi_series))
+        if clear.size == 0:
+            raise NoDataError(
+                "Seçilen tarihlerde alanın yeterince bulutsuz bir görüntüsü yok. "
+                "Tarih aralığını genişletip tekrar deneyin."
+            )
+        latest = int(clear[-1])
         ndvi_trend = float(detect_trend(ndvi_series))
         declines = detect_declines(ndvi_series)
 
-        # The latest window already holds the most recent clear observation per pixel, so the
-        # current-state statistics reuse it instead of rescanning the whole range.
-        ndvi = summarize_index(ndvi_rasters[-1], NDVI_CLASSES)
-        evi = summarize_index(evi_rasters[-1], EVI_CLASSES)
+        # Each window holds its most recent clear observation per pixel, so the current-state
+        # statistics reuse the latest clear one instead of rescanning the whole range.
+        ndvi = summarize_index(ndvi_rasters[latest], NDVI_CLASSES)
+        evi = summarize_index(evi_rasters[latest], EVI_CLASSES)
 
         stats = AgriculturalStats(
             periods=tuple(
                 PeriodMean(day, _none_if_nan(ndvi_mean), _none_if_nan(evi_mean))
                 for day, ndvi_mean, evi_mean in zip(dates, ndvi_series, evi_series, strict=True)
             ),
+            latest_clear_end=dates[latest],
             ndvi_trend=ndvi_trend,
             declines=tuple(Decline(dates[i], change) for i, change in declines),
             ndvi_grade=health_grade(ndvi.mean),
@@ -231,8 +250,8 @@ class AgriculturalAnalysisService(BaseAnalysisService):
 
         charts = {}
         for key, name, raster, color in (
-            ("ndvi", "NDVI", ndvi_rasters[-1], "g"),
-            ("evi", "EVI", evi_rasters[-1], "b"),
+            ("ndvi", "NDVI", ndvi_rasters[latest], "g"),
+            ("evi", "EVI", evi_rasters[latest], "b"),
             ("max_ndvi", "MAX NDVI", max_ndvi_raster, "y"),
         ):
             charts[f"{key}_histogram"] = plot_histogram(
