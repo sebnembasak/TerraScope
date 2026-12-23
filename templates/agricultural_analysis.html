@@ -338,7 +338,7 @@
 
             <div class="image-display">
                 <img id="satellite-image" src="" alt="Uydu Görüntüsü Yüklenecek" style="display: none;">
-                <p class="image-placeholder-text" id="image-placeholder">Lütfen haritada bir bölge seçin ve görüntü almak için butona tıklayın.</p>
+                <div class="image-placeholder-text" id="image-placeholder">Lütfen haritada bir bölge seçin ve görüntü almak için butona tıklayın.</div>
             </div>
 
             <div class="analysis-controls">
@@ -353,7 +353,6 @@
         </div>
     </div>
 
-<script src="{{ url_for('static', filename='scripts/map.js') }}"></script>
-<script src="{{ url_for('static', filename='scripts/analysis_agricultural.js') }}"></script>
+<script type="module" src="{{ url_for('static', filename='scripts/analysis_agricultural.js') }}"></script>
 
 {% endblock %}

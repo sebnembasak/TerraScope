@@ -1,73 +1,39 @@
-document.addEventListener('DOMContentLoaded', function () {
-    const form = document.getElementById('analysis-form');
-    const methodSelect = document.getElementById('method');
-    const contaminationInput = document.getElementById('contamination');
+import { bindIndexForm, fieldValues } from './analysis_form.js';
+import { showCommentary, showImage, showStats } from './results.js';
 
-    const contaminationGroup = document.getElementById('contamination-group');
+const method = document.getElementById('method');
+const contaminationGroup = document.getElementById('contamination-group');
 
-    const toggleContamination = () => {
-        contaminationGroup.style.display = methodSelect.value === 'isoforest' ? 'flex' : 'none';
-    };
+function toggleContamination() {
+    contaminationGroup.style.display = method.value === 'isoforest' ? 'flex' : 'none';
+}
 
-    methodSelect.addEventListener('change', toggleContamination);
-    toggleContamination();
+method.addEventListener('change', toggleContamination);
+toggleContamination();
 
-    form.addEventListener('submit', async function (e) {
-        e.preventDefault();
-
-        const bboxVal = document.getElementById('bbox').value;
-        if (!bboxVal) {
-            alert('Lütfen analiz için bir alan seçin!');
-            return;
-        }
-
-        const payload = {
-            bbox: bboxVal.split(',').map(Number),
-            geometry: drawnGeometry(),
-            start_date_1: document.getElementById('start_date_1').value,
-            end_date_1: document.getElementById('end_date_1').value,
-            start_date_2: document.getElementById('start_date_2').value,
-            end_date_2: document.getElementById('end_date_2').value,
-            method: methodSelect.value,
-            contamination: parseFloat(contaminationInput.value)
-        };
-
-        try {
-            document.getElementById('commentary').innerHTML = '<p>Analiz yürütülüyor, lütfen bekleyiniz...</p>';
-
-            const response = await fetch('/ndvi_anomaly', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
-            });
-
-            const data = await response.json();
-
-            if (response.ok && data.difference_heatmap && data.anomaly_heatmap && data.stats && data.diff_histogram) {
-                document.getElementById('diff-heatmap').src = 'data:image/png;base64,' + data.difference_heatmap;
-                document.getElementById('anomaly-heatmap').src = 'data:image/png;base64,' + data.anomaly_heatmap;
-                document.getElementById('diff-histogram').src = 'data:image/png;base64,' + data.diff_histogram;
-
-                document.getElementById('stats').innerHTML = `
-                    <h3>📊 Nicel İstatistikler</h3>
-                    <table>
-                        <tr><td>Genel Ortalama Fark:</td><td>${data.stats.mean_difference}</td></tr>
-                        <tr><td>Standart Sapma:</td><td>${data.stats.std_difference}</td></tr>
-                        <tr><td>Belirgin Düşüş Oranı:</td><td><strong style="color: darkred;">%${data.stats.anomaly_ratio_percent}</strong></td></tr>
-                        <tr><td>İyileşme Alan Oranı:</td><td><span style="color: green;">%${data.stats.positive_change_percent}</span> (Ort. Artış: +${data.stats.mean_positive_change})</td></tr>
-                        <tr><td>Kötüleşme Alan Oranı:</td><td><span style="color: red;">%${data.stats.negative_change_percent}</span> (Ort. Düşüş: ${data.stats.mean_negative_change})</td></tr>
-                    </table>
-                `;
-
-                document.getElementById('commentary').innerHTML = data.commentary.replace(/\n/g, '<br>');
-
-            } else if (data.error) {
-                showAnalysisError(`Hata: ${data.error}`);
-            } else {
-                showAnalysisError('Yanıt uygun biçimde gelmedi.');
-            }
-        } catch (error) {
-            showAnalysisError(`Bir hata oluştu: ${error.message}`);
-        }
-    });
+bindIndexForm({
+    url: '/ndvi_anomaly',
+    progress: 'Analiz yürütülüyor, lütfen bekleyiniz...',
+    parameters: () => fieldValues(
+        'start_date_1', 'end_date_1', 'start_date_2', 'end_date_2', 'method', 'contamination',
+    ),
+    onResult: ({ stats, commentary, difference_heatmap, anomaly_heatmap, diff_histogram }) => {
+        showImage('diff-heatmap', difference_heatmap);
+        showImage('anomaly-heatmap', anomaly_heatmap);
+        showImage('diff-histogram', diff_histogram);
+        showStats('📊 Nicel İstatistikler', [
+            ['Genel Ortalama Fark:', stats.mean_difference],
+            ['Standart Sapma:', stats.std_difference],
+            ['Belirgin Düşüş Oranı:', `%${stats.anomaly_ratio_percent}`, 'var(--danger-color)'],
+            [
+                'İyileşme Alan Oranı:',
+                `%${stats.positive_change_percent} (Ort. Artış: +${stats.mean_positive_change})`,
+            ],
+            [
+                'Kötüleşme Alan Oranı:',
+                `%${stats.negative_change_percent} (Ort. Düşüş: ${stats.mean_negative_change})`,
+            ],
+        ]);
+        showCommentary(commentary);
+    },
 });

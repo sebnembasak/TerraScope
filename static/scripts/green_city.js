@@ -1,36 +1,8 @@
-document.getElementById('green-sentinel-form').addEventListener('submit', async (event) => {
-    event.preventDefault();
+import { bindReportForm, fieldValues } from './analysis_form.js';
 
-    const results = document.getElementById('green-city-analysis-results');
-    const bboxValue = document.getElementById('bbox').value;
-    if (!bboxValue) {
-        alert('Lütfen analiz için haritada bir alan seçin!');
-        return;
-    }
-
-    const payload = {
-        bbox: bboxValue.split(',').map(Number),
-        geometry: drawnGeometry(),
-        mode: document.getElementById('mode').value,
-        start_date: document.getElementById('start_date').value,
-        end_date: document.getElementById('end_date').value,
-    };
-
-    results.textContent = 'Analiz yürütülüyor, lütfen bekleyiniz...';
-
-    try {
-        const response = await fetch('/green_city_analysis', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload),
-        });
-        const data = await response.json().catch(() => ({}));
-
-        if (!response.ok) {
-            throw new Error(data.error || `Sunucu hatası (${response.status})`);
-        }
-        results.innerHTML = data.report_html;
-    } catch (error) {
-        results.textContent = `Hata: ${error.message}`;
-    }
+bindReportForm(document.getElementById('green-sentinel-form'), {
+    url: '/green_city_analysis',
+    container: document.getElementById('green-city-analysis-results'),
+    progress: 'Analiz yürütülüyor, lütfen bekleyiniz...',
+    parameters: () => fieldValues('mode', 'start_date', 'end_date'),
 });

@@ -1,55 +1,18 @@
-document.addEventListener('DOMContentLoaded', function () {
-    const form = document.getElementById('analysis-form');
+import { bindIndexForm, fieldValues } from './analysis_form.js';
+import { showCommentary, showImage, showStats } from './results.js';
 
-    form.addEventListener('submit', async function (e) {
-        e.preventDefault();
-
-        const bboxVal = document.getElementById('bbox').value;
-        if (!bboxVal) {
-            alert('Lütfen analiz için bir alan seçin!');
-            return;
-        }
-
-        const payload = {
-            bbox: bboxVal.split(',').map(Number),
-            geometry: drawnGeometry(),
-            start_date: document.getElementById('start_date').value,
-            end_date: document.getElementById('end_date').value,
-        };
-
-        try {
-            document.getElementById('commentary').innerHTML = '<p><i class="fas fa-sync fa-spin"></i> Makine öğrenmesi sınıflandırması yürütülüyor, lütfen bekleyiniz...</p>';
-
-            const response = await fetch('/disease_risk', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
-            });
-
-            const data = await response.json();
-
-            if (response.ok && data.risk_heatmap && data.prob_heatmap && data.stats) {
-                document.getElementById('risk-heatmap').src = 'data:image/png;base64,' + data.risk_heatmap;
-                document.getElementById('prob-heatmap').src = 'data:image/png;base64,' + data.prob_heatmap;
-
-                document.getElementById('stats').innerHTML = `
-                    <h3>📊 Sınıflandırma İstatistikleri</h3>
-                    <table>
-                        <tr><td>Yüksek Riskli Piksel Sayısı:</td><td>${data.stats.risky_pixels_count}</td></tr>
-                        <tr><td>Toplam Analiz Edilen Piksel:</td><td>${data.stats.total_valid_pixels}</td></tr>
-                        <tr><td>Yüksek Riskli Alan Oranı:</td><td><strong style="color: var(--danger-color);">%${data.stats.risky_area_percent}</strong></td></tr>
-                    </table>
-                `;
-
-                document.getElementById('commentary').innerHTML = data.commentary.replace(/\n/g, '<br>');
-
-            } else if (data.error) {
-                showAnalysisError(`Hata: ${data.error}`);
-            } else {
-                showAnalysisError('Yanıt uygun biçimde gelmedi.');
-            }
-        } catch (error) {
-            showAnalysisError(`Bir hata oluştu: ${error.message}`);
-        }
-    });
+bindIndexForm({
+    url: '/disease_risk',
+    progress: 'Makine öğrenmesi sınıflandırması yürütülüyor, lütfen bekleyiniz...',
+    parameters: () => fieldValues('start_date', 'end_date'),
+    onResult: ({ stats, commentary, risk_heatmap, prob_heatmap }) => {
+        showImage('risk-heatmap', risk_heatmap);
+        showImage('prob-heatmap', prob_heatmap);
+        showStats('📊 Sınıflandırma İstatistikleri', [
+            ['Yüksek Riskli Piksel Sayısı:', stats.risky_pixels_count],
+            ['Toplam Analiz Edilen Piksel:', stats.total_valid_pixels],
+            ['Yüksek Riskli Alan Oranı:', `%${stats.risky_area_percent}`, 'var(--danger-color)'],
+        ]);
+        showCommentary(commentary);
+    },
 });

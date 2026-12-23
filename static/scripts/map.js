@@ -1,77 +1,103 @@
-function drawnGeometry() {
-    var input = document.getElementById('bbox');
-    return input && input.dataset.geometry ? JSON.parse(input.dataset.geometry) : null;
+const CDN = 'https://cdnjs.cloudflare.com/ajax/libs';
+const ANKARA = [39.93, 32.85];
+
+const STYLESHEETS = [
+    {
+        href: `${CDN}/leaflet/1.9.4/leaflet.min.css`,
+        integrity: 'sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==',
+    },
+    {
+        href: `${CDN}/leaflet.draw/1.0.4/leaflet.draw.css`,
+        integrity: 'sha512-gc3xjCmIy673V6MyOAZhIW93xhM9ei1I+gLbmFjUHIjocENRsLX/QUE1htk5q1XV2D/iie/VQ8DXI6Vu8bexvQ==',
+    },
+];
+
+// Leaflet.draw extends the global that Leaflet creates, so the order matters.
+const LIBRARIES = [
+    {
+        src: `${CDN}/leaflet/1.9.4/leaflet.min.js`,
+        integrity: 'sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==',
+    },
+    {
+        src: `${CDN}/leaflet.draw/1.0.4/leaflet.draw.js`,
+        integrity: 'sha512-ozq8xQKq6urvuU6jNgkfqAmT7jKN2XumbrX1JiB3TnF7tI48DPI4Gy1GXKD/V3EExgAs1V+pRO7vwtS1LHg0Gw==',
+    },
+];
+
+const areaInput = document.getElementById('bbox');
+
+/** Return the drawn area as `{ bbox, geometry }`, or null when nothing is drawn. */
+export function selectedArea() {
+    if (!areaInput.value) {
+        return null;
+    }
+    const { geometry } = areaInput.dataset;
+    return {
+        bbox: areaInput.value.split(',').map(Number),
+        geometry: geometry ? JSON.parse(geometry) : null,
+    };
 }
 
-function loadScript(src, callback) {
-    var script = document.createElement('script');
-    script.type = 'text/javascript';
-    script.src = src;
-    script.onload = callback;
-    document.head.appendChild(script);
+function setArea(layer) {
+    if (!layer) {
+        areaInput.value = '';
+        delete areaInput.dataset.geometry;
+        return;
+    }
+    areaInput.value = layer.getBounds().toBBoxString();
+    areaInput.dataset.geometry = JSON.stringify(layer.toGeoJSON().geometry);
 }
 
-function loadStylesheet(href) {
-    var link = document.createElement('link');
-    link.rel = 'stylesheet';
-    link.href = href;
-    document.head.appendChild(link);
-}
-
-loadStylesheet('https://unpkg.com/leaflet@1.7.1/dist/leaflet.css');
-loadStylesheet('https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.css');
-
-loadScript('https://unpkg.com/leaflet@1.7.1/dist/leaflet.js', function() {
-    loadScript('https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.js', function() {
-
-        var map = L.map('map').setView([39.93, 32.85], 10);
-
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            maxZoom: 18,
-            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-        }).addTo(map);
-
-        var drawnItems = new L.FeatureGroup();
-        map.addLayer(drawnItems);
-
-        var drawControl = new L.Control.Draw({
-            draw: {
-                polygon: true,
-                polyline: false,
-                rectangle: true,
-                circle: false,
-                marker: false,
-                circlemarker: false
-            },
-            edit: {
-                featureGroup: drawnItems
-            }
+function appendToHead(tag, attributes) {
+    return new Promise((resolve, reject) => {
+        const element = Object.assign(document.createElement(tag), {
+            crossOrigin: 'anonymous',
+            ...attributes,
         });
-        map.addControl(drawControl);
-
-        function setArea(layer) {
-            var input = document.getElementById('bbox');
-            if (!layer) {
-                input.value = '';
-                delete input.dataset.geometry;
-                return;
-            }
-            input.value = layer.getBounds().toBBoxString();
-            input.dataset.geometry = JSON.stringify(layer.toGeoJSON().geometry);
-        }
-
-        map.on(L.Draw.Event.CREATED, function (event) {
-            drawnItems.clearLayers();
-            drawnItems.addLayer(event.layer);
-            setArea(event.layer);
-        });
-
-        map.on(L.Draw.Event.EDITED, function (event) {
-            event.layers.eachLayer(setArea);
-        });
-
-        map.on(L.Draw.Event.DELETED, function () {
-            setArea(drawnItems.getLayers()[0]);
-        });
+        element.addEventListener('load', resolve);
+        element.addEventListener('error', () => reject(new Error('Harita kitaplığı yüklenemedi.')));
+        document.head.append(element);
     });
+}
+
+async function loadLeaflet() {
+    const styles = STYLESHEETS.map(sheet => appendToHead('link', { rel: 'stylesheet', ...sheet }));
+    for (const library of LIBRARIES) {
+        await appendToHead('script', library);
+    }
+    await Promise.all(styles);
+}
+
+function createMap() {
+    const map = L.map('map').setView(ANKARA, 10);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 18,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+    }).addTo(map);
+
+    const drawnItems = new L.FeatureGroup().addTo(map);
+    map.addControl(new L.Control.Draw({
+        draw: {
+            polygon: true,
+            polyline: false,
+            rectangle: true,
+            circle: false,
+            marker: false,
+            circlemarker: false,
+        },
+        edit: { featureGroup: drawnItems },
+    }));
+
+    map.on(L.Draw.Event.CREATED, ({ layer }) => {
+        drawnItems.clearLayers();
+        drawnItems.addLayer(layer);
+        setArea(layer);
+    });
+    map.on(L.Draw.Event.EDITED, ({ layers }) => layers.eachLayer(setArea));
+    map.on(L.Draw.Event.DELETED, () => setArea(drawnItems.getLayers()[0]));
+}
+
+loadLeaflet().then(createMap).catch(error => {
+    console.error(error);
+    document.getElementById('map').textContent = 'Harita yüklenemedi. Sayfayı yenileyip tekrar deneyin.';
 });

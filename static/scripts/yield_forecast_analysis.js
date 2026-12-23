@@ -1,86 +1,32 @@
-document.addEventListener('DOMContentLoaded', function () {
-    const form = document.getElementById('analysis-form');
-    const commentaryDiv = document.getElementById('commentary');
-    const statsDiv = document.getElementById('stats');
-    const heatmapImg = document.getElementById('yield-gap-heatmap');
-    const mapPlaceholder = document.getElementById('map-placeholder');
-    const submitButton = form.querySelector('button[type="submit"]');
+import { bindIndexForm, fieldValues } from './analysis_form.js';
+import { clearResults, showCommentary, showImage, showStats } from './results.js';
 
-    form.addEventListener('submit', async function (e) {
-        e.preventDefault();
+const heatmap = document.getElementById('yield-gap-heatmap');
+const placeholder = document.getElementById('map-placeholder');
 
-        console.log('Form gönderimi yakalandı ve yenileme engellendi.');
+function hideHeatmap(message) {
+    heatmap.style.display = 'none';
+    placeholder.style.display = 'block';
+    placeholder.textContent = message;
+}
 
-        const bboxValue = document.getElementById('bbox').value;
-        if (!bboxValue) {
-            alert('Lütfen analiz için haritada bir alan seçin!');
-            return;
-        }
-
-        const payload = {
-            bbox: bboxValue.split(',').map(Number),
-            geometry: drawnGeometry(),
-            current_date: document.getElementById('current_date').value,
-            historical_start_date: document.getElementById('historical_start_date').value,
-            historical_end_date: document.getElementById('historical_end_date').value,
-        };
-
-        commentaryDiv.innerHTML = '<p><i class="fas fa-sync fa-spin"></i> Verim açığı tahmini yürütülüyor, lütfen bekleyiniz...</p>';
-        statsDiv.innerHTML = '';
-        heatmapImg.style.display = 'none';
-        mapPlaceholder.style.display = 'block';
-        mapPlaceholder.innerText = 'Veriler işleniyor...';
-        submitButton.disabled = true;
-        submitButton.innerHTML = '<i class="fas fa-sync fa-spin"></i> Tahmin Ediliyor...';
-
-        try {
-            const response = await fetch('/yield_forecast_analysis', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
-            });
-
-            const data = await response.json();
-
-            if (response.ok && data.yield_gap_heatmap && data.mean_yield_gap_percent !== undefined) {
-                const gapPercent = data.mean_yield_gap_percent;
-                heatmapImg.src = 'data:image/png;base64,' + data.yield_gap_heatmap;
-                heatmapImg.style.display = 'block';
-                mapPlaceholder.style.display = 'none';
-
-                statsDiv.innerHTML = `
-                    <h3>📊 Nicel Tahminler</h3>
-                    <table>
-                        <tr>
-                            <td>Tahmini Ortalama Verim Açığı:</td>
-                            <td><strong>%${gapPercent}</strong></td>
-                        </tr>
-                        <tr>
-                            <td>Durum:</td>
-                            <td><strong>${data.gap_label}</strong></td>
-                        </tr>
-                        <tr>
-                            <td colspan="2"><small style="color: var(--secondary-color);">*Açık yüzdesi, arazinizin geçmişteki maksimum potansiyeline göre ne kadar geride olduğunu gösterir.</small></td>
-                        </tr>
-                    </table>
-                `;
-
-                commentaryDiv.innerHTML = data.commentary.replace(/\n/g, '<br>');
-
-            } else if (data.error) {
-                commentaryDiv.innerHTML = `<p style="color:var(--danger-color); font-weight:bold;">Hata: ${data.error}</p>`;
-                mapPlaceholder.innerText = 'Hata nedeniyle harita yüklenemedi.';
-
-            } else {
-                commentaryDiv.innerHTML = '<p>Yanıt uygun biçimde gelmedi.</p>';
-                mapPlaceholder.innerText = 'Analiz sonucu alınamadı.';
-            }
-        } catch (error) {
-            commentaryDiv.innerHTML = `<p style="color:var(--danger-color); font-weight:bold;">Bir ağ hatası oluştu: ${error.message}</p>`;
-            mapPlaceholder.innerText = 'Analiz sonucu alınamadı.';
-        } finally {
-            submitButton.disabled = false;
-            submitButton.innerHTML = '<i class="fas fa-balance-scale"></i> Verim Açığını Hesapla ve Tahmin Et';
-        }
-    });
+bindIndexForm({
+    url: '/yield_forecast_analysis',
+    progress: 'Verim açığı tahmini yürütülüyor, lütfen bekleyiniz...',
+    parameters: () => fieldValues('current_date', 'historical_start_date', 'historical_end_date'),
+    onStart: () => {
+        clearResults();
+        hideHeatmap('Veriler işleniyor...');
+    },
+    onError: () => hideHeatmap('Harita oluşturulamadı.'),
+    onResult: ({ mean_yield_gap_percent, gap_label, commentary, yield_gap_heatmap }) => {
+        showImage('yield-gap-heatmap', yield_gap_heatmap);
+        heatmap.style.display = 'block';
+        placeholder.style.display = 'none';
+        showStats('📊 Nicel Tahminler', [
+            ['Tahmini Ortalama Verim Açığı:', `%${mean_yield_gap_percent}`],
+            ['Durum:', gap_label],
+        ]);
+        showCommentary(commentary);
+    },
 });

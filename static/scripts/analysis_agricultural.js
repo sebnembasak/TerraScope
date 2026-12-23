@@ -1,113 +1,53 @@
-document.addEventListener('DOMContentLoaded', function () {
-    const form = document.getElementById('image-form');
-    const analyzeButton = document.getElementById('analyze-button');
-    const satelliteImage = document.getElementById('satellite-image');
-    const imagePlaceholder = document.getElementById('image-placeholder');
-    const analysisResults = document.getElementById('analysis-results');
-    const areaSizeDisplay = document.getElementById('area-size');
-    const getImageButton = document.querySelector('.btn-full-width');
+import { bindAnalysisForm, fieldValues, requireArea } from './analysis_form.js';
+import { postJSON } from './api.js';
+import { showImage, showMessage, showReport, withBusyButton } from './results.js';
 
-    form.addEventListener('submit', async function (event) {
-        event.preventDefault();
+const analyzeButton = document.getElementById('analyze-button');
+const satelliteImage = document.getElementById('satellite-image');
+const imageStatus = document.getElementById('image-placeholder');
+const areaSize = document.getElementById('area-size');
+const analysisResults = document.getElementById('analysis-results');
 
-        const bbox = document.getElementById('bbox').value;
-        if (!bbox) {
-            alert('Lütfen haritada bir analiz alanı seçin!');
-            return;
-        }
+const parameters = () => fieldValues('start_date', 'end_date', 'mode');
 
-        const bboxArray = bbox.split(',').map(Number);
-        const mode = document.getElementById('mode').value;
-        const start_date = document.getElementById('start_date').value;
-        const end_date = document.getElementById('end_date').value;
-
-        imagePlaceholder.innerText = 'Uydu görüntüsü alınıyor, lütfen bekleyiniz...';
-        imagePlaceholder.style.color = 'var(--info-color)';
+bindAnalysisForm(document.getElementById('image-form'), {
+    url: '/get_satellite_image',
+    status: imageStatus,
+    progress: 'Uydu görüntüsü alınıyor, lütfen bekleyiniz...',
+    parameters,
+    onStart: () => {
         satelliteImage.style.display = 'none';
-        getImageButton.disabled = true;
-        getImageButton.innerHTML = '<i class="fas fa-sync fa-spin"></i> Görüntü Alınıyor...';
+        imageStatus.style.display = 'block';
+    },
+    onError: () => {
+        areaSize.textContent = 'Görüntü alınamadı.';
+    },
+    onResult: ({ image, area_size }) => {
+        showImage('satellite-image', image);
+        satelliteImage.style.display = 'block';
+        imageStatus.style.display = 'none';
+        areaSize.textContent = `Alan Büyüklüğü: ${Number(area_size.toPrecision(4))} km²`;
+        showMessage(analysisResults, 'Analiz sonuçlarını görmek için yukarıdaki butona tıklayın.');
+    },
+});
 
+analyzeButton.addEventListener('click', () => {
+    const area = requireArea();
+    if (!area) {
+        return;
+    }
+    if (satelliteImage.style.display === 'none') {
+        alert('Lütfen önce uydu görüntüsünü alın.');
+        return;
+    }
+    withBusyButton(analyzeButton, 'Analiz Ediliyor...', async () => {
+        showMessage(analysisResults, 'Gelişmiş analiz yürütülüyor, lütfen bekleyiniz...', { busy: true });
         try {
-            const response = await fetch('/get_satellite_image', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ bbox: bboxArray, geometry: drawnGeometry(), start_date, end_date, mode})
-            });
-
-            const data = await response.json();
-
-            if (data && data.image && data.area_size !== undefined) {
-                satelliteImage.src = 'data:image/png;base64,' + data.image;
-                satelliteImage.style.display = 'block';
-                imagePlaceholder.style.display = 'none';
-                imagePlaceholder.style.color = 'var(--secondary-color)';
-
-                areaSizeDisplay.innerHTML = `Alan Büyüklüğü: <strong>${Number(data.area_size.toPrecision(4))} km²</strong>`;
-
-                analysisResults.innerHTML = '<p class="empty-state">Analiz sonuçlarını görmek için yukarıdaki butona tıklayın.</p>';
-
-            } else if (data && data.error) {
-                satelliteImage.style.display = 'none';
-                imagePlaceholder.style.display = 'block';
-                imagePlaceholder.innerText = `Hata: ${data.error}`;
-                imagePlaceholder.style.color = 'var(--danger-color)';
-                areaSizeDisplay.innerText = 'Görüntü alınamadı.';
-                console.error('Yanıt verisi hatası:', data);
-            }
-
+            const data = await postJSON('/agricultural_analysis', { ...area, ...parameters() });
+            showReport(analysisResults, data.report_html);
         } catch (error) {
-            satelliteImage.style.display = 'none';
-            imagePlaceholder.style.display = 'block';
-            imagePlaceholder.innerText = 'Görüntü alınırken bir ağ hatası oluştu.';
-            imagePlaceholder.style.color = 'var(--danger-color)';
-            console.error('Hata:', error);
-
-        } finally {
-            getImageButton.disabled = false;
-            getImageButton.innerHTML = '<i class="fas fa-download"></i> Görüntü Verisini Al ve Haritada Göster';
-        }
-    });
-
-    analyzeButton.addEventListener('click', async function () {
-        const bbox = document.getElementById('bbox').value;
-        if (!bbox) {
-            alert('Lütfen haritada bir analiz alanı seçin!');
-            return;
-        }
-        if (satelliteImage.style.display === 'none') {
-            alert('Lütfen önce uydu görüntüsünü alın.');
-            return;
-        }
-
-        const bboxArray = bbox.split(',').map(Number);
-        const start_date = document.getElementById('start_date').value;
-        const end_date = document.getElementById('end_date').value;
-        const mode = document.getElementById('mode').value;
-
-        analysisResults.innerHTML = '<p class="empty-state"><i class="fas fa-sync fa-spin"></i> Gelişmiş analiz yürütülüyor, lütfen bekleyiniz...</p>';
-        analyzeButton.disabled = true;
-        analyzeButton.innerHTML = '<i class="fas fa-sync fa-spin"></i> Analiz Ediliyor...';
-
-        try {
-            const response = await fetch('/agricultural_analysis', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ bbox: bboxArray, geometry: drawnGeometry(), start_date, end_date, mode })
-            });
-
-            const data = await response.json().catch(() => ({}));
-            if (!response.ok) {
-                throw new Error(data.error || `Sunucu hatası (${response.status})`);
-            }
-
-            analysisResults.innerHTML = data.report_html || '<p class="empty-state">Gelen analiz verisi uygun değil.</p>';
-
-        } catch (error) {
-            console.error('Hata:', error);
-            analysisResults.innerHTML = `<p class="empty-state" style="color: var(--danger-color);">Bir hata oluştu: ${error.message}</p>`;
-        } finally {
-            analyzeButton.disabled = false;
-            analyzeButton.innerHTML = '<i class="fas fa-chart-area"></i> Gelişmiş Analiz Yap (Seçili Görüntü Üzerinde)';
+            console.error(error);
+            showMessage(analysisResults, `Hata: ${error.message}`, { error: true });
         }
     });
 });
