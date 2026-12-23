@@ -24,10 +24,10 @@
                 TerraScope, uydu görüntüleme ve gelişmiş veri analizi ile çiftçilere, tarım profesyonellerine ve şehir planlamacılarına akıllı çözümler sunar. Daha bilinçli kararlar alın, verimliliği artırın.
             </p>
             <div class="hero-actions">
-                <a href="{{ url_for('agricultural_analysis.agricultural_analysis_page') }}" class="btn btn-primary btn-large">
+                <a href="{{ url_for('analyses.agricultural_analysis_page') }}" class="btn btn-primary btn-large">
                     <i class="fas fa-seedling"></i> Analizlere Başlayın
                 </a>
-                <a href="{{ url_for('education.education') }}" class="btn btn-secondary btn-large">
+                <a href="{{ url_for('pages.education') }}" class="btn btn-secondary btn-large">
                     <i class="fas fa-book-open"></i> Eğitim Kaynakları
                 </a>
             </div>
@@ -48,21 +48,21 @@
                 <i class="fas fa-chart-line feature-icon primary-color"></i>
                 <h3>Tarım Analizi</h3>
                 <p>Bitki sağlığı, büyüme aşaması ve genel tarla performansı hakkında anlık ve tarihsel veriler alın.</p>
-                <a href="{{ url_for('agricultural_analysis.agricultural_analysis_page') }}" class="feature-link">Detaylı İncele <i class="fas fa-arrow-right"></i></a>
+                <a href="{{ url_for('analyses.agricultural_analysis_page') }}" class="feature-link">Detaylı İncele <i class="fas fa-arrow-right"></i></a>
             </div>
 
             <div class="feature-card">
                 <i class="fas fa-fire-alt feature-icon accent-color"></i>
                 <h3>Yangın Riski Analizi</h3>
                 <p>Potansiyel yangın risklerini önceden belirleyin ve acil müdahale planları oluşturarak kayıpları minimize edin.</p>
-                <a href="{{ url_for('fire_analysis.fire_analysis_page') }}" class="feature-link">Detaylı İncele <i class="fas fa-arrow-right"></i></a>
+                <a href="{{ url_for('analyses.fire_analysis_page') }}" class="feature-link">Detaylı İncele <i class="fas fa-arrow-right"></i></a>
             </div>
 
             <div class="feature-card">
                 <i class="fas fa-database feature-icon primary-color"></i>
                 <h3>Hassas Veri Analizi</h3>
                 <p>NDVI Anomalisi, Nem ve NDRE gibi gelişmiş göstergelerle parsel bazında hassas tarım kararları alın.</p>
-                <a href="{{ url_for('ndre_analysis.ndre_analysis_page') }}" class="feature-link">Tüm Verilere Erişin <i class="fas fa-arrow-right"></i></a>
+                <a href="{{ url_for('analyses.ndre_analysis_page') }}" class="feature-link">Tüm Verilere Erişin <i class="fas fa-arrow-right"></i></a>
             </div>
         </div>
     </section>

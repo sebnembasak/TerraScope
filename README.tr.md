@@ -42,7 +42,8 @@ flowchart LR
     OUT --> API
 ```
 
-- **`routes/`** — her sayfa/endpoint için bir blueprint. İstek gövdeleri Pydantic ile doğrulanır
+- **`routes/`** — sayfalar ve analiz endpoint'leri; her analiz `routes/analyses.py` içinde tek
+  bir kayıttır. İstek gövdeleri Pydantic ile doğrulanır
   (`routes/schemas.py`); tüm hatalar `{"error", "code", "details?"}` biçiminde döner, hata
   ayrıntıları (stack trace) sunucudan dışarı çıkmaz (`routes/error_handlers.py`).
 - **`services/`** — analiz mantığı. Servisler özel hata sözlükleri döndürmek yerine

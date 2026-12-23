@@ -3,10 +3,12 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
+from flask import Flask
 from flask.testing import FlaskClient
 from sentinelhub.exceptions import DownloadFailedException
 
-from routes import disease_risk_route, ndvi_anomaly_route
+from routes import analyses
+from services.results import CommentedResult
 from utils.errors import NoDataError
 
 VALID_BBOX = [32.40, 37.80, 32.50, 37.90]
@@ -31,6 +33,12 @@ PAGES = [
 @pytest.mark.parametrize("path", PAGES)
 def test_pages_render(client: FlaskClient, path: str) -> None:
     assert client.get(path).status_code == 200
+
+
+def test_every_page_is_covered(app: Flask) -> None:
+    pages = {rule.rule for rule in app.url_map.iter_rules() if "GET" in (rule.methods or ())}
+
+    assert pages - {"/health", "/static/<path:filename>"} == set(PAGES)
 
 
 def test_health(client: FlaskClient) -> None:
@@ -84,11 +92,11 @@ def test_bbox_accepts_comma_separated_string(
 ) -> None:
     captured: dict[str, Any] = {}
 
-    def fake_analysis(area: Any, start: str, end: str) -> dict[str, Any]:
+    def fake_analysis(area: Any, start: str, end: str) -> CommentedResult[Any]:
         captured.update(bbox=tuple(area), start=start, end=end)
-        return {"stats": {}}
+        return CommentedResult(stats={}, charts={}, commentary="")
 
-    monkeypatch.setattr(disease_risk_route, "disease_risk_analysis", fake_analysis)
+    monkeypatch.setattr(analyses, "disease_risk_analysis", fake_analysis)
     response = client.post("/disease_risk", json={**VALID_RANGE, "bbox": "32.4,37.8,32.5,37.9"})
 
     assert response.status_code == 200
@@ -105,7 +113,7 @@ def test_unexpected_error_hides_internals(
     def explode(*_: Any) -> None:
         raise RuntimeError("internal secret detail")
 
-    monkeypatch.setattr(disease_risk_route, "disease_risk_analysis", explode)
+    monkeypatch.setattr(analyses, "disease_risk_analysis", explode)
     response = client.post("/disease_risk", json=VALID_RANGE)
 
     assert response.status_code == 500
@@ -117,7 +125,7 @@ def test_no_data_maps_to_422(client: FlaskClient, monkeypatch: pytest.MonkeyPatc
     def no_data(*_: Any) -> None:
         raise NoDataError()
 
-    monkeypatch.setattr(disease_risk_route, "disease_risk_analysis", no_data)
+    monkeypatch.setattr(analyses, "disease_risk_analysis", no_data)
     response = client.post("/disease_risk", json=VALID_RANGE)
 
     assert response.status_code == 422
@@ -130,7 +138,7 @@ def test_sentinel_hub_failure_maps_to_502(
     def upstream_down(*_: Any) -> None:
         raise DownloadFailedException("token expired")
 
-    monkeypatch.setattr(disease_risk_route, "disease_risk_analysis", upstream_down)
+    monkeypatch.setattr(analyses, "disease_risk_analysis", upstream_down)
     response = client.post("/disease_risk", json=VALID_RANGE)
 
     assert response.status_code == 502
@@ -142,11 +150,11 @@ def test_ndvi_anomaly_defaults_to_threshold_method(
 ) -> None:
     captured: dict[str, Any] = {}
 
-    def fake_analysis(*args: Any, **kwargs: Any) -> dict[str, Any]:
+    def fake_analysis(*args: Any, **kwargs: Any) -> CommentedResult[Any]:
         captured.update(kwargs)
-        return {"stats": {}}
+        return CommentedResult(stats={}, charts={}, commentary="")
 
-    monkeypatch.setattr(ndvi_anomaly_route, "ndvi_anomaly_analysis", fake_analysis)
+    monkeypatch.setattr(analyses, "ndvi_anomaly_analysis", fake_analysis)
     response = client.post(
         "/ndvi_anomaly",
         json={
@@ -179,11 +187,11 @@ def test_geometry_replaces_bbox_and_reaches_the_service(
 ) -> None:
     captured: dict[str, Any] = {}
 
-    def fake_analysis(area: Any, start: str, end: str) -> dict[str, Any]:
+    def fake_analysis(area: Any, start: str, end: str) -> CommentedResult[Any]:
         captured["area"] = area
-        return {"stats": {}}
+        return CommentedResult(stats={}, charts={}, commentary="")
 
-    monkeypatch.setattr(disease_risk_route, "disease_risk_analysis", fake_analysis)
+    monkeypatch.setattr(analyses, "disease_risk_analysis", fake_analysis)
     response = client.post(
         "/disease_risk",
         json={**VALID_RANGE, "bbox": "0,0,1,1", "geometry": SQUARE},

@@ -8,7 +8,7 @@ from routes.schemas import SatelliteImageRequest, parse_body
 from services.image_fetcher import ImageFetcher
 from utils.errors import InvalidRequestError
 
-bp = Blueprint("get_satellite_image", __name__)
+bp = Blueprint("satellite_image", __name__)
 
 
 @bp.post("/get_satellite_image")

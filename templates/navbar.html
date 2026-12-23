@@ -1,6 +1,6 @@
 <nav class="navbar">
     <div class="logo">
-        <a href="{{ url_for('home.index') }}">
+        <a href="{{ url_for('pages.index') }}">
             <img src="{{ url_for('static', filename='images/logoNoBac.png') }}" alt="TerraScope Logo" class="logo-icon" />
             <span class="logo-text">TerraScope</span>
         </a>
@@ -8,52 +8,52 @@
 
     <ul class="nav-links">
         <li class="nav-item">
-            <a class="nav-link" href="{{ url_for('agricultural_analysis.agricultural_analysis_page') }}">
+            <a class="nav-link" href="{{ url_for('analyses.agricultural_analysis_page') }}">
                 <i class="fas fa-leaf"></i> <span>Tarım</span>
             </a>
         </li>
         <li class="nav-item">
-            <a class="nav-link" href="{{ url_for('fire_analysis.fire_analysis_page') }}">
+            <a class="nav-link" href="{{ url_for('analyses.fire_analysis_page') }}">
                 <i class="fas fa-fire-alt"></i> <span>Yangın</span>
             </a>
         </li>
         <li class="nav-item">
-            <a class="nav-link" href="{{ url_for('disease_risk.disease_risk_page') }}">
+            <a class="nav-link" href="{{ url_for('analyses.disease_risk_page') }}">
                 <i class="fas fa-bacteria"></i> <span>Hastalık</span>
             </a>
         </li>
         <li class="nav-item">
-            <a class="nav-link" href="{{ url_for('moisture_analysis.moisture_analysis_page') }}">
+            <a class="nav-link" href="{{ url_for('analyses.moisture_analysis_page') }}">
                 <i class="fas fa-tint"></i> <span>Nem</span>
             </a>
         </li>
         <li class="nav-item">
-            <a class="nav-link" href="{{ url_for('ndre_analysis.ndre_analysis_page') }}">
+            <a class="nav-link" href="{{ url_for('analyses.ndre_analysis_page') }}">
                 <i class="fas fa-chart-area"></i> <span>NDRE</span>
             </a>
         </li>
         <li class="nav-item">
-            <a class="nav-link" href="{{ url_for('ndvi_anomaly.ndvi_anomaly_page') }}">
+            <a class="nav-link" href="{{ url_for('analyses.ndvi_anomaly_page') }}">
                 <i class="fas fa-exclamation-triangle"></i> <span>NDVI</span>
             </a>
         </li>
         <li class="nav-item">
-            <a class="nav-link" href="{{ url_for('parcel_risk.parcel_risk_page') }}">
+            <a class="nav-link" href="{{ url_for('analyses.parcel_risk_page') }}">
                 <i class="fas fa-map-marked-alt"></i> <span>Parsel</span>
             </a>
         </li>
         <li class="nav-item">
-            <a class="nav-link" href="{{ url_for('yield_forecast_analysis.yield_forecast_page') }}">
+            <a class="nav-link" href="{{ url_for('analyses.yield_forecast_analysis_page') }}">
                 <i class="fas fa-chart-line"></i> <span>Verim</span>
             </a>
         </li>
     </ul>
 
     <div class="nav-utility">
-        <a class="nav-link education-link" href="{{ url_for('education.education') }}">
+        <a class="nav-link education-link" href="{{ url_for('pages.education') }}">
             <i class="fas fa-graduation-cap"></i>
         </a>
-        <a class="nav-link contact-link" href="{{ url_for('contact.contact') }}">
+        <a class="nav-link contact-link" href="{{ url_for('pages.contact') }}">
             <i class="fas fa-envelope"></i>
         </a>
         <div class="user-divider"></div>

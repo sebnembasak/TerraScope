@@ -42,7 +42,8 @@ flowchart LR
     OUT --> API
 ```
 
-- **`routes/`** — one blueprint per page/endpoint. Request bodies are validated with Pydantic
+- **`routes/`** — pages and analysis endpoints; each analysis is one registration in
+  `routes/analyses.py`. Request bodies are validated with Pydantic
   (`routes/schemas.py`); every error is returned as `{"error", "code", "details?"}` and stack
   traces never leave the server (`routes/error_handlers.py`).
 - **`services/`** — analysis logic. Services raise domain errors (`utils/errors.py`) such as
