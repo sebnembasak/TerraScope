@@ -14,7 +14,7 @@ import seaborn as sns
 from core.area import AreaLike
 from core.sentinel_client import SentinelClient
 from services.base_service import BaseAnalysisService
-from services.config_data import CROP_CALENDAR_TR
+from services.config_data import CROP_CALENDAR_TR, REGION_LABELS, STAGE_LABELS
 from services.crop_analytics import crop_analyzer_factory
 from services.results import AnalysisResult
 from utils.errors import NoDataError
@@ -24,14 +24,20 @@ RiskLevel = Literal["low", "medium", "high"]
 
 @dataclass(frozen=True)
 class ParcelRiskStats:
-    """Rule-based risk assessment of one parcel; ``risk_score`` ranges from 0 to 100."""
+    """Rule-based risk assessment of one parcel.
+
+    Attributes:
+        calendar_region: Region whose crop calendar set the stage, not the parcel's location.
+        risk_score: 0 to 100, or ``None`` when no rule covers the growth stage.
+    """
 
     crop: str
     analysis_date: date
     stage: str
-    region: str
-    risk_score: int
-    risk_level: RiskLevel
+    stage_label: str
+    calendar_region: str
+    risk_score: int | None
+    risk_level: RiskLevel | None
     diagnosis: str
     findings: tuple[str, ...]
     index_means: Mapping[str, float]
@@ -57,7 +63,9 @@ _CROP_MAPS = {
 }
 
 
-def _risk_level(score: int) -> RiskLevel:
+def _risk_level(score: int | None) -> RiskLevel | None:
+    if score is None:
+        return None
     if score > 75:
         return "high"
     return "medium" if score > 40 else "low"
@@ -114,7 +122,8 @@ class AdvancedParcelRiskService(BaseAnalysisService):
             crop=assessment["crop"],
             analysis_date=analysis_date,
             stage=stage,
-            region=CROP_CALENDAR_TR[crop_type]["region_default"],
+            stage_label=STAGE_LABELS[stage],
+            calendar_region=REGION_LABELS[CROP_CALENDAR_TR[crop_type]["region_default"]],
             risk_score=assessment["score"],
             risk_level=_risk_level(assessment["score"]),
             diagnosis=assessment["diagnosis"],

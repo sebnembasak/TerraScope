@@ -53,6 +53,29 @@ CROP_CALENDAR_TR: dict[str, dict[str, Any]] = {
     },
 }
 
+OFF_SEASON_STAGE = "dormant_or_harvested"
+
+STAGE_LABELS = {
+    "tillering": "Kardeşlenme",
+    "flowering": "Çiçeklenme",
+    "ripening": "Olgunlaşma",
+    "vegetative": "Vejetatif gelişim",
+    "maturation": "Olgunlaşma",
+    "V_stage": "Vejetatif gelişim (V)",
+    "R_stage": "Tepe püskülü ve tane dolumu (R)",
+    "squaring": "Taraklanma",
+    "boll_filling": "Çiçeklenme ve koza dolumu",
+    "opening": "Koza açımı",
+    OFF_SEASON_STAGE: "Gelişim dönemi dışında",
+}
+
+REGION_LABELS = {
+    "Ic_Anadolu": "İç Anadolu",
+    "Marmara": "Marmara",
+    "Akdeniz_GAP": "Akdeniz ve GAP",
+    "Güneydogu_Anadolu": "Güneydoğu Anadolu",
+}
+
 THRESHOLDS = {
     "bugday": {
         # NDVI below the minimum at flowering indicates yield loss.

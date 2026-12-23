@@ -165,6 +165,8 @@ TerraScope aktif olarak geliştiriliyor. Sonuçlar tarımsal tavsiye değil, kar
   aralıklarıyla eğitilmiştir; çıktıları gösterim amaçlıdır.
 - Zaman serileri her pencere için ayrı bir Process API isteğiyle, eşzamanlı olarak oluşturuluyor;
   tam bir sezon tek bir tarla için yaklaşık 10 saniye, alan sınırında yaklaşık bir dakika sürüyor.
+- Parsel riski kuralları yalnızca bazı gelişim dönemlerini kapsıyor (örneğin ayçiçeğinde çiçeklenme);
+  diğer dönemler "değerlendirilmedi" olarak gösteriliyor.
 - Görüntüler kenar başına 1.024 piksele kadar 10 m çözünürlükte örnekleniyor; daha büyük alanlarda
   çözünürlük düşüyor.
 - Sonuçlar görsel olarak sunuluyor, henüz haritada coğrafi konumlu katman olarak gösterilmiyor.

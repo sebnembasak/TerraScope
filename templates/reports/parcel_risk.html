@@ -1,20 +1,24 @@
-{% set color = {"high": "#dc3545", "medium": "#ffc107", "low": "#28a745"}[stats.risk_level] %}
+{% from "reports/_macros.html" import day %}
+{% set color = {"high": "#dc3545", "medium": "#ffc107", "low": "#28a745"}.get(stats.risk_level, "#6c757d") %}
 {% macro map(image, alt) -%}
 {% if image %}<img src="data:image/png;base64,{{ image }}" alt="{{ alt }}" style="width: 100%; border-radius: 5px; border: 1px solid #eee;">{% else %}<p>Görüntü Yok</p>{% endif %}
 {%- endmacro %}
 <div class="analysis-report" style="font-family: Arial, sans-serif; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
     <h2 style="color: #333; border-bottom: 2px solid {{ color }}; padding-bottom: 10px;">
-        Tarımsal Parsel Risk Analizi: {{ stats.crop|upper }}
+        Tarımsal Parsel Risk Analizi: {{ stats.crop }}
     </h2>
 
     <div style="display: flex; justify-content: space-between; margin-top: 20px;">
         <div style="width: 48%;">
             <div style="background-color: {{ color }}; color: white; padding: 15px; border-radius: 5px; text-align: center;">
-                <h3 style="margin:0;">Risk Skoru</h3>
+                <h3 style="margin: 0; color: white;">Risk Skoru</h3>
+                {% if stats.risk_score is not none %}
                 <div style="font-size: 3em; font-weight: bold;">{{ stats.risk_score }}/100</div>
+                {% endif %}
                 <div>{{ stats.diagnosis }}</div>
             </div>
 
+            {% if stats.findings %}
             <div style="margin-top: 20px;">
                 <h4 style="color: #555;"><i class="fas fa-clipboard-list"></i> Tespitler ve Öneriler</h4>
                 <ul style="background-color: #f9f9f9; padding: 15px 15px 15px 30px; border-radius: 5px;">
@@ -23,11 +27,12 @@
                     {% endfor %}
                 </ul>
             </div>
+            {% endif %}
 
             <div style="margin-top: 20px; font-size: 0.9em; color: #666;">
-                <p><strong>Analiz Tarihi:</strong> {{ stats.analysis_date.isoformat() }}</p>
-                <p><strong>Fenolojik Evre:</strong> {{ stats.stage }}</p>
-                <p><strong>Bölge:</strong> {{ stats.region }}</p>
+                <p><strong>Analiz Tarihi:</strong> {{ day(stats.analysis_date) }}</p>
+                <p><strong>Gelişim Dönemi:</strong> {{ stats.stage_label }}</p>
+                <p><strong>Kullanılan Ürün Takvimi:</strong> {{ stats.calendar_region }}</p>
             </div>
         </div>
 

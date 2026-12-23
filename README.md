@@ -187,6 +187,8 @@ agronomic advice:
   labelled field data. Their outputs are illustrative.
 - Time series are built from one Process API request per window, sent concurrently; a full
   season takes about 10 seconds for a single field and about a minute at the area limit.
+- Parcel risk rules cover only some growth stages (for example, flowering for sunflower); other
+  stages are reported as not assessed.
 - Rasters are sampled at 10 m up to 1,024 px per side; larger areas are sampled more coarsely.
 - Results are rendered as images and are not yet georeferenced on the map.
 
