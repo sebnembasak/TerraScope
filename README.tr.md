@@ -67,7 +67,8 @@ flowchart LR
   `NoDataError` (HTTP 422) gibi alan hataları fırlatır (`utils/errors.py`).
 - **`core/`** — görüntü kaynağı arayüzü ve Sentinel Hub istemcisi, görüntü önbelleği, alan geometrisi ve yeniden
   kullanılabilir Random Forest pipeline'ı.
-- **`evalscripts/`** — bir kayıt (registry) üzerinden seçilen Sentinel Hub evalscript'leri.
+- **`evalscripts/`** — `.js` dosyaları halinde Sentinel Hub evalscript'leri; `imagery/<mod>.js` eklemek
+  yeni bir görünüm tanımlar.
 - **`config/`** — ortam profilleri (`development`, `testing`, `production`), ürün takvimleri ve kaynaklarıyla
   indeks eşikleri.
 
@@ -206,8 +207,9 @@ TerraScope aktif olarak geliştiriliyor. Sonuçlar tarımsal tavsiye değil, kar
 - Değiştirilmiş Copernicus Sentinel verisi içerir; Sentinel Hub ile işlenmiştir.
 - Harita: [Leaflet](https://leafletjs.com/), OpenStreetMap katmanları
   (© OpenStreetMap katkıcıları).
-- İndeks evalscript'leri [Sentinel Hub custom scripts](https://custom-scripts.sentinel-hub.com/)
-  koleksiyonundan uyarlanmıştır.
+- `evalscripts/imagery/` altındaki betiklerin çoğu
+  [Sentinel Hub custom scripts](https://custom-scripts.sentinel-hub.com/) koleksiyonundan
+  uyarlanmıştır (CC BY-SA 4.0); kaynak her uyarlanan dosyanın başında belirtilir.
 
 ## Lisans
 

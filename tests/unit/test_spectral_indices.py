@@ -1,13 +1,15 @@
 import json
+import re
 import shutil
 import subprocess
+from pathlib import Path
 
 import pytest
 
-from analyses.evalscript_utils import EVALSCRIPTS, get_evalscript
-from core.sentinel_client import _CUBE_EVALSCRIPT
-from evalscripts.spectral_indices import SPECTRAL_INDICES
+from evalscripts.registry import EVALSCRIPTS, get_evalscript
+from evalscripts.spectral_indices import CUBE_EVALSCRIPT, SPECTRAL_INDICES
 
+TEMPLATES = Path(__file__).resolve().parents[2] / "templates"
 NODE = shutil.which("node")
 requires_node = pytest.mark.skipif(NODE is None, reason="Node.js is required to run evalscripts")
 
@@ -93,7 +95,7 @@ def test_cube_masks_clouds_and_returns_all_bands():
     cloudy = _sample(0.30, 0.31, scl=CLOUD_HIGH, B05=0.30, B11=0.30)
     dates = ["2025-06-10T00:00:00Z", "2025-06-05T00:00:00Z"]
 
-    ndvi, ndre, ndmi, ccci, nir, red = _evaluate(_CUBE_EVALSCRIPT, [cloudy, clear], dates)
+    ndvi, ndre, ndmi, ccci, nir, red = _evaluate(CUBE_EVALSCRIPT, [cloudy, clear], dates)
 
     assert ndvi == pytest.approx(_ndvi(0.05, 0.40))
     assert ndre == pytest.approx((0.40 - 0.20) / (0.40 + 0.20))
@@ -106,7 +108,7 @@ def test_cube_masks_clouds_and_returns_all_bands():
 def test_cube_without_clear_observation_is_all_nan():
     cloudy = _sample(0.30, 0.31, scl=CLOUD_HIGH, B05=0.3, B11=0.3)
 
-    result = _evaluate(_CUBE_EVALSCRIPT, [cloudy], ["2025-06-10T00:00:00Z"])
+    result = _evaluate(CUBE_EVALSCRIPT, [cloudy], ["2025-06-10T00:00:00Z"])
 
     assert result == [None] * 6
 
@@ -120,14 +122,28 @@ def test_index_scripts_use_narrow_nir_and_scene_classification(mode):
     assert 'mosaicking: "ORBIT"' in script
 
 
-def test_every_registered_mode_renders():
-    for mode in EVALSCRIPTS:
-        assert get_evalscript(mode).strip()
+def test_every_mode_offered_by_the_page_is_registered():
+    page = (TEMPLATES / "agricultural_analysis.html").read_text(encoding="utf-8")
+    offered = set(re.findall(r'<option value="(\w+)"', page))
+
+    assert offered
+    assert offered <= set(EVALSCRIPTS)
 
 
-@pytest.mark.parametrize("mode", sorted(SPECTRAL_INDICES))
-def test_index_scripts_declare_version_3(mode):
-    assert get_evalscript(mode).startswith("//VERSION=3")
+@requires_node
+@pytest.mark.parametrize("mode", sorted(EVALSCRIPTS))
+def test_scripts_are_valid_javascript(mode):
+    # Scripts without setup() are function bodies, so all are compiled as one.
+    harness = f"new Function({json.dumps(get_evalscript(mode))})"
+    assert NODE is not None
+    subprocess.run([NODE, "-e", harness], capture_output=True, check=True, timeout=30)
+
+
+@pytest.mark.parametrize("mode", sorted(EVALSCRIPTS))
+def test_version_marker_is_on_the_first_line(mode):
+    script = get_evalscript(mode)
+
+    assert script.startswith("//VERSION=3") == ("function setup()" in script)
 
 
 def test_unknown_mode_raises():

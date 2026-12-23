@@ -1,12 +1,6 @@
-"""Cloud-free true-colour composite of the last 30 days with gamma and saturation boost."""
-
-from evalscripts.base_evalscript import BaseEvalScript
-
-
-class CloudlessEvalScript(BaseEvalScript):
-    def get_script(self):
-        return """
 //VERSION=3
+// Cloud-free true-colour composite of the last 30 days with gamma and saturation boost.
+
 function setup() {
   return {
     input: ["B04", "B03", "B02", "B08", "SCL", "dataMask"],
@@ -101,5 +95,3 @@ function evaluatePixel(samples) {
 
   return [r, g, b, pixel.dataMask];
 }
-
-    """

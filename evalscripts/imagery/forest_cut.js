@@ -1,17 +1,10 @@
-"""Clear-cut detection: compares the mean NDVI of the last three months with the same
-months a year earlier and highlights drops above 0.25 in red.
-
-Adapted from the Sentinel Hub custom scripts collection (https://custom-scripts.sentinel-hub.com/,
-CC BY-SA 4.0); author Nicolas Karasiak.
-"""
-
-from evalscripts.base_evalscript import BaseEvalScript
-
-
-class ForestCutEvalScript(BaseEvalScript):
-    def get_script(self):
-        return """
 //VERSION=3 (auto-converted from 1)
+// Clear-cut detection: compares the mean NDVI of the last three months with the same
+// months a year earlier and highlights drops above 0.25 in red.
+//
+// Adapted from the Sentinel Hub custom scripts collection (https://custom-scripts.sentinel-hub.com/,
+// CC BY-SA 4.0); author Nicolas Karasiak.
+
 // Minimum difference between the two mean NDVIs
 var thresold = 0.25;
 // Thresold to dismiss clouds to calculate the mean
@@ -165,4 +158,3 @@ function preProcessScenes (collections) {
     })
     return collections
 }
-"""

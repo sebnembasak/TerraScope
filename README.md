@@ -66,7 +66,8 @@ flowchart LR
 - **`services/`** — analysis logic. Services raise domain errors (`utils/errors.py`) such as
   `NoDataError` (HTTP 422) instead of returning ad-hoc error payloads.
 - **`core/`** — imagery interface and its Sentinel Hub client, raster cache, area geometry and a reusable Random Forest pipeline.
-- **`evalscripts/`** — Sentinel Hub evalscripts, selected through a registry.
+- **`evalscripts/`** — Sentinel Hub evalscripts as `.js` files; adding `imagery/<mode>.js` registers a new
+  view.
 - **`config/`** — environment profiles (`development`, `testing`, `production`), crop calendars and index
   thresholds with their sources.
 
@@ -227,8 +228,9 @@ agronomic advice:
 - Contains modified Copernicus Sentinel data, processed with Sentinel Hub.
 - Map rendering by [Leaflet](https://leafletjs.com/) with OpenStreetMap tiles
   (© OpenStreetMap contributors).
-- Index evalscripts adapted from the
-  [Sentinel Hub custom scripts](https://custom-scripts.sentinel-hub.com/) collection.
+- Most scripts in `evalscripts/imagery/` are adapted from the
+  [Sentinel Hub custom scripts](https://custom-scripts.sentinel-hub.com/) collection
+  (CC BY-SA 4.0); each adapted file names its source.
 
 ## License
 

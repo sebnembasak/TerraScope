@@ -19,11 +19,11 @@ from sentinelhub import (
     bbox_to_dimensions,
 )
 
-from analyses.evalscript_utils import get_evalscript
 from core.area import AreaLike, as_area
 from core.imagery import IndexQuery
 from core.raster_cache import RasterCache, cache_key
-from evalscripts.spectral_indices import CLEAR_PIXEL_JS
+from evalscripts.registry import get_evalscript
+from evalscripts.spectral_indices import CUBE_EVALSCRIPT
 from sentinel_hub_config import get_sentinel_hub_config
 from utils.normalizer import normalize
 
@@ -34,29 +34,6 @@ NATIVE_RESOLUTION_M = 10
 # Sentinel Hub rejects outputs above 2500 px per side; the lower cap also bounds processing
 # units, rendering time and memory for large areas.
 MAX_OUTPUT_PX = 1024
-
-_CUBE_EVALSCRIPT = f"""//VERSION=3
-function setup() {{
-  return {{
-    input: [{{ bands: ["B04", "B05", "B8A", "B11", "SCL", "dataMask"] }}],
-    output: {{ bands: 6, sampleType: "FLOAT32" }},
-    mosaicking: "ORBIT"
-  }};
-}}
-
-{CLEAR_PIXEL_JS}
-
-function evaluatePixel(samples, scenes) {{
-  const i = latestClearIndex(samples, scenes);
-  if (i < 0) return [NaN, NaN, NaN, NaN, NaN, NaN];
-  const s = samples[i];
-  const ndvi = (s.B8A - s.B04) / (s.B8A + s.B04);
-  const ndre = (s.B8A - s.B05) / (s.B8A + s.B05);
-  const ndmi = (s.B8A - s.B11) / (s.B8A + s.B11);
-  const ccci = ndvi > 0.1 ? ndre / ndvi : 0;
-  return [ndvi, ndre, ndmi, ccci, s.B8A, s.B04];
-}}
-"""
 
 
 def _spatial_args(area: AreaLike) -> tuple[BBox, Geometry | None]:
@@ -207,7 +184,7 @@ class SentinelClient:
             ``None`` when no pixel has a clear observation.
         """
         start = target - timedelta(days=lookback_days)
-        (img,) = self._download(area, [(start, target, _CUBE_EVALSCRIPT)])
+        (img,) = self._download(area, [(start, target, CUBE_EVALSCRIPT)])
         if np.all(np.isnan(img[..., 0])):
             return None
 

@@ -12,35 +12,31 @@ comparable across indices.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import StrEnum
+from pathlib import Path
 
-# Scene Classification classes treated as unusable: 0 no data, 1 saturated or defective,
-# 3 cloud shadow, 8 cloud (medium probability), 9 cloud (high probability), 10 thin cirrus,
-# 11 snow or ice.
-EXCLUDED_SCL_CLASSES: tuple[int, ...] = (0, 1, 3, 8, 9, 10, 11)
+_SHARED_DIR = Path(__file__).parent / "shared"
 
-CLEAR_PIXEL_JS = f"""
-const EXCLUDED_SCL = [{", ".join(str(code) for code in EXCLUDED_SCL_CLASSES)}];
 
-function isClear(sample) {{
-  return sample.dataMask === 1 && !EXCLUDED_SCL.includes(sample.SCL);
+def _render(bands: Sequence[str], outputs: int, *parts: str) -> str:
+    """Assemble a FLOAT32 script that sees every acquisition with its cloud mask."""
+    input_bands = ", ".join(f'"{band}"' for band in (*bands, "SCL", "dataMask"))
+    setup = f"""//VERSION=3
+function setup() {{
+  return {{
+    input: [{{ bands: [{input_bands}] }}],
+    output: {{ bands: {outputs}, sampleType: "FLOAT32" }},
+    mosaicking: "ORBIT"
+  }};
 }}
+"""
+    return "\n".join([setup, _shared("clear_pixel"), *parts])
 
-function latestClearIndex(samples, scenes) {{
-  let best = -1;
-  let bestTime = -Infinity;
-  for (let i = 0; i < samples.length; i++) {{
-    if (!isClear(samples[i])) continue;
-    const time = Date.parse(scenes.orbits[i].dateFrom);
-    if (time > bestTime) {{
-      best = i;
-      bestTime = time;
-    }}
-  }}
-  return best;
-}}
-""".strip()
+
+def _shared(name: str) -> str:
+    return (_SHARED_DIR / f"{name}.js").read_text(encoding="utf-8")
 
 
 class Composite(StrEnum):
@@ -66,41 +62,9 @@ class SpectralIndex:
 
     def evalscript(self) -> str:
         """Render the Sentinel Hub evalscript for this index."""
-        input_bands = ", ".join(f'"{band}"' for band in (*self.bands, "SCL", "dataMask"))
-        return f"""//VERSION=3
-function setup() {{
-  return {{
-    input: [{{ bands: [{input_bands}] }}],
-    output: {{ bands: 1, sampleType: "FLOAT32" }},
-    mosaicking: "ORBIT"
-  }};
-}}
+        value = f"function indexValue(s) {{\n  return {self.expression};\n}}\n"
+        return _render(self.bands, 1, value, _shared(self.composite))
 
-{CLEAR_PIXEL_JS}
-
-function indexValue(s) {{
-  return {self.expression};
-}}
-
-{_COMPOSITE_JS[self.composite]}
-"""
-
-
-_COMPOSITE_JS: dict[Composite, str] = {
-    Composite.LATEST: """function evaluatePixel(samples, scenes) {
-  const i = latestClearIndex(samples, scenes);
-  return [i < 0 ? NaN : indexValue(samples[i])];
-}""",
-    Composite.MAXIMUM: """function evaluatePixel(samples) {
-  let best = NaN;
-  for (const sample of samples) {
-    if (!isClear(sample)) continue;
-    const value = indexValue(sample);
-    if (Number.isFinite(value) && (Number.isNaN(best) || value > best)) best = value;
-  }
-  return [best];
-}""",
-}
 
 _NDVI = "(s.B8A - s.B04) / (s.B8A + s.B04)"
 
@@ -116,3 +80,6 @@ SPECTRAL_INDICES: dict[str, SpectralIndex] = {
     "msi": SpectralIndex(("B8A", "B11"), "s.B11 / s.B8A"),
     "nbr": SpectralIndex(("B8A", "B12"), "(s.B8A - s.B12) / (s.B8A + s.B12)"),
 }
+
+# Outputs, in order: NDVI, NDRE, NDMI, CCCI, B8A and B04.
+CUBE_EVALSCRIPT = _render(("B04", "B05", "B8A", "B11"), 6, _shared("cube"))
