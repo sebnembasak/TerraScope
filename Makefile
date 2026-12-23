@@ -6,6 +6,7 @@ install:
 	python3.12 -m venv .venv
 	$(PYTHON) -m pip install --upgrade pip
 	$(PYTHON) -m pip install -r requirements-dev.txt
+	$(PYTHON) -m pip install --no-deps -e .
 
 lint:
 	$(PYTHON) -m ruff check .
@@ -26,4 +27,4 @@ models:
 	$(PYTHON) -m scripts.train_models
 
 run:
-	$(PYTHON) -m flask --app wsgi run --debug
+	$(PYTHON) -m flask --app terrascope.wsgi run --debug

@@ -8,9 +8,9 @@ import pytest
 from flask import Flask
 from flask.testing import FlaskClient
 
-from core.area import AreaLike
-from core.imagery import IndexQuery
-from main import create_app
+from terrascope.app import create_app
+from terrascope.core.area import AreaLike
+from terrascope.core.imagery import IndexQuery
 
 
 class FakeImagery:

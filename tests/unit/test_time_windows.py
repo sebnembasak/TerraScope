@@ -4,10 +4,13 @@ from itertools import pairwise
 import numpy as np
 import pytest
 
-from analyses.time_windows import MIN_WINDOW_DAYS, lookback_window, series_windows
-from core.imagery import IndexQuery
-from services.agricultural_analysis_service import AgriculturalAnalysisService, _clear_mean
-from services.yield_forecast_service import YieldForecastService
+from terrascope.analyses.time_windows import MIN_WINDOW_DAYS, lookback_window, series_windows
+from terrascope.core.imagery import IndexQuery
+from terrascope.services.agricultural_analysis_service import (
+    AgriculturalAnalysisService,
+    _clear_mean,
+)
+from terrascope.services.yield_forecast_service import YieldForecastService
 
 
 def _assert_contiguous(windows, start, end):

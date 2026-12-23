@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import pytest
 
-from config.settings import load_config
-from utils.errors import ConfigurationError
+from terrascope.config.settings import load_config
+from terrascope.utils.errors import ConfigurationError
 
 
 def test_development_is_default(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -36,7 +36,7 @@ def test_unknown_profile_is_rejected() -> None:
 def test_debug_logging_never_emits_oauth_tokens():
     import logging
 
-    from utils.logging_config import configure_logging
+    from terrascope.utils.logging_config import configure_logging
 
     configure_logging("DEBUG")
 

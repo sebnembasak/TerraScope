@@ -1,8 +1,8 @@
 import numpy as np
 import pytest
 
-from core.area import AreaOfInterest, as_area
-from services.agricultural_analysis_service import _clear_mean
+from terrascope.core.area import AreaOfInterest, as_area
+from terrascope.services.agricultural_analysis_service import _clear_mean
 
 TRIANGLE = {
     "type": "Polygon",

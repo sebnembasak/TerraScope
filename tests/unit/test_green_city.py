@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from services import green_city_service
+from terrascope.services import green_city_service
 
 PAYLOAD = {
     "bbox": [32.45, 37.85, 32.50, 37.89],

@@ -3,7 +3,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from analyses.anomaly_detection import (
+from terrascope.analyses.anomaly_detection import (
     detect_anomalies_isoforest,
     detect_anomalies_kmeans,
     detect_anomalies_threshold,

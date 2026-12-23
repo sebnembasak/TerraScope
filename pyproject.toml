@@ -1,3 +1,7 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "terrascope"
 version = "0.1.0"
@@ -26,6 +30,12 @@ dev = [
     "ruff>=0.17",
 ]
 
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+terrascope = ["evalscripts/**/*.js", "static/**/*", "templates/**/*"]
+
 [tool.ruff]
 line-length = 100
 target-version = "py312"
@@ -38,13 +48,13 @@ allowed-confusables = ["ı", "–", "−", "×", "’"]
 
 [tool.ruff.lint.per-file-ignores]
 # These services hold long user-facing sentences.
-"services/moisture_analysis_service.py" = ["E501"]
-"services/ndre_analysis_service.py" = ["E501"]
+"src/terrascope/services/moisture_analysis_service.py" = ["E501"]
+"src/terrascope/services/ndre_analysis_service.py" = ["E501"]
 
 [tool.pytest.ini_options]
-pythonpath = ["."]
 testpaths = ["tests"]
 
 [tool.mypy]
 python_version = "3.12"
+mypy_path = "src"
 ignore_missing_imports = true

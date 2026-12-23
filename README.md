@@ -59,6 +59,8 @@ flowchart LR
     OUT --> API
 ```
 
+The application is the `terrascope` package in `src/terrascope/`:
+
 - **`routes/`** — pages and analysis endpoints; each analysis is one registration in
   `routes/analyses.py`. Request bodies are validated with Pydantic
   (`routes/schemas.py`); every error is returned as `{"error", "code", "details?"}` and stack
@@ -112,8 +114,9 @@ Without `make`:
 ```bash
 python3.12 -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt
+pip install --no-deps -e .
 python -m scripts.train_models
-flask --app wsgi run --debug
+flask --app terrascope.wsgi run --debug
 ```
 
 ### Configuration
@@ -135,7 +138,7 @@ windows that ended within the last 10 days expire after 6 hours, because new sce
 ### Production
 
 ```bash
-TERRASCOPE_ENV=production TERRASCOPE_SECRET_KEY=... gunicorn --timeout 180 wsgi:app
+TERRASCOPE_ENV=production TERRASCOPE_SECRET_KEY=... gunicorn --timeout 180 terrascope.wsgi:app
 ```
 
 `GET /health` returns `{"status": "ok"}` for liveness checks.
@@ -205,7 +208,7 @@ agronomic advice:
 
 - The stress classifier is trained on **synthetic** index ranges, not on labelled field data. Its
   output is illustrative.
-- Most stress and nitrogen thresholds are **uncalibrated** working values. `config/thresholds.py`
+- Most stress and nitrogen thresholds are **uncalibrated** working values. `src/terrascope/config/thresholds.py`
   names the published source of each one or marks it as uncalibrated.
 - Time series are built from one Process API request per window, sent concurrently; a full
   season takes about 10 seconds for a single field and about a minute at the area limit.
@@ -228,7 +231,7 @@ agronomic advice:
 - Contains modified Copernicus Sentinel data, processed with Sentinel Hub.
 - Map rendering by [Leaflet](https://leafletjs.com/) with OpenStreetMap tiles
   (© OpenStreetMap contributors).
-- Most scripts in `evalscripts/imagery/` are adapted from the
+- Most scripts in `src/terrascope/evalscripts/imagery/` are adapted from the
   [Sentinel Hub custom scripts](https://custom-scripts.sentinel-hub.com/) collection
   (CC BY-SA 4.0); each adapted file names its source.
 

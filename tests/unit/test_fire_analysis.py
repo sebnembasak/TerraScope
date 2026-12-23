@@ -3,9 +3,9 @@ from datetime import date
 import numpy as np
 import pytest
 
-from analyses.burn_severity import SEVERITY_CLASSES, classify, summarize
-from services.fire_analysis_service import DateWindow, FireAnalysisService, fire_windows
-from utils.errors import NoDataError
+from terrascope.analyses.burn_severity import SEVERITY_CLASSES, classify, summarize
+from terrascope.services.fire_analysis_service import DateWindow, FireAnalysisService, fire_windows
+from terrascope.utils.errors import NoDataError
 
 BBOX = [32.45, 37.85, 32.50, 37.89]
 

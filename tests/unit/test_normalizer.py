@@ -5,7 +5,7 @@ import warnings
 import numpy as np
 import pytest
 
-from utils.normalizer import INDEX_RANGES, normalize
+from terrascope.utils.normalizer import INDEX_RANGES, normalize
 
 
 def test_single_outlier_does_not_rescale_image() -> None:

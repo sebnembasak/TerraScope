@@ -11,8 +11,8 @@ from __future__ import annotations
 
 import logging
 
-from services.disease_risk_service import train_model
-from utils.logging_config import configure_logging
+from terrascope.services.disease_risk_service import train_model
+from terrascope.utils.logging_config import configure_logging
 
 logger = logging.getLogger(__name__)
 

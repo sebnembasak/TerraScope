@@ -7,11 +7,16 @@ import pytest
 from matplotlib.image import imread
 from sentinelhub import SHConfig
 
-from core import sentinel_client
-from core.area import AreaOfInterest
-from core.sentinel_client import MAX_OUTPUT_PX, SentinelClient, _blank_outside, output_size
-from services.image_fetcher import ImageFetcher
-from utils.errors import NoDataError
+from terrascope.core import sentinel_client
+from terrascope.core.area import AreaOfInterest
+from terrascope.core.sentinel_client import (
+    MAX_OUTPUT_PX,
+    SentinelClient,
+    _blank_outside,
+    output_size,
+)
+from terrascope.services.image_fetcher import ImageFetcher
+from terrascope.utils.errors import NoDataError
 
 SQUARE_KM = [32.45, 37.85, 32.4614, 37.859]
 JUNE = (date(2025, 6, 1), date(2025, 6, 30))

@@ -4,11 +4,11 @@ from typing import get_args
 import numpy as np
 import pytest
 
-from config.crops import CROP_CALENDAR_TR, REGION_LABELS, STAGE_LABELS
-from routes.schemas import ParcelRiskRequest
-from services.crop_analytics import CROP_RULES, assess_crop
-from services.parcel_risk_service import _risk_level
-from utils.errors import InvalidRequestError
+from terrascope.config.crops import CROP_CALENDAR_TR, REGION_LABELS, STAGE_LABELS
+from terrascope.routes.schemas import ParcelRiskRequest
+from terrascope.services.crop_analytics import CROP_RULES, assess_crop
+from terrascope.services.parcel_risk_service import _risk_level
+from terrascope.utils.errors import InvalidRequestError
 
 BBOX = [32.45, 37.85, 32.50, 37.89]
 

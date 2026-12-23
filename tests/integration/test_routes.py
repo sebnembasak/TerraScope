@@ -9,12 +9,12 @@ from flask import Flask
 from flask.testing import FlaskClient
 from sentinelhub.exceptions import DownloadFailedException
 
-from core.sentinel_client import SentinelClient
-from main import create_app
-from services.disease_risk_service import DiseaseRiskService
-from services.ndvi_anomaly_service import NdviAnomalyService
-from services.results import CommentedResult
-from utils.errors import ConfigurationError, NoDataError
+from terrascope.app import create_app
+from terrascope.core.sentinel_client import SentinelClient
+from terrascope.services.disease_risk_service import DiseaseRiskService
+from terrascope.services.ndvi_anomaly_service import NdviAnomalyService
+from terrascope.services.results import CommentedResult
+from terrascope.utils.errors import ConfigurationError, NoDataError
 
 VALID_BBOX = [32.40, 37.80, 32.50, 37.90]
 VALID_RANGE = {"bbox": VALID_BBOX, "start_date": "2025-06-01", "end_date": "2025-06-30"}

@@ -4,7 +4,7 @@ from pathlib import Path
 
 import numpy as np
 
-from core.ml_pipeline import MLPipeline
+from terrascope.core.ml_pipeline import MLPipeline
 
 
 def _toy_data() -> tuple[np.ndarray, np.ndarray]:

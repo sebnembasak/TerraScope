@@ -6,10 +6,11 @@ from pathlib import Path
 
 import pytest
 
-from evalscripts.registry import EVALSCRIPTS, get_evalscript
-from evalscripts.spectral_indices import CUBE_EVALSCRIPT, SPECTRAL_INDICES
+import terrascope
+from terrascope.evalscripts.registry import EVALSCRIPTS, get_evalscript
+from terrascope.evalscripts.spectral_indices import CUBE_EVALSCRIPT, SPECTRAL_INDICES
 
-TEMPLATES = Path(__file__).resolve().parents[2] / "templates"
+TEMPLATES = Path(terrascope.__file__).parent / "templates"
 NODE = shutil.which("node")
 requires_node = pytest.mark.skipif(NODE is None, reason="Node.js is required to run evalscripts")
 

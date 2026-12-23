@@ -4,13 +4,14 @@ from pathlib import Path
 
 import pytest
 
-from services.disease_risk_service import DiseaseRiskStats
-from services.moisture_analysis_service import MoistureStats
-from services.ndre_analysis_service import NdreStats
-from services.ndvi_anomaly_service import ChangeStats
-from services.yield_forecast_service import YieldGapStats
+import terrascope
+from terrascope.services.disease_risk_service import DiseaseRiskStats
+from terrascope.services.moisture_analysis_service import MoistureStats
+from terrascope.services.ndre_analysis_service import NdreStats
+from terrascope.services.ndvi_anomaly_service import ChangeStats
+from terrascope.services.yield_forecast_service import YieldGapStats
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(terrascope.__file__).parent
 SCRIPTS = ROOT / "static" / "scripts"
 STYLES = ROOT / "static" / "styles"
 TEMPLATES = ROOT / "templates"

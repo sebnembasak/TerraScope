@@ -3,14 +3,17 @@ from datetime import date
 import numpy as np
 import pytest
 
-from config.crops import CROP_CALENDAR_TR
-from services.crop_analytics import assess_crop
-from services.disease_risk_service import DiseaseRiskStats, generate_risk_commentary
-from services.moisture_analysis_service import MoistureStats, generate_moisture_commentary
-from services.ndre_analysis_service import NdreStats, generate_ndre_commentary
-from services.ndvi_anomaly_service import ChangeStats, generate_commentary
-from services.notices import APPROXIMATE_NOTICE, SYNTHETIC_MODEL_NOTICE
-from services.yield_forecast_service import _describe_gap, generate_yield_commentary
+from terrascope.config.crops import CROP_CALENDAR_TR
+from terrascope.services.crop_analytics import assess_crop
+from terrascope.services.disease_risk_service import DiseaseRiskStats, generate_risk_commentary
+from terrascope.services.moisture_analysis_service import (
+    MoistureStats,
+    generate_moisture_commentary,
+)
+from terrascope.services.ndre_analysis_service import NdreStats, generate_ndre_commentary
+from terrascope.services.ndvi_anomaly_service import ChangeStats, generate_commentary
+from terrascope.services.notices import APPROXIMATE_NOTICE, SYNTHETIC_MODEL_NOTICE
+from terrascope.services.yield_forecast_service import _describe_gap, generate_yield_commentary
 
 CATEGORICAL_WORDS = ("KRİTİK", "ALARM", "UYARI", "Acil", "Ciddi", "Şiddetli", "Hemen")
 

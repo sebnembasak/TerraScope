@@ -9,10 +9,10 @@ from typing import Any
 import numpy as np
 import pytest
 
-from services import ndvi_anomaly_service as service
-from services.ndvi_anomaly_service import ChangeStats, NdviAnomalyService
-from services.results import CommentedResult
-from utils.errors import InvalidRequestError, NoDataError
+from terrascope.services import ndvi_anomaly_service as service
+from terrascope.services.ndvi_anomaly_service import ChangeStats, NdviAnomalyService
+from terrascope.services.results import CommentedResult
+from terrascope.utils.errors import InvalidRequestError, NoDataError
 
 SHAPE = (60, 60)
 BBOX = (32.40, 37.80, 32.45, 37.85)

@@ -1,0 +1,206 @@
+"""Pages and JSON endpoints of the analyses.
+
+Every analysis shares one URL: ``GET`` renders its page and ``POST`` validates the request,
+runs the service and returns the result.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+
+from flask import Blueprint, render_template
+from flask.typing import ResponseReturnValue
+
+from terrascope.routes.imagery import current_imagery
+from terrascope.routes.reports import commented_response, report_response
+from terrascope.routes.schemas import (
+    AnalysisRequest,
+    DateRangeRequest,
+    FireAnalysisRequest,
+    GreenCityRequest,
+    MoistureRequest,
+    NdviAnomalyRequest,
+    ParcelRiskRequest,
+    YieldForecastRequest,
+    parse_body,
+)
+from terrascope.services.agricultural_analysis_service import (
+    AgriculturalAnalysisService,
+    AgriculturalStats,
+)
+from terrascope.services.base_service import BaseAnalysisService
+from terrascope.services.disease_risk_service import DiseaseRiskService, DiseaseRiskStats
+from terrascope.services.fire_analysis_service import FireAnalysisService, FireStats
+from terrascope.services.green_city_service import GreenCityService, LandCoverStats
+from terrascope.services.moisture_analysis_service import MoistureAnalysisService, MoistureStats
+from terrascope.services.ndre_analysis_service import NdreAnalysisService, NdreStats
+from terrascope.services.ndvi_anomaly_service import ChangeStats, NdviAnomalyService
+from terrascope.services.parcel_risk_service import ParcelRiskService, ParcelRiskStats
+from terrascope.services.results import AnalysisResult, CommentedResult
+from terrascope.services.yield_forecast_service import YieldForecastService, YieldGapStats
+
+bp = Blueprint("analyses", __name__)
+
+
+def _analysis[ServiceT: BaseAnalysisService, RequestT: AnalysisRequest, ResultT](
+    name: str,
+    service: type[ServiceT],
+    *,
+    page: str,
+    schema: type[RequestT],
+    respond: Callable[[ResultT], ResponseReturnValue],
+) -> Callable[[Callable[[ServiceT, RequestT], ResultT]], Callable[[ServiceT, RequestT], ResultT]]:
+    """Register the decorated function as the analysis served at ``/<name>``.
+
+    The endpoints are ``analyses.<name>_page`` for the page and ``analyses.<name>`` for the result.
+
+    Args:
+        name: URL path and endpoint name.
+        service: Analysis class; the decorated function receives an instance of it.
+        page: Template of the page.
+        schema: Request schema; the decorated function receives a validated instance.
+        respond: Turns the result into the response.
+    """
+
+    def register(
+        run: Callable[[ServiceT, RequestT], ResultT],
+    ) -> Callable[[ServiceT, RequestT], ResultT]:
+        def show_page() -> ResponseReturnValue:
+            return render_template(page)
+
+        def analyse() -> ResponseReturnValue:
+            params = parse_body(schema)
+            return respond(run(service(current_imagery()), params))
+
+        bp.add_url_rule(f"/{name}", f"{name}_page", show_page, methods=["GET"])
+        bp.add_url_rule(f"/{name}", name, analyse, methods=["POST"])
+        return run
+
+    return register
+
+
+def _report[StatsT](template: str) -> Callable[[AnalysisResult[StatsT]], ResponseReturnValue]:
+    return lambda result: report_response(template, result)
+
+
+@_analysis(
+    "agricultural_analysis",
+    AgriculturalAnalysisService,
+    page="agricultural_analysis.html",
+    schema=DateRangeRequest,
+    respond=_report("agricultural.html"),
+)
+def _agricultural(
+    service: AgriculturalAnalysisService, params: DateRangeRequest
+) -> AnalysisResult[AgriculturalStats]:
+    return service.analyze(params.area, params.start_date, params.end_date)
+
+
+@_analysis(
+    "fire_analysis",
+    FireAnalysisService,
+    page="fire_analysis.html",
+    schema=FireAnalysisRequest,
+    respond=_report("fire.html"),
+)
+def _fire(service: FireAnalysisService, params: FireAnalysisRequest) -> AnalysisResult[FireStats]:
+    return service.analyze(params.area, params.fire_date)
+
+
+@_analysis(
+    "green_city_analysis",
+    GreenCityService,
+    page="green_city_analysis.html",
+    schema=GreenCityRequest,
+    respond=_report("green_city.html"),
+)
+def _green_city(
+    service: GreenCityService, params: GreenCityRequest
+) -> AnalysisResult[LandCoverStats]:
+    return service.analyze(params.area, params.start_date, params.end_date, params.mode)
+
+
+@_analysis(
+    "parcel_risk",
+    ParcelRiskService,
+    page="parcel_risk_analysis.html",
+    schema=ParcelRiskRequest,
+    respond=_report("parcel_risk.html"),
+)
+def _parcel_risk(
+    service: ParcelRiskService, params: ParcelRiskRequest
+) -> AnalysisResult[ParcelRiskStats]:
+    return service.analyze(params.area, params.crop_type, params.end_date)
+
+
+@_analysis(
+    "disease_risk",
+    DiseaseRiskService,
+    page="disease_risk_analysis.html",
+    schema=DateRangeRequest,
+    respond=commented_response,
+)
+def _disease_risk(
+    service: DiseaseRiskService, params: DateRangeRequest
+) -> CommentedResult[DiseaseRiskStats]:
+    return service.analyze(params.area, params.start_date, params.end_date)
+
+
+@_analysis(
+    "moisture_analysis",
+    MoistureAnalysisService,
+    page="moisture_analysis.html",
+    schema=MoistureRequest,
+    respond=commented_response,
+)
+def _moisture(
+    service: MoistureAnalysisService, params: MoistureRequest
+) -> CommentedResult[MoistureStats]:
+    return service.analyze(params.area, params.start_date, params.end_date, params.contamination)
+
+
+@_analysis(
+    "ndre_analysis",
+    NdreAnalysisService,
+    page="ndre_analysis.html",
+    schema=DateRangeRequest,
+    respond=commented_response,
+)
+def _ndre(service: NdreAnalysisService, params: DateRangeRequest) -> CommentedResult[NdreStats]:
+    return service.analyze(params.area, params.start_date, params.end_date)
+
+
+@_analysis(
+    "ndvi_anomaly",
+    NdviAnomalyService,
+    page="ndvi_anomaly.html",
+    schema=NdviAnomalyRequest,
+    respond=commented_response,
+)
+def _ndvi_anomaly(
+    service: NdviAnomalyService, params: NdviAnomalyRequest
+) -> CommentedResult[ChangeStats]:
+    return service.analyze(
+        params.area,
+        params.start_date_1,
+        params.end_date_1,
+        params.start_date_2,
+        params.end_date_2,
+        method=params.method,
+        contamination=params.contamination,
+    )
+
+
+@_analysis(
+    "yield_forecast_analysis",
+    YieldForecastService,
+    page="yield_forecast_analysis.html",
+    schema=YieldForecastRequest,
+    respond=commented_response,
+)
+def _yield_forecast(
+    service: YieldForecastService, params: YieldForecastRequest
+) -> CommentedResult[YieldGapStats]:
+    return service.analyze(
+        params.area, params.current_date, params.historical_start_date, params.historical_end_date
+    )

@@ -3,11 +3,11 @@ from datetime import date
 import numpy as np
 import pytest
 
-from core.area import AreaOfInterest
-from services.coverage import is_mostly_clear, require_mostly_clear
-from services.ndvi_anomaly_service import NdviAnomalyService
-from services.yield_forecast_service import YieldForecastService
-from utils.errors import NoDataError
+from terrascope.core.area import AreaOfInterest
+from terrascope.services.coverage import is_mostly_clear, require_mostly_clear
+from terrascope.services.ndvi_anomaly_service import NdviAnomalyService
+from terrascope.services.yield_forecast_service import YieldForecastService
+from terrascope.utils.errors import NoDataError
 
 NAN = float("nan")
 BBOX = (32.90, 37.60, 32.92, 37.62)

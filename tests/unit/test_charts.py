@@ -7,9 +7,10 @@ import numpy as np
 import pytest
 from matplotlib.image import imread
 
-from analyses import charts
+import terrascope
+from terrascope.analyses import charts
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(terrascope.__file__).parent
 
 
 def _pixels(encoded):

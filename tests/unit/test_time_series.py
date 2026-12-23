@@ -1,6 +1,6 @@
 import pytest
 
-from analyses.time_series import detect_declines, detect_trend
+from terrascope.analyses.time_series import detect_declines, detect_trend
 
 NAN = float("nan")
 

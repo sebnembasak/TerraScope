@@ -3,14 +3,14 @@ from datetime import date
 import numpy as np
 import pytest
 
-from config.thresholds import NDVI_CLASSES
-from services import agricultural_analysis_service as service
-from services.agricultural_analysis_service import (
+from terrascope.config.thresholds import NDVI_CLASSES
+from terrascope.services import agricultural_analysis_service as service
+from terrascope.services.agricultural_analysis_service import (
     build_recommendations,
     health_grade,
     summarize_index,
 )
-from utils.errors import NoDataError
+from terrascope.utils.errors import NoDataError
 
 NAN = float("nan")
 PAYLOAD = {

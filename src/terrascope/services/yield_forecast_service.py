@@ -1,0 +1,153 @@
+"""Yield gap estimation against the historical NDVI maximum."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import date
+
+import numpy as np
+
+from terrascope.analyses.charts import PERCENT_GAP, heatmap
+from terrascope.analyses.time_windows import lookback_window
+from terrascope.config.thresholds import (
+    YIELD_GAP_MILD_PERCENT,
+    YIELD_GAP_MODERATE_PERCENT,
+    YIELD_GAP_SMALL_PERCENT,
+    YIELD_NDVI_RANGE,
+)
+from terrascope.core.area import AreaLike
+from terrascope.core.imagery import IndexQuery
+from terrascope.services.base_service import BaseAnalysisService
+from terrascope.services.coverage import require_mostly_clear
+from terrascope.services.notices import APPROXIMATE_NOTICE
+from terrascope.services.results import CommentedResult
+from terrascope.utils.errors import NoDataError
+
+
+@dataclass(frozen=True)
+class YieldGapStats:
+    """Mean NDVI gap to the historical maximum and its short label."""
+
+    mean_yield_gap_percent: float
+    gap_label: str
+
+
+def _mask_non_vegetation(ndvi: np.ndarray) -> np.ndarray:
+    """Mask water, bare soil and saturated pixels."""
+    if ndvi.size == 0:
+        return np.full((1, 1), np.nan, dtype=np.float32)
+    ndvi = ndvi.astype(np.float32)
+    lowest, highest = YIELD_NDVI_RANGE
+    ndvi[(ndvi < lowest) | (ndvi > highest)] = np.nan
+    return ndvi
+
+
+def _describe_gap(mean_gap_percent: float) -> tuple[str, str]:
+    """Return a short label for the gap and a sentence that interprets it."""
+    if mean_gap_percent < YIELD_GAP_SMALL_PERCENT:
+        return "Düşük açık", "Düşük açık: Bitki örtüsü geçmişteki en yüksek düzeyine çok yakın."
+    if mean_gap_percent < YIELD_GAP_MILD_PERCENT:
+        return (
+            "Hafif açık",
+            "Hafif açık: Bitki örtüsü geçmişteki en yüksek düzeyinin biraz altında.",
+        )
+    if mean_gap_percent < YIELD_GAP_MODERATE_PERCENT:
+        return (
+            "Orta düzey açık",
+            "Orta düzey açık: Bitkiler stres altında olabilir. Haritada açığın yüksek olduğu "
+            "yerleri sahada kontrol edin.",
+        )
+    return (
+        "Yüksek açık",
+        "Yüksek açık: Bitki örtüsü geçmişteki en yüksek düzeyinin belirgin altında. Hasat veya "
+        "olgunlaşma dönemi değilse sahada kontrol edin.",
+    )
+
+
+def _calculate_yield_gap(
+    current_ndvi: np.ndarray, max_ndvi: np.ndarray
+) -> tuple[np.ndarray, float]:
+    """Return the per-pixel gap to the maximum in percent and its mean."""
+    valid = (~np.isnan(current_ndvi)) & (~np.isnan(max_ndvi))
+    cur = current_ndvi[valid]
+    maxv = np.maximum(max_ndvi[valid], cur)  # The current value can exceed the reference.
+    denom = np.maximum(maxv, 0.001)
+    gap = np.clip((maxv - cur) / denom * 100, 0, 100)
+
+    full_map = np.full(current_ndvi.shape, np.nan)
+    full_map[valid] = gap
+    return full_map, float(np.nanmean(gap))
+
+
+def generate_yield_commentary(mean_gap_percent: float) -> str:
+    return "\n".join(
+        [
+            "Verim Açığı Tahmini Raporu",
+            "",
+            f"Ortalama Potansiyel Verim Açığı: %{mean_gap_percent:.2f}",
+            "",
+            _describe_gap(mean_gap_percent)[1],
+            "",
+            "---",
+            "Açık, güncel NDVI'ın geçmişteki en yüksek NDVI'a uzaklığıdır; ölçülmüş verim "
+            "kaybı değildir. Olgunlaşma ve hasat döneminde NDVI'ın düşmesi beklenir.",
+            "",
+            f"Not: {APPROXIMATE_NOTICE}",
+        ]
+    )
+
+
+class YieldForecastService(BaseAnalysisService):
+    def analyze(
+        self,
+        area: AreaLike,
+        target: date,
+        historical_start: date,
+        historical_end: date,
+    ) -> CommentedResult[YieldGapStats]:
+        """Compare current NDVI with the historical per-pixel maximum to estimate a yield gap.
+
+        Current NDVI is the latest clear observation in the window ending on ``target``;
+        the reference is the maximum clear NDVI over the historical period.
+
+        Raises:
+            NoDataError: If most of the area is not clear in both periods or nothing in it is
+                vegetated.
+        """
+        current_start, current_end = lookback_window(target)
+        current_ndvi, max_ndvi = self._imagery.fetch_indices(
+            area,
+            [
+                IndexQuery(current_start, current_end, "ndvi"),
+                IndexQuery(historical_start, historical_end, "max_ndvi"),
+            ],
+        )
+
+        if current_ndvi.ndim != 2 or max_ndvi.ndim != 2:
+            raise ValueError(
+                "Beklenen 2D NDVI haritaları, ancak şekiller: "
+                f"{current_ndvi.shape} ve {max_ndvi.shape}"
+            )
+
+        require_mostly_clear(current_ndvi + max_ndvi, area)
+        current_ndvi = _mask_non_vegetation(current_ndvi)
+        max_ndvi = _mask_non_vegetation(max_ndvi)
+        if not np.isfinite(current_ndvi + max_ndvi).any():
+            raise NoDataError(
+                "Seçilen alanda bitki örtüsü tespit edilemedi. Lütfen tarım arazisi seçin."
+            )
+
+        yield_gap_map, mean_gap_percent = _calculate_yield_gap(current_ndvi, max_ndvi)
+
+        return CommentedResult(
+            stats=YieldGapStats(
+                mean_yield_gap_percent=round(mean_gap_percent, 2),
+                gap_label=_describe_gap(mean_gap_percent)[0],
+            ),
+            charts={
+                "yield_gap_heatmap": heatmap(
+                    yield_gap_map, "Potansiyel Verim Açığı (Max NDVI'a Göre, %)", PERCENT_GAP
+                )
+            },
+            commentary=generate_yield_commentary(mean_gap_percent),
+        )

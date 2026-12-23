@@ -59,6 +59,8 @@ flowchart LR
     OUT --> API
 ```
 
+Uygulama, `src/terrascope/` içindeki `terrascope` paketidir:
+
 - **`routes/`** — sayfalar ve analiz endpoint'leri; her analiz `routes/analyses.py` içinde tek
   bir kayıttır. İstek gövdeleri Pydantic ile doğrulanır
   (`routes/schemas.py`); tüm hatalar `{"error", "code", "details?"}` biçiminde döner, hata
@@ -113,8 +115,9 @@ make run                # http://127.0.0.1:5000
 ```bash
 python3.12 -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt
+pip install --no-deps -e .
 python -m scripts.train_models
-flask --app wsgi run --debug
+flask --app terrascope.wsgi run --debug
 ```
 
 ### Yapılandırma
@@ -136,7 +139,7 @@ Son 10 gün içinde biten pencerelerin sonuçları, yeni görüntü gelebileceğ
 ### Üretim
 
 ```bash
-TERRASCOPE_ENV=production TERRASCOPE_SECRET_KEY=... gunicorn --timeout 180 wsgi:app
+TERRASCOPE_ENV=production TERRASCOPE_SECRET_KEY=... gunicorn --timeout 180 terrascope.wsgi:app
 ```
 
 `GET /health`, sağlık kontrolü için `{"status": "ok"}` döner.
@@ -183,7 +186,7 @@ TerraScope aktif olarak geliştiriliyor. Sonuçlar tarımsal tavsiye değil, kar
 
 - Stres sınıflandırıcısı etiketli saha verisiyle değil, **sentetik** indeks aralıklarıyla
   eğitilmiştir; çıktısı gösterim amaçlıdır.
-- Stres ve azot eşiklerinin çoğu **kalibre edilmemiş** çalışma değerleridir. `config/thresholds.py`
+- Stres ve azot eşiklerinin çoğu **kalibre edilmemiş** çalışma değerleridir. `src/terrascope/config/thresholds.py`
   her eşiğin yayımlanmış kaynağını verir ya da kalibre edilmediğini belirtir.
 - Zaman serileri her pencere için ayrı bir Process API isteğiyle, eşzamanlı olarak oluşturuluyor;
   tam bir sezon tek bir tarla için yaklaşık 10 saniye, alan sınırında yaklaşık bir dakika sürüyor.
@@ -207,7 +210,7 @@ TerraScope aktif olarak geliştiriliyor. Sonuçlar tarımsal tavsiye değil, kar
 - Değiştirilmiş Copernicus Sentinel verisi içerir; Sentinel Hub ile işlenmiştir.
 - Harita: [Leaflet](https://leafletjs.com/), OpenStreetMap katmanları
   (© OpenStreetMap katkıcıları).
-- `evalscripts/imagery/` altındaki betiklerin çoğu
+- `src/terrascope/evalscripts/imagery/` altındaki betiklerin çoğu
   [Sentinel Hub custom scripts](https://custom-scripts.sentinel-hub.com/) koleksiyonundan
   uyarlanmıştır (CC BY-SA 4.0); kaynak her uyarlanan dosyanın başında belirtilir.
 

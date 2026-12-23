@@ -7,11 +7,11 @@ import numpy as np
 import pytest
 from sentinelhub import SHConfig
 
-from core import sentinel_client
-from core.imagery import IndexQuery
-from core.raster_cache import RasterCache, cache_key
-from core.sentinel_client import SentinelClient
-from utils.errors import ConfigurationError
+from terrascope.core import sentinel_client
+from terrascope.core.imagery import IndexQuery
+from terrascope.core.raster_cache import RasterCache, cache_key
+from terrascope.core.sentinel_client import SentinelClient
+from terrascope.utils.errors import ConfigurationError
 
 SETTLED = date(2024, 6, 30)
 BBOX = [32.45, 37.85, 32.4614, 37.859]
