@@ -175,5 +175,27 @@
         display: none;
     }
     .nav-links { gap: 2px; }
+    .navbar { padding: 0.5rem 0; }
+    .navbar .nav-link {
+        min-width: 0;
+        padding: 8px 10px;
+    }
+}
+
+@media (max-width: 768px) {
+    .navbar {
+        height: auto;
+        flex-wrap: wrap;
+    }
+    .nav-links {
+        order: 1;
+        width: 100%;
+        justify-content: space-between;
+    }
+    .navbar .nav-link {
+        padding: 8px 6px;
+        margin-right: 0;
+    }
+    .nav-utility { gap: 5px; }
 }
 </style>

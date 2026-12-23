@@ -42,7 +42,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 imagePlaceholder.style.display = 'none';
                 imagePlaceholder.style.color = 'var(--secondary-color)';
 
-                areaSizeDisplay.innerHTML = `Alan Büyüklüğü: <strong>${data.area_size} km²</strong>`;
+                areaSizeDisplay.innerHTML = `Alan Büyüklüğü: <strong>${Number(data.area_size.toPrecision(4))} km²</strong>`;
 
                 analysisResults.innerHTML = '<p class="empty-state">Analiz sonuçlarını görmek için yukarıdaki butona tıklayın.</p>';
 

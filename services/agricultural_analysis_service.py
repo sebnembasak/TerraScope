@@ -12,6 +12,8 @@ from core.sentinel_client import IndexQuery
 from services.base_service import BaseAnalysisService
 
 MIN_CLEAR_FRACTION = 0.5
+# NDVI change per composite window below which a series counts as stable.
+TREND_THRESHOLD = 0.01
 
 
 def _clear_mean(index_2d: np.ndarray, inside_fraction: float = 1.0) -> float:
@@ -72,15 +74,14 @@ def get_health_grade(mean_value):
 def generate_advanced_recommendations(ndvi_ratios, trend_ndvi):
     """Build recommendations from the NDVI trend and the share of severely stressed area."""
     recs = []
-    trend_val = trend_ndvi * 100
 
-    if trend_val < -1.0:
+    if trend_ndvi < -TREND_THRESHOLD:
         recs.append(
-            f"📉 Negatif Trend: NDVI, analiz süresince belirgin bir düşüş ({trend_val:.2f}%) gösteriyor. Hızla kötüleşen sağlık durumu, ciddi bir soruna işaret edebilir."
+            f"📉 Negatif Trend: NDVI, analiz süresince belirgin bir düşüş (dönem başına ortalama {trend_ndvi:+.3f}) gösteriyor. Hızla kötüleşen sağlık durumu, ciddi bir soruna işaret edebilir."
         )
-    elif trend_val > 1.0:
+    elif trend_ndvi > TREND_THRESHOLD:
         recs.append(
-            f"📈 Pozitif Trend: NDVI, analiz süresince belirgin bir artış ({trend_val:.2f}%) gösteriyor. Bitki sağlığınızın iyileşme yolunda olduğunu gösterir."
+            f"📈 Pozitif Trend: NDVI, analiz süresince belirgin bir artış (dönem başına ortalama {trend_ndvi:+.3f}) gösteriyor. Bitki sağlığınızın iyileşme yolunda olduğunu gösterir."
         )
     else:
         recs.append(

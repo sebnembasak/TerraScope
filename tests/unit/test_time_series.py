@@ -5,7 +5,11 @@ import pytest
 
 from analyses.time_series import detect_declines, detect_trend
 from services import agricultural_analysis_service
-from services.agricultural_analysis_service import AnalysisService, _time_series_section
+from services.agricultural_analysis_service import (
+    AnalysisService,
+    _time_series_section,
+    generate_advanced_recommendations,
+)
 
 NAN = float("nan")
 DATES = [date(2025, 4, 30), date(2025, 5, 31), date(2025, 6, 30)]
@@ -46,6 +50,17 @@ def test_section_without_enough_clear_periods_has_no_chart():
 
     assert "<img" not in html
     assert "en az iki dönemde" in html
+
+
+@pytest.mark.parametrize(
+    ("slope", "expected"),
+    [(-0.05, "ortalama -0.050"), (0.05, "ortalama +0.050"), (0.005, "Sabit Trend")],
+)
+def test_trend_is_reported_in_ndvi_units(slope, expected):
+    (text,) = generate_advanced_recommendations({}, slope)
+
+    assert expected in text
+    assert "%" not in text
 
 
 def test_report_plots_period_means_in_order(monkeypatch):
