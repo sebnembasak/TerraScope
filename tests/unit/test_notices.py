@@ -3,10 +3,10 @@ import pytest
 
 from config.crops import CROP_CALENDAR_TR
 from services.crop_analytics import crop_analyzer_factory
-from services.disease_risk_service import generate_risk_commentary
-from services.moisture_analysis_service import generate_moisture_commentary
-from services.ndre_analysis_service import generate_ndre_commentary
-from services.ndvi_anomaly_service import generate_commentary
+from services.disease_risk_service import DiseaseRiskStats, generate_risk_commentary
+from services.moisture_analysis_service import MoistureStats, generate_moisture_commentary
+from services.ndre_analysis_service import NdreStats, generate_ndre_commentary
+from services.ndvi_anomaly_service import ChangeStats, generate_commentary
 from services.notices import APPROXIMATE_NOTICE, SYNTHETIC_MODEL_NOTICE
 from services.yield_forecast_service import YieldForecastService, _describe_gap
 
@@ -14,22 +14,35 @@ CATEGORICAL_WORDS = ("KRİTİK", "ALARM", "UYARI", "Acil", "Ciddi", "Şiddetli",
 
 
 def _ndre(value):
-    return generate_ndre_commentary({"mean_ndre": value, "vegetated_percent": 80}, "")
+    stats = NdreStats(
+        mean_ndre=value,
+        max_ndre=value,
+        min_ndre=value,
+        std_ndre=0,
+        valid_pixels=100,
+        vegetated_percent=80,
+    )
+    return generate_ndre_commentary(stats, "")
 
 
 def _moisture(value):
-    shares = {"vegetated_percent": 80, "dry_area_percent": 50, "wet_area_percent": 5}
-    return generate_moisture_commentary({"mean_ndmi": value, **shares}, "")
+    stats = MoistureStats(
+        mean_ndmi=value, std_ndmi=0, dry_area_percent=50, wet_area_percent=5, vegetated_percent=80
+    )
+    return generate_moisture_commentary(stats, "")
 
 
 def _change(value):
-    stats = {
-        "anomaly_ratio_percent": value * 100,
-        "negative_change_percent": 60,
-        "positive_change_percent": 40,
-        "mean_negative_change": -0.2,
-        "mean_positive_change": 0.1,
-    }
+    stats = ChangeStats(
+        mean_difference=-0.1,
+        std_difference=0.1,
+        anomaly_ratio_percent=value * 100,
+        negative_change_percent=60,
+        mean_negative_change=-0.2,
+        positive_change_percent=40,
+        mean_positive_change=0.1,
+        valid_pixel_count=100,
+    )
     return generate_commentary(stats, "", "")
 
 
@@ -48,7 +61,14 @@ def test_commentary_is_tentative_and_carries_the_notice(commentary, value):
 
 @pytest.mark.parametrize("risky", [0, 10, 80])
 def test_disease_result_is_not_presented_as_a_diagnosis(risky):
-    text = generate_risk_commentary({"risky_area_percent": risky})
+    text = generate_risk_commentary(
+        DiseaseRiskStats(
+            risky_area_percent=risky,
+            risky_pixels_count=risky,
+            total_valid_pixels=100,
+            masked_pixels_count=0,
+        )
+    )
 
     assert SYNTHETIC_MODEL_NOTICE in text
     assert not any(word in text for word in CATEGORICAL_WORDS)

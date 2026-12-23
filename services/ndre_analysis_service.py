@@ -1,5 +1,9 @@
 """Chlorophyll and nitrogen status assessment from NDRE."""
 
+from __future__ import annotations
+
+from dataclasses import dataclass
+
 import numpy as np
 
 from analyses.plot_utils import save_heatmap_base64
@@ -8,16 +12,29 @@ from core.area import AreaLike
 from core.sentinel_client import IndexQuery, fetch_indices
 from services.coverage import require_mostly_clear
 from services.notices import APPROXIMATE_NOTICE
+from services.results import CommentedResult
 from services.vegetation import percent_of_valid, vegetated_only
 
 
-def generate_ndre_commentary(stats, date_range):
+@dataclass(frozen=True)
+class NdreStats:
+    """NDRE statistics of the vegetated pixels."""
+
+    mean_ndre: float
+    max_ndre: float
+    min_ndre: float
+    std_ndre: float
+    valid_pixels: int
+    vegetated_percent: float
+
+
+def generate_ndre_commentary(stats: NdreStats, date_range: str) -> str:
     """Interpret the mean NDRE in terms of chlorophyll and nitrogen supply."""
     comment = f"🟢 Klorofil ve Besin Analiz Özeti ({date_range})\n\n"
 
-    mean_ndre = stats["mean_ndre"]
+    mean_ndre = stats.mean_ndre
 
-    comment += f"🌱 Değerlendirilen bitkili alan: %{stats['vegetated_percent']:.0f}\n"
+    comment += f"🌱 Değerlendirilen bitkili alan: %{stats.vegetated_percent:.0f}\n"
     comment += f"🌿Ortalama NDRE Değeri: {mean_ndre:.4f}\n"
 
     if mean_ndre >= NDRE_HIGH:
@@ -39,7 +56,7 @@ def generate_ndre_commentary(stats, date_range):
     return comment
 
 
-def ndre_analysis(bbox: AreaLike, start_date: str, end_date: str) -> dict:
+def ndre_analysis(bbox: AreaLike, start_date: str, end_date: str) -> CommentedResult[NdreStats]:
     """Map NDRE of the vegetated pixels and summarise it with statistics and commentary.
 
     Raises:
@@ -51,30 +68,20 @@ def ndre_analysis(bbox: AreaLike, start_date: str, end_date: str) -> dict:
     require_mostly_clear(ndre_2d + ndvi_2d, bbox)
     vegetated = vegetated_only(ndre_2d, ndvi_2d)
 
-    ndre_heatmap_b64 = save_heatmap_base64(
-        vegetated,
-        title="NDRE Haritası (Klorofil Yoğunluğu)",
-        cmap="YlGn",
+    stats = NdreStats(
+        mean_ndre=round(float(np.nanmean(vegetated)), 4),
+        max_ndre=round(float(np.nanmax(vegetated)), 4),
+        min_ndre=round(float(np.nanmin(vegetated)), 4),
+        std_ndre=round(float(np.nanstd(vegetated)), 4),
+        valid_pixels=int(np.isfinite(vegetated).sum()),
+        vegetated_percent=round(percent_of_valid(np.isfinite(vegetated), ndre_2d), 2),
     )
-
-    mean_ndre = np.nanmean(vegetated)
-    max_ndre = np.nanmax(vegetated)
-    min_ndre = np.nanmin(vegetated)
-    std_ndre = np.nanstd(vegetated)
-
-    valid_pixels = np.sum(~np.isnan(vegetated))
-
-    stats = {
-        "mean_ndre": round(float(mean_ndre), 4),
-        "max_ndre": round(float(max_ndre), 4),
-        "min_ndre": round(float(min_ndre), 4),
-        "std_ndre": round(float(std_ndre), 4),
-        "valid_pixels": int(valid_pixels),
-        "vegetated_percent": round(percent_of_valid(np.isfinite(vegetated), ndre_2d), 2),
-    }
-
-    commentary = generate_ndre_commentary(stats, f"{start_date} - {end_date}")
-
-    result = {"ndre_heatmap": ndre_heatmap_b64, "stats": stats, "commentary": commentary}
-
-    return result
+    return CommentedResult(
+        stats=stats,
+        charts={
+            "ndre_heatmap": save_heatmap_base64(
+                vegetated, title="NDRE Haritası (Klorofil Yoğunluğu)", cmap="YlGn"
+            )
+        },
+        commentary=generate_ndre_commentary(stats, f"{start_date} - {end_date}"),
+    )

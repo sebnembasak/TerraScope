@@ -71,6 +71,7 @@ def test_mostly_clear_area_is_analysed(client, monkeypatch, url):
 
     assert response.status_code == 200
     assert "NaN" not in response.get_data(as_text=True)
+    assert response.get_json().keys() == {"stats", "charts", "commentary"}
 
 
 @pytest.mark.parametrize("url", MODULES)

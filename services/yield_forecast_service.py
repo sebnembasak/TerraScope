@@ -1,5 +1,8 @@
 """Yield gap estimation against the historical NDVI maximum."""
 
+from __future__ import annotations
+
+from dataclasses import dataclass
 from datetime import date
 
 import numpy as np
@@ -12,11 +15,21 @@ from config.thresholds import (
     YIELD_GAP_SMALL_PERCENT,
     YIELD_NDVI_RANGE,
 )
+from core.area import AreaLike
 from core.sentinel_client import IndexQuery
 from services.base_service import BaseAnalysisService
 from services.coverage import require_mostly_clear
 from services.notices import APPROXIMATE_NOTICE
+from services.results import CommentedResult
 from utils.errors import NoDataError
+
+
+@dataclass(frozen=True)
+class YieldGapStats:
+    """Mean NDVI gap to the historical maximum and its short label."""
+
+    mean_yield_gap_percent: float
+    gap_label: str
 
 
 def _mask_non_vegetation(ndvi: np.ndarray) -> np.ndarray:
@@ -52,7 +65,13 @@ def _describe_gap(mean_gap_percent: float) -> tuple[str, str]:
 
 
 class YieldForecastService(BaseAnalysisService):
-    def analyze_yield_gap(self, bbox, current_date, historical_start_date, historical_end_date):
+    def analyze_yield_gap(
+        self,
+        bbox: AreaLike,
+        current_date: str,
+        historical_start_date: str,
+        historical_end_date: str,
+    ) -> CommentedResult[YieldGapStats]:
         """Compare current NDVI with the historical per-pixel maximum to estimate a yield gap.
 
         Current NDVI is the latest clear observation in the window ending on ``current_date``;
@@ -87,20 +106,24 @@ class YieldForecastService(BaseAnalysisService):
 
         yield_gap_map, mean_gap_percent = self._calculate_yield_gap(current_ndvi, max_ndvi)
 
-        heatmap_b64 = save_heatmap_base64(
-            yield_gap_map,
-            title="Potansiyel Verim Açığı Haritası (Max NDVI'a Göre)",
-            cmap="RdYlGn_r",
+        return CommentedResult(
+            stats=YieldGapStats(
+                mean_yield_gap_percent=round(mean_gap_percent, 2),
+                gap_label=_describe_gap(mean_gap_percent)[0],
+            ),
+            charts={
+                "yield_gap_heatmap": save_heatmap_base64(
+                    yield_gap_map,
+                    title="Potansiyel Verim Açığı Haritası (Max NDVI'a Göre)",
+                    cmap="RdYlGn_r",
+                )
+            },
+            commentary=self._generate_commentary(mean_gap_percent),
         )
 
-        return {
-            "mean_yield_gap_percent": float(round(mean_gap_percent, 2)),
-            "gap_label": _describe_gap(mean_gap_percent)[0],
-            "yield_gap_heatmap": heatmap_b64,
-            "commentary": self._generate_commentary(mean_gap_percent),
-        }
-
-    def _calculate_yield_gap(self, current_ndvi: np.ndarray, max_ndvi: np.ndarray):
+    def _calculate_yield_gap(
+        self, current_ndvi: np.ndarray, max_ndvi: np.ndarray
+    ) -> tuple[np.ndarray, float]:
         """Return the per-pixel gap to the maximum in percent and its mean."""
         valid = (~np.isnan(current_ndvi)) & (~np.isnan(max_ndvi))
         cur = current_ndvi[valid]

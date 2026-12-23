@@ -5,9 +5,9 @@ bindIndexForm({
     url: '/moisture_analysis',
     progress: 'Su stresi analizi yürütülüyor, lütfen bekleyiniz...',
     parameters: () => fieldValues('start_date', 'end_date', 'contamination'),
-    onResult: ({ stats, commentary, ndmi_heatmap, anomaly_heatmap }) => {
-        showImage('ndmi-heatmap', ndmi_heatmap);
-        showImage('anomaly-heatmap', anomaly_heatmap);
+    onResult: ({ stats, charts, commentary }) => {
+        showImage('ndmi-heatmap', charts.ndmi_heatmap);
+        showImage('anomaly-heatmap', charts.anomaly_heatmap);
         showStats('📊 Nicel İstatistikler', [
             ['Ortalama NDMI:', stats.mean_ndmi, 'var(--info-color)'],
             ['Standart Sapma:', stats.std_ndmi],

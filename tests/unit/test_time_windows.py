@@ -105,4 +105,4 @@ def test_yield_gap_uses_lookback_and_historical_maximum(monkeypatch):
         ("2025-06-01", "2025-06-15", "ndvi"),
         ("2024-04-01", "2024-09-30", "max_ndvi"),
     ]
-    assert result["mean_yield_gap_percent"] == pytest.approx(25.0)
+    assert result.stats.mean_yield_gap_percent == pytest.approx(25.0)

@@ -17,3 +17,14 @@ class AnalysisResult[StatsT]:
 
     stats: StatsT
     charts: Mapping[str, str]
+
+
+@dataclass(frozen=True)
+class CommentedResult[StatsT](AnalysisResult[StatsT]):
+    """Outcome of an analysis that is explained in plain text instead of a report template.
+
+    Attributes:
+        commentary: Multi-line Turkish summary of the statistics.
+    """
+
+    commentary: str

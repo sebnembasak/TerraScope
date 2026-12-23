@@ -1,8 +1,9 @@
 from __future__ import annotations
 
-from flask import Blueprint, jsonify, render_template
+from flask import Blueprint, render_template
 from flask.typing import ResponseReturnValue
 
+from routes.reports import commented_response
 from routes.schemas import YieldForecastRequest, parse_body
 from services.yield_forecast_service import YieldForecastService
 
@@ -23,4 +24,4 @@ def yield_forecast_analysis() -> ResponseReturnValue:
         params.historical_start_date.isoformat(),
         params.historical_end_date.isoformat(),
     )
-    return jsonify(result)
+    return commented_response(result)

@@ -1,8 +1,9 @@
 from __future__ import annotations
 
-from flask import Blueprint, jsonify, render_template
+from flask import Blueprint, render_template
 from flask.typing import ResponseReturnValue
 
+from routes.reports import commented_response
 from routes.schemas import NdviAnomalyRequest, parse_body
 from services.ndvi_anomaly_service import ndvi_anomaly_analysis
 
@@ -26,4 +27,4 @@ def ndvi_anomaly() -> ResponseReturnValue:
         method=params.method,
         contamination=params.contamination,
     )
-    return jsonify(result)
+    return commented_response(result)

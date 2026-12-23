@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 import numpy as np
 
 from analyses.plot_utils import save_heatmap_base64
@@ -11,13 +13,25 @@ from config.thresholds import (
     MOSTLY_BARE_PERCENT,
     VEGETATION_NDVI,
 )
+from core.area import AreaLike
 from core.ml_pipeline import MODELS_DIR, MLPipeline
 from core.sentinel_client import IndexQuery, fetch_indices
 from services.coverage import require_mostly_clear
 from services.notices import SYNTHETIC_MODEL_NOTICE
+from services.results import CommentedResult
 from services.vegetation import vegetated_only
 
 _MODEL_PATH = MODELS_DIR / "disease_risk.joblib"
+
+
+@dataclass(frozen=True)
+class DiseaseRiskStats:
+    """Classification counts; the risky share refers to the vegetated pixels."""
+
+    risky_area_percent: float
+    risky_pixels_count: int
+    total_valid_pixels: int
+    masked_pixels_count: int
 
 
 def _create_training_data() -> tuple[np.ndarray, np.ndarray]:
@@ -59,11 +73,11 @@ def get_pipeline(*, retrain: bool = False) -> MLPipeline:
     return pipeline
 
 
-def generate_risk_commentary(stats: dict) -> str:
+def generate_risk_commentary(stats: DiseaseRiskStats) -> str:
     """Summarise the risk statistics for the user."""
-    risky = stats["risky_area_percent"]
-    masked = stats.get("masked_pixels_count", 0)
-    total = stats.get("total_valid_pixels", 0)
+    risky = stats.risky_area_percent
+    masked = stats.masked_pixels_count
+    total = stats.total_valid_pixels
     masked_pct = (masked / (masked + total) * 100) if (masked + total) > 0 else 0
 
     lines = [f"Yüksek Riskli Alan Oranı (vejetasyon içinde): %{risky:.2f}"]
@@ -91,7 +105,9 @@ def generate_risk_commentary(stats: dict) -> str:
     return "\n".join(lines)
 
 
-def disease_risk_analysis(bbox, start_date, end_date) -> dict:
+def disease_risk_analysis(
+    bbox: AreaLike, start_date: str, end_date: str
+) -> CommentedResult[DiseaseRiskStats]:
     """Classify vegetated pixels as healthy or stressed and summarise the risky area.
 
     Raises:
@@ -126,23 +142,23 @@ def disease_risk_analysis(bbox, start_date, end_date) -> dict:
     prob_flat[valid_mask] = probs
     prob_map = prob_flat.reshape((h, w))
 
-    risk_heatmap = save_heatmap_base64(
-        risk_map, "Hastalık/Stres Risk Alanları (1=Yüksek Risk)", cmap="Reds"
-    )
-    prob_heatmap = save_heatmap_base64(prob_map, "Risk Güven Düzeyi (0-1)", cmap="plasma")
-
     risky_pixels = int(np.sum(preds == 1))
     total_valid = int(valid_features.shape[0])
-    stats = {
-        "risky_area_percent": float(round(risky_pixels / total_valid * 100, 2)),
-        "risky_pixels_count": risky_pixels,
-        "total_valid_pixels": total_valid,
-        "masked_pixels_count": masked_count,
-    }
-
-    return {
-        "risk_heatmap": risk_heatmap,
-        "prob_heatmap": prob_heatmap,
-        "stats": stats,
-        "commentary": generate_risk_commentary(stats),
-    }
+    stats = DiseaseRiskStats(
+        risky_area_percent=round(risky_pixels / total_valid * 100, 2),
+        risky_pixels_count=risky_pixels,
+        total_valid_pixels=total_valid,
+        masked_pixels_count=masked_count,
+    )
+    return CommentedResult(
+        stats=stats,
+        charts={
+            "risk_heatmap": save_heatmap_base64(
+                risk_map, title="Hastalık/Stres Risk Alanları (1=Yüksek Risk)", cmap="Reds"
+            ),
+            "prob_heatmap": save_heatmap_base64(
+                prob_map, title="Risk Güven Düzeyi (0-1)", cmap="plasma"
+            ),
+        },
+        commentary=generate_risk_commentary(stats),
+    )

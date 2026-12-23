@@ -17,10 +17,10 @@ bindIndexForm({
     parameters: () => fieldValues(
         'start_date_1', 'end_date_1', 'start_date_2', 'end_date_2', 'method', 'contamination',
     ),
-    onResult: ({ stats, commentary, difference_heatmap, anomaly_heatmap, diff_histogram }) => {
-        showImage('diff-heatmap', difference_heatmap);
-        showImage('anomaly-heatmap', anomaly_heatmap);
-        showImage('diff-histogram', diff_histogram);
+    onResult: ({ stats, charts, commentary }) => {
+        showImage('diff-heatmap', charts.difference_heatmap);
+        showImage('anomaly-heatmap', charts.anomaly_heatmap);
+        showImage('diff-histogram', charts.diff_histogram);
         showStats('📊 Nicel İstatistikler', [
             ['Genel Ortalama Fark:', stats.mean_difference],
             ['Standart Sapma:', stats.std_difference],

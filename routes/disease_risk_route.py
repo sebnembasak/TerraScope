@@ -1,8 +1,9 @@
 from __future__ import annotations
 
-from flask import Blueprint, jsonify, render_template
+from flask import Blueprint, render_template
 from flask.typing import ResponseReturnValue
 
+from routes.reports import commented_response
 from routes.schemas import DateRangeRequest, parse_body
 from services.disease_risk_service import disease_risk_analysis
 
@@ -20,4 +21,4 @@ def disease_risk() -> ResponseReturnValue:
     result = disease_risk_analysis(
         params.area, params.start_date.isoformat(), params.end_date.isoformat()
     )
-    return jsonify(result)
+    return commented_response(result)

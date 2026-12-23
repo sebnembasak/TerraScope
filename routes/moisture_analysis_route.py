@@ -1,8 +1,9 @@
 from __future__ import annotations
 
-from flask import Blueprint, jsonify, render_template
+from flask import Blueprint, render_template
 from flask.typing import ResponseReturnValue
 
+from routes.reports import commented_response
 from routes.schemas import MoistureRequest, parse_body
 from services.moisture_analysis_service import moisture_analysis
 
@@ -23,4 +24,4 @@ def moisture_analysis_endpoint() -> ResponseReturnValue:
         params.end_date.isoformat(),
         params.contamination,
     )
-    return jsonify(result)
+    return commented_response(result)

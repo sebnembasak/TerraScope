@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import Any
+from dataclasses import dataclass
 
 import numpy as np
 
@@ -22,6 +22,7 @@ from core.area import AreaLike
 from core.sentinel_client import fetch_index
 from services.coverage import require_mostly_clear
 from services.notices import APPROXIMATE_NOTICE
+from services.results import CommentedResult
 from utils.errors import InvalidRequestError, NoDataError
 
 DEFAULT_METHOD = "threshold"
@@ -36,6 +37,20 @@ _DETECTORS: dict[str, _Detector] = {
         diff, contamination=contamination, direction="negative"
     ),
 }
+
+
+@dataclass(frozen=True)
+class ChangeStats:
+    """NDVI change in index units; percentages refer to the valid pixels."""
+
+    mean_difference: float
+    std_difference: float
+    anomaly_ratio_percent: float
+    negative_change_percent: float
+    mean_negative_change: float
+    positive_change_percent: float
+    mean_positive_change: float
+    valid_pixel_count: int
 
 
 def _validate_parameters(method: str, contamination: float | None) -> float:
@@ -65,15 +80,12 @@ def _mean_or_zero(values: np.ndarray) -> float:
     return float(np.mean(values)) if values.size else 0.0
 
 
-def compute_change_stats(diff_map: np.ndarray, anomaly_mask: np.ndarray) -> dict[str, float]:
-    """Summarise a difference map; every value is finite and JSON-serialisable.
+def compute_change_stats(diff_map: np.ndarray, anomaly_mask: np.ndarray) -> ChangeStats:
+    """Summarise a difference map; every value is finite.
 
     Args:
         diff_map: NDVI difference map with NaN for invalid pixels.
         anomaly_mask: Anomaly mask of the same shape.
-
-    Returns:
-        Change statistics in NDVI units and percentages of valid pixels.
     """
     valid = np.isfinite(diff_map)
     values = diff_map[valid]
@@ -81,19 +93,19 @@ def compute_change_stats(diff_map: np.ndarray, anomaly_mask: np.ndarray) -> dict
     negative = values[values < 0]
     positive = values[values > 0]
 
-    return {
-        "mean_difference": round(float(np.mean(values)), 4),
-        "std_difference": round(float(np.std(values)), 4),
-        "anomaly_ratio_percent": round(float(np.sum(anomaly_mask[valid] == 1)) / total * 100, 2),
-        "negative_change_percent": round(negative.size / total * 100, 2),
-        "mean_negative_change": round(_mean_or_zero(negative), 4),
-        "positive_change_percent": round(positive.size / total * 100, 2),
-        "mean_positive_change": round(_mean_or_zero(positive), 4),
-        "valid_pixel_count": int(total),
-    }
+    return ChangeStats(
+        mean_difference=round(float(np.mean(values)), 4),
+        std_difference=round(float(np.std(values)), 4),
+        anomaly_ratio_percent=round(float(np.sum(anomaly_mask[valid] == 1)) / total * 100, 2),
+        negative_change_percent=round(negative.size / total * 100, 2),
+        mean_negative_change=round(_mean_or_zero(negative), 4),
+        positive_change_percent=round(positive.size / total * 100, 2),
+        mean_positive_change=round(_mean_or_zero(positive), 4),
+        valid_pixel_count=total,
+    )
 
 
-def generate_commentary(stats: dict[str, float], start_date: str, end_date: str) -> str:
+def generate_commentary(stats: ChangeStats, start_date: str, end_date: str) -> str:
     """Build the Turkish summary shown to the user.
 
     Args:
@@ -104,9 +116,9 @@ def generate_commentary(stats: dict[str, float], start_date: str, end_date: str)
     Returns:
         Multi-line commentary text.
     """
-    anomaly_ratio = stats["anomaly_ratio_percent"]
-    negative = stats["negative_change_percent"]
-    positive = stats["positive_change_percent"]
+    anomaly_ratio = stats.anomaly_ratio_percent
+    negative = stats.negative_change_percent
+    positive = stats.positive_change_percent
     high_risk = anomaly_ratio > HIGH_RISK_ANOMALY_PERCENT
 
     lines = [f"Analiz Özeti ({start_date} - {end_date})", ""]
@@ -132,13 +144,13 @@ def generate_commentary(stats: dict[str, float], start_date: str, end_date: str)
     if negative > positive and negative > DOMINANT_CHANGE_PERCENT:
         lines.append(
             f"Baskın eğilim: GERİLEME. Alanın %{negative:.2f}'sinde ortalama "
-            f"{stats['mean_negative_change']:.4f} NDVI düşüşü görüldü. Bu, mevsimsel olgunlaşma "
+            f"{stats.mean_negative_change:.4f} NDVI düşüşü görüldü. Bu, mevsimsel olgunlaşma "
             "veya yaygın strese işaret edebilir."
         )
     elif positive > negative and positive > DOMINANT_CHANGE_PERCENT:
         lines.append(
             f"Baskın eğilim: İYİLEŞME. Alanın %{positive:.2f}'sinde ortalama "
-            f"{stats['mean_positive_change']:.4f} NDVI artışı görüldü. Bu, sulama veya gübreleme "
+            f"{stats.mean_positive_change:.4f} NDVI artışı görüldü. Bu, sulama veya gübreleme "
             "sonrası canlanmaya işaret edebilir."
         )
     else:
@@ -168,7 +180,7 @@ def ndvi_anomaly_analysis(
     end_date_2: str,
     method: str = DEFAULT_METHOD,
     contamination: float | None = DEFAULT_CONTAMINATION,
-) -> dict[str, Any]:
+) -> CommentedResult[ChangeStats]:
     """Compare NDVI between two periods and flag pixels with a significant decline.
 
     Args:
@@ -181,7 +193,7 @@ def ndvi_anomaly_analysis(
         contamination: Expected outlier share, used only by ``"isoforest"``.
 
     Returns:
-        Base64 images, change statistics and commentary.
+        Change statistics with their maps, histogram and commentary.
 
     Raises:
         InvalidRequestError: Unknown method or contamination outside ``(0, 0.5]``.
@@ -199,15 +211,16 @@ def ndvi_anomaly_analysis(
 
     display_mask = np.where(np.isfinite(diff_map), anomaly_mask, np.nan)
 
-    return {
-        "difference_heatmap": save_heatmap_base64(
-            diff_map, title="NDVI Fark Haritası", cmap="RdYlGn"
-        ),
-        "anomaly_heatmap": save_heatmap_base64(
-            display_mask, title="Belirgin NDVI Düşüşü (Kırmızı = Düşüş)", cmap="Reds"
-        ),
-        "diff_histogram": save_histogram_base64(diff_map, title="NDVI Fark Dağılımı"),
-        "stats": stats,
-        "commentary": generate_commentary(stats, start_date_1, end_date_2),
-        "method": method,
-    }
+    return CommentedResult(
+        stats=stats,
+        charts={
+            "difference_heatmap": save_heatmap_base64(
+                diff_map, title="NDVI Fark Haritası", cmap="RdYlGn"
+            ),
+            "anomaly_heatmap": save_heatmap_base64(
+                display_mask, title="Belirgin NDVI Düşüşü (Kırmızı = Düşüş)", cmap="Reds"
+            ),
+            "diff_histogram": save_histogram_base64(diff_map, title="NDVI Fark Dağılımı"),
+        },
+        commentary=generate_commentary(stats, start_date_1, end_date_2),
+    )

@@ -5,8 +5,8 @@ bindIndexForm({
     url: '/ndre_analysis',
     progress: 'NDRE analizi yürütülüyor, lütfen bekleyiniz...',
     parameters: () => fieldValues('start_date', 'end_date'),
-    onResult: ({ stats, commentary, ndre_heatmap }) => {
-        showImage('ndre-heatmap', ndre_heatmap);
+    onResult: ({ stats, charts, commentary }) => {
+        showImage('ndre-heatmap', charts.ndre_heatmap);
         showStats('📊 Nicel İstatistikler', [
             ['Ortalama NDRE:', stats.mean_ndre, 'var(--info-color)'],
             ['Maksimum NDRE:', stats.max_ndre],

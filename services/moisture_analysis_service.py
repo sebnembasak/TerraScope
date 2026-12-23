@@ -1,5 +1,9 @@
 """Canopy moisture assessment and moisture anomaly detection from NDMI."""
 
+from __future__ import annotations
+
+from dataclasses import dataclass
+
 import numpy as np
 
 from analyses.anomaly_detection import detect_anomalies_isoforest
@@ -9,12 +13,24 @@ from core.area import AreaLike
 from core.sentinel_client import IndexQuery, fetch_indices
 from services.coverage import require_mostly_clear
 from services.notices import APPROXIMATE_NOTICE
+from services.results import CommentedResult
 from services.vegetation import percent_of_valid, vegetated_only
 
 
-def generate_moisture_commentary(stats, date_range):
+@dataclass(frozen=True)
+class MoistureStats:
+    """NDMI statistics of the vegetated pixels."""
+
+    mean_ndmi: float
+    std_ndmi: float
+    dry_area_percent: float
+    wet_area_percent: float
+    vegetated_percent: float
+
+
+def generate_moisture_commentary(stats: MoistureStats, date_range: str) -> str:
     """Interpret the mean NDMI and the dry and wet shares for the user."""
-    mean_ndmi = stats["mean_ndmi"]
+    mean_ndmi = stats.mean_ndmi
 
     if mean_ndmi < NDMI_DRY:
         assessment = "🔥 Olası Su Stresi: Ortalama NDMI düşük. Seyrek bitki örtüsü de NDMI'yı düşürür; toprak nemini sahada kontrol edin."
@@ -27,13 +43,13 @@ def generate_moisture_commentary(stats, date_range):
         [
             f"💧 Tarımsal Su Durumu Analiz Özeti ({date_range})",
             "",
-            f"🌱 Değerlendirilen bitkili alan: %{stats['vegetated_percent']:.0f}",
+            f"🌱 Değerlendirilen bitkili alan: %{stats.vegetated_percent:.0f}",
             f"💦 Ortalama NDMI Değeri: {mean_ndmi:.4f}",
             assessment,
             "",
             "---",
-            f"🔥 Düşük nem göstergeli alan (NDMI < {NDMI_DRY}): %{stats['dry_area_percent']:.2f}",
-            f"🌊 Yüksek nem göstergeli alan (NDMI > {NDMI_WET}): %{stats['wet_area_percent']:.2f}",
+            f"🔥 Düşük nem göstergeli alan (NDMI < {NDMI_DRY}): %{stats.dry_area_percent:.2f}",
+            f"🌊 Yüksek nem göstergeli alan (NDMI > {NDMI_WET}): %{stats.wet_area_percent:.2f}",
             "",
             "💧 Aksiyon: Uç değerler haritasındaki kırmızı bölgeler tarlanın geri kalanından en çok "
             "ayrışan yerlerdir; saha kontrolüne buralardan başlayın. Bu bölgelerin büyüklüğünü "
@@ -46,7 +62,7 @@ def generate_moisture_commentary(stats, date_range):
 
 def moisture_analysis(
     bbox: AreaLike, start_date: str, end_date: str, contamination: float = 0.05
-) -> dict:
+) -> CommentedResult[MoistureStats]:
     """Map NDMI of the vegetated pixels, its dry and wet shares and its extreme pixels.
 
     Args:
@@ -67,23 +83,24 @@ def moisture_analysis(
     # Both tails matter: very dry (under-irrigation) and very wet (poor drainage).
     extremes = detect_anomalies_isoforest(vegetated, contamination=contamination)
 
-    stats = {
-        "mean_ndmi": round(float(np.nanmean(vegetated)), 4),
-        "std_ndmi": round(float(np.nanstd(vegetated)), 4),
-        "dry_area_percent": round(percent_of_valid(vegetated < NDMI_DRY, vegetated), 2),
-        "wet_area_percent": round(percent_of_valid(vegetated > NDMI_WET, vegetated), 2),
-        "vegetated_percent": round(percent_of_valid(np.isfinite(vegetated), ndmi_2d), 2),
-    }
-
-    return {
-        "ndmi_heatmap": save_heatmap_base64(
-            vegetated, title="NDMI Haritası (Nem İçeriği)", cmap="BrBG"
-        ),
-        "anomaly_heatmap": save_heatmap_base64(
-            np.where(np.isfinite(vegetated), extremes, np.nan),
-            title="En Uç Nem Değerleri",
-            cmap="Reds",
-        ),
-        "stats": stats,
-        "commentary": generate_moisture_commentary(stats, f"{start_date} - {end_date}"),
-    }
+    stats = MoistureStats(
+        mean_ndmi=round(float(np.nanmean(vegetated)), 4),
+        std_ndmi=round(float(np.nanstd(vegetated)), 4),
+        dry_area_percent=round(percent_of_valid(vegetated < NDMI_DRY, vegetated), 2),
+        wet_area_percent=round(percent_of_valid(vegetated > NDMI_WET, vegetated), 2),
+        vegetated_percent=round(percent_of_valid(np.isfinite(vegetated), ndmi_2d), 2),
+    )
+    return CommentedResult(
+        stats=stats,
+        charts={
+            "ndmi_heatmap": save_heatmap_base64(
+                vegetated, title="NDMI Haritası (Nem İçeriği)", cmap="BrBG"
+            ),
+            "anomaly_heatmap": save_heatmap_base64(
+                np.where(np.isfinite(vegetated), extremes, np.nan),
+                title="En Uç Nem Değerleri",
+                cmap="Reds",
+            ),
+        },
+        commentary=generate_moisture_commentary(stats, f"{start_date} - {end_date}"),
+    )

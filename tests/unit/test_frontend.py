@@ -1,7 +1,14 @@
 import re
+from dataclasses import fields
 from pathlib import Path
 
 import pytest
+
+from services.disease_risk_service import DiseaseRiskStats
+from services.moisture_analysis_service import MoistureStats
+from services.ndre_analysis_service import NdreStats
+from services.ndvi_anomaly_service import ChangeStats
+from services.yield_forecast_service import YieldGapStats
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPTS = ROOT / "static" / "scripts"
@@ -44,3 +51,20 @@ def test_cdn_files_have_integrity_hashes():
     source = (SCRIPTS / "map.js").read_text(encoding="utf-8")
 
     assert source.count("${CDN}/") == source.count("integrity: 'sha512-") == 4
+
+
+@pytest.mark.parametrize(
+    ("script", "stats_type"),
+    [
+        ("disease_risk_analysis.js", DiseaseRiskStats),
+        ("moisture_analysis.js", MoistureStats),
+        ("ndre_analysis.js", NdreStats),
+        ("ndvi_anomaly.js", ChangeStats),
+        ("yield_forecast_analysis.js", YieldGapStats),
+    ],
+)
+def test_scripts_only_read_existing_statistics(script, stats_type):
+    used = set(re.findall(r"\bstats\.(\w+)", (SCRIPTS / script).read_text(encoding="utf-8")))
+
+    assert used
+    assert used <= {field.name for field in fields(stats_type)}

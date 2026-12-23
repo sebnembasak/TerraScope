@@ -19,13 +19,13 @@ bindIndexForm({
         hideHeatmap('Veriler işleniyor...');
     },
     onError: () => hideHeatmap('Harita oluşturulamadı.'),
-    onResult: ({ mean_yield_gap_percent, gap_label, commentary, yield_gap_heatmap }) => {
-        showImage('yield-gap-heatmap', yield_gap_heatmap);
+    onResult: ({ stats, charts, commentary }) => {
+        showImage('yield-gap-heatmap', charts.yield_gap_heatmap);
         heatmap.style.display = 'block';
         placeholder.style.display = 'none';
         showStats('📊 Nicel Tahminler', [
-            ['Tahmini Ortalama Verim Açığı:', `%${mean_yield_gap_percent}`],
-            ['Durum:', gap_label],
+            ['Tahmini Ortalama Verim Açığı:', `%${stats.mean_yield_gap_percent}`],
+            ['Durum:', stats.gap_label],
         ]);
         showCommentary(commentary);
     },
