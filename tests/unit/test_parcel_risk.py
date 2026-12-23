@@ -97,6 +97,17 @@ def test_missing_cube_returns_no_data(client, imagery):
     assert _post(client, "bugday").status_code == 422
 
 
+@pytest.mark.parametrize(("clear_rows", "status"), [(1, 422), (2, 200)])
+def test_mostly_cloudy_parcel_gets_no_score(client, cube, clear_rows, status):
+    for raster in cube.values():
+        raster[clear_rows:] = np.nan
+
+    response = _post(client, "bugday")
+
+    assert response.status_code == status
+    assert ("Başka bir tarih deneyin" in response.get_json().get("error", "")) is (status == 422)
+
+
 def test_index_without_data_is_not_scored_as_stress(client, cube):
     cube["ndre"] = np.full((4, 4), np.nan)
 

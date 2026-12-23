@@ -26,11 +26,18 @@ def is_mostly_clear(index_2d: np.ndarray, inside_fraction: float = 1.0) -> bool:
     return bool(np.isfinite(index_2d).mean() >= MIN_CLEAR_FRACTION * inside_fraction)
 
 
-def require_mostly_clear(index_2d: np.ndarray, area: AreaLike) -> None:
+def require_mostly_clear(
+    index_2d: np.ndarray, area: AreaLike, message: str = CLOUDY_MESSAGE
+) -> None:
     """Reject a raster that clouds hide too much of to describe ``area``.
+
+    Args:
+        index_2d: Index raster; pixels outside the area or under clouds are NaN.
+        area: Area of interest.
+        message: Error shown to the user.
 
     Raises:
         NoDataError: If less than half of the area has valid pixels.
     """
     if not is_mostly_clear(index_2d, as_area(area).inside_fraction):
-        raise NoDataError(CLOUDY_MESSAGE)
+        raise NoDataError(message)

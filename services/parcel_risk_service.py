@@ -12,11 +12,18 @@ from config.crops import CROP_CALENDAR_TR, REGION_LABELS, STAGE_LABELS
 from config.thresholds import HIGH_RISK_SCORE, MEDIUM_RISK_SCORE
 from core.area import AreaLike
 from services.base_service import BaseAnalysisService
+from services.coverage import require_mostly_clear
 from services.crop_analytics import assess_crop
 from services.results import AnalysisResult
 from utils.errors import NoDataError
 
 RiskLevel = Literal["low", "medium", "high"]
+
+# The page asks for a single date, so there is no range to widen.
+_CLOUDY_MESSAGE = (
+    "Seçilen tarihten önceki haftalarda parselin yeterince bulutsuz bir görüntüsü yok. "
+    "Başka bir tarih deneyin."
+)
 
 
 @dataclass(frozen=True)
@@ -63,14 +70,12 @@ class ParcelRiskService(BaseAnalysisService):
         """Assess the parcel for ``crop_type`` on ``analysis_date``.
 
         Raises:
-            NoDataError: If no pixel has a clear observation before the date.
+            NoDataError: If clouds hide most of the parcel in the weeks before the date.
         """
         cube = self._imagery.fetch_cube(area, analysis_date)
         if cube is None:
-            raise NoDataError(
-                "Belirtilen bölge ve tarih için uygun uydu görüntüsü bulunamadı "
-                "(bulutluluk yüksek olabilir)."
-            )
+            raise NoDataError(_CLOUDY_MESSAGE)
+        require_mostly_clear(cube["ndvi"], area, _CLOUDY_MESSAGE)
 
         assessment = assess_crop(crop_type, cube, analysis_date)
         stats = ParcelRiskStats(
