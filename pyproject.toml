@@ -40,7 +40,6 @@ allowed-confusables = ["ı", "–", "−", "×", "’"]
 # Evalscripts embed Sentinel Hub JavaScript and reference notes verbatim.
 "evalscripts/*.py" = ["E501"]
 # These services hold long user-facing sentences.
-"services/crop_analytics.py" = ["E501"]
 "services/moisture_analysis_service.py" = ["E501"]
 "services/ndre_analysis_service.py" = ["E501"]
 

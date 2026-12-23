@@ -12,7 +12,7 @@ from config.crops import CROP_CALENDAR_TR, REGION_LABELS, STAGE_LABELS
 from config.thresholds import HIGH_RISK_SCORE, MEDIUM_RISK_SCORE
 from core.area import AreaLike
 from services.base_service import BaseAnalysisService
-from services.crop_analytics import crop_analyzer_factory
+from services.crop_analytics import assess_crop
 from services.results import AnalysisResult
 from utils.errors import NoDataError
 
@@ -72,26 +72,22 @@ class ParcelRiskService(BaseAnalysisService):
                 "(bulutluluk yüksek olabilir)."
             )
 
-        assessment = crop_analyzer_factory(crop_type, cube, analysis_date.isoformat()).analyze()
-        index_means = dict(assessment["stats"])
-        stage = index_means.pop("stage")
+        assessment = assess_crop(crop_type, cube, analysis_date)
         stats = ParcelRiskStats(
-            crop=assessment["crop"],
+            crop=assessment.crop,
             analysis_date=analysis_date,
-            stage=stage,
-            stage_label=STAGE_LABELS[stage],
+            stage=assessment.stage,
+            stage_label=STAGE_LABELS[assessment.stage],
             calendar_region=REGION_LABELS[CROP_CALENDAR_TR[crop_type]["region_default"]],
-            risk_score=assessment["score"],
-            risk_level=_risk_level(assessment["score"]),
-            diagnosis=assessment["diagnosis"],
-            findings=tuple(assessment["details"]),
-            index_means=index_means,
+            risk_score=assessment.score,
+            risk_level=_risk_level(assessment.score),
+            diagnosis=assessment.diagnosis,
+            findings=assessment.findings,
+            index_means={f"{name}_mean": mean for name, mean in assessment.index_means.items()},
         )
-        return AnalysisResult(stats, self._render_maps(crop_type, cube, index_means))
+        return AnalysisResult(stats, self._render_maps(crop_type, cube))
 
-    def _render_maps(
-        self, crop_type: str, cube: Mapping[str, np.ndarray], index_means: Mapping[str, float]
-    ) -> dict[str, str]:
+    def _render_maps(self, crop_type: str, cube: Mapping[str, np.ndarray]) -> dict[str, str]:
         """Render the crop's most diagnostic index and a supporting map."""
 
         def index_map(index: str, title: str) -> str | None:
@@ -105,7 +101,7 @@ class ParcelRiskService(BaseAnalysisService):
         else:
             primary = index_map("ndvi", "Bitki Sağlığı (NDVI)")
             secondary = difference_map(
-                cube["ndvi"] - index_means["ndvi_mean"], "Parsel Ortalamasından Fark (NDVI)"
+                cube["ndvi"] - np.nanmean(cube["ndvi"]), "Parsel Ortalamasından Fark (NDVI)"
             )
         maps = {"primary": primary, "secondary": secondary}
         return {name: image for name, image in maps.items() if image is not None}

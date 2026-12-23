@@ -1,8 +1,14 @@
+from datetime import date
+from typing import get_args
+
 import numpy as np
 import pytest
 
 from config.crops import CROP_CALENDAR_TR, REGION_LABELS, STAGE_LABELS
+from routes.schemas import ParcelRiskRequest
+from services.crop_analytics import CROP_RULES, assess_crop
 from services.parcel_risk_service import _risk_level
+from utils.errors import InvalidRequestError
 
 BBOX = [32.45, 37.85, 32.50, 37.89]
 
@@ -54,6 +60,8 @@ def test_every_crop_shows_two_maps(client, cube, crop_type):
     [
         ("aycicegi", "2025-05-10", "tanımlı risk kuralı yok"),
         ("pamuk", "2025-06-15", "tanımlı risk kuralı yok"),
+        ("bugday", "2025-06-15", "doğal olarak kurur"),
+        ("misir", "2025-09-01", "doğal olarak kurur"),
         ("bugday", "2025-01-15", "gelişim dönemlerinin dışında"),
         ("misir", "2025-01-15", "gelişim dönemlerinin dışında"),
     ],
@@ -87,3 +95,27 @@ def test_missing_cube_returns_no_data(client, imagery):
     imagery.cube = None
 
     assert _post(client, "bugday").status_code == 422
+
+
+def test_index_without_data_is_not_scored_as_stress(client, cube):
+    cube["ndre"] = np.full((4, 4), np.nan)
+
+    stats = _post(client, "pamuk", "2025-08-01").get_json()["stats"]
+
+    assert stats["risk_score"] is None
+    assert "NDRE verisi yok" in stats["findings"][0]
+    assert stats["index_means"] == {}
+
+
+def test_every_crop_has_a_calendar_rules_and_a_request_option():
+    requested = get_args(ParcelRiskRequest.model_fields["crop_type"].annotation)
+
+    assert set(requested) == set(CROP_RULES) == set(CROP_CALENDAR_TR)
+    for crop_type, crop in CROP_RULES.items():
+        stages = set(CROP_CALENDAR_TR[crop_type]["phenology"])
+        assert set(crop.rules) | set(crop.unscored) <= stages
+
+
+def test_unknown_crop_is_not_treated_as_wheat():
+    with pytest.raises(InvalidRequestError, match="arpa"):
+        assess_crop("arpa", {}, date(2025, 5, 10))

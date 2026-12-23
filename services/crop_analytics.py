@@ -1,249 +1,241 @@
 """Rule-based, growth-stage-aware risk assessment for individual crops."""
 
-from datetime import datetime
+from __future__ import annotations
+
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field
+from datetime import date
 
 import numpy as np
 
 from config import thresholds as limits
 from config.crops import CROP_CALENDAR_TR, OFF_SEASON_STAGE
+from utils.errors import InvalidRequestError
+
+_NATURAL_DRYING = (
+    "Bitki bu dönemde doğal olarak kurur ve NDVI düşer; risk skoru hesaplanmadı. "
+    "Beklenenden erken kuruma görürseniz sahada kontrol edin."
+)
 
 
-class BaseCropAnalyzer:
-    """Shared state and helpers for crop-specific risk analysers.
+@dataclass(frozen=True)
+class Verdict:
+    """Outcome of one rule; a higher score means a higher risk."""
 
-    ``risk_score`` stays ``None`` when no rule covers the growth stage, so that an unassessed
-    parcel is never reported as risk-free.
+    score: int
+    diagnosis: str
+    finding: str | None = None
+
+
+Rule = Callable[[Mapping[str, float]], Verdict]
+
+
+@dataclass(frozen=True)
+class CropRules:
+    """Risk rules of one crop.
+
+    Attributes:
+        name: Display name.
+        indices: Indices whose parcel means the rules read.
+        rules: Rule of each growth stage that can be assessed.
+        unscored: Explanations for stages in which the indices say nothing about risk.
+    """
+
+    name: str
+    indices: tuple[str, ...]
+    rules: Mapping[str, Rule]
+    unscored: Mapping[str, str] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class CropAssessment:
+    """Risk of a parcel; ``score`` is ``None`` when nothing supports one.
+
+    An unassessed parcel must never look risk-free, so ``findings`` then says why.
     """
 
     crop: str
-
-    def __init__(self, spectral_data, current_date):
-        self.data = spectral_data
-        self.date = datetime.strptime(current_date, "%Y-%m-%d")
-        self.risk_score = None
-        self.messages = []
-        self.diagnosis = "Değerlendirilmedi"
-        self.detailed_stats = {}
-
-    def determine_phenological_stage(self, crop_name):
-        """Return the phenological stage of the analysis date for ``crop_name``."""
-        calendar = CROP_CALENDAR_TR[crop_name]["phenology"]
-        current_md = (self.date.month, self.date.day)
-        found_stage = OFF_SEASON_STAGE
-
-        for stage, dates in calendar.items():
-            start_md = dates["start"]
-            end_md = dates["end"]
-            if start_md <= current_md <= end_md:
-                found_stage = stage
-                break
-        return found_stage
-
-    def get_stats(self, band_key):
-        """Return the mean and standard deviation of a band, ignoring NaN values."""
-        arr = self.data.get(band_key)
-        if arr is None:
-            return 0.0, 0.0
-        valid = arr[~np.isnan(arr)]
-        if valid.size == 0:
-            return 0.0, 0.0
-        return float(np.mean(valid)), float(np.std(valid))
-
-    def result_package(self):
-        """Return the assessment, explaining why the score is missing if no rule applied."""
-        if self.risk_score is None:
-            self.messages.append(
-                "Analiz tarihi bu ürünün gelişim dönemlerinin dışında, risk skoru hesaplanmadı."
-                if self.detailed_stats["stage"] == OFF_SEASON_STAGE
-                else "Bu gelişim dönemi için tanımlı risk kuralı yok, risk skoru hesaplanmadı."
-            )
-        return {
-            "crop": self.crop,
-            "score": self.risk_score,
-            "diagnosis": self.diagnosis,
-            "details": self.messages,
-            "stats": self.detailed_stats,
-        }
+    stage: str
+    score: int | None
+    diagnosis: str
+    findings: tuple[str, ...]
+    index_means: Mapping[str, float]
 
 
-class BugdayAnalyzer(BaseCropAnalyzer):
-    crop = "Buğday"
-
-    def analyze(self):
-        stage = self.determine_phenological_stage("bugday")
-        mean_ndvi, _ = self.get_stats("ndvi")
-        self.detailed_stats["stage"] = stage
-        self.detailed_stats["ndvi_mean"] = mean_ndvi
-
-        if stage == "flowering":
-            if mean_ndvi < limits.WHEAT_NDVI_FLOWERING_MIN:
-                self.risk_score = 90
-                self.diagnosis = "Çiçeklenme Döneminde Düşük Gelişim"
-                self.messages.append(
-                    f"Çiçeklenme döneminde NDVI ({mean_ndvi:.2f}), beklenen alt sınırın "
-                    f"({limits.WHEAT_NDVI_FLOWERING_MIN}) altında. Olası nedenler: su stresi, besin "
-                    "eksikliği, hastalık veya seyrek ekim. Sahada kontrol edin."
-                )
-            elif mean_ndvi < limits.WHEAT_NDVI_FLOWERING_OPTIMAL:
-                self.risk_score = 50
-                self.diagnosis = "Beklenenden Zayıf Gelişim"
-                self.messages.append(
-                    f"Çiçeklenme döneminde NDVI ({mean_ndvi:.2f}), beklenen düzeyin "
-                    f"({limits.WHEAT_NDVI_FLOWERING_OPTIMAL}) altında. Saha kontrolü önerilir."
-                )
-            else:
-                self.risk_score = 10
-                self.diagnosis = "Beklenen Gelişim (Çiçeklenme)"
-                self.messages.append("NDVI, çiçeklenme dönemi için beklenen aralıkta.")
-
-        elif stage == "tillering":
-            if mean_ndvi < limits.WHEAT_NDVI_TILLERING_MIN:
-                self.risk_score = 65
-                self.diagnosis = "Kardeşlenmede Düşük Gelişim"
-                self.messages.append(
-                    f"NDVI ({mean_ndvi:.2f}) düşük; çıkış sorunu veya don zararı olabilir. "
-                    "Sahada kontrol edin."
-                )
-            else:
-                self.risk_score = 20
-                self.diagnosis = "Normal Kardeşlenme Gelişimi"
-
-        elif stage == "ripening":
-            self.risk_score = 0
-            self.diagnosis = "Olgunlaşma / Hasat Öncesi"
-            self.messages.append("Bitki doğal kuruma sürecinde. NDVI düşüşü normal kabul ediliyor.")
-
-        return self.result_package()
-
-
-class AycicegiAnalyzer(BaseCropAnalyzer):
-    crop = "Ayçiçeği"
-
-    def analyze(self):
-        stage = self.determine_phenological_stage("aycicegi")
-        mean_ndmi, _ = self.get_stats("ndmi")
-        mean_ndvi, _ = self.get_stats("ndvi")
-        self.detailed_stats["stage"] = stage
-        self.detailed_stats["ndmi_mean"] = mean_ndmi
-
-        if stage == "flowering":
-            if mean_ndmi < limits.SUNFLOWER_NDMI_STRESS:
-                self.risk_score = 95
-                self.diagnosis = "Olası Su Stresi"
-                self.messages.append(
-                    f"Bitki su içeriği göstergesi (NDMI: {mean_ndmi:.2f}) düşük. Su stresi veya seyrek "
-                    "bitki örtüsü olabilir; toprak nemini sahada kontrol edin."
-                )
-            elif mean_ndvi > limits.SUNFLOWER_NDVI_GREEN and mean_ndmi < limits.SUNFLOWER_NDMI_LOW:
-                self.risk_score = 75
-                self.diagnosis = "Olası Erken Su Stresi"
-                self.messages.append(
-                    f"Bitki yeşil görünüyor (NDVI: {mean_ndvi:.2f}) ancak su içeriği göstergesi "
-                    f"(NDMI: {mean_ndmi:.2f}) görece düşük. Toprak nemini sahada kontrol edin."
-                )
-            else:
-                self.risk_score = 5
-                self.diagnosis = "Beklenen Nem ve Gelişim"
-                self.messages.append("Nem ve gelişim göstergeleri beklenen aralıkta.")
-        return self.result_package()
-
-
-class PamukAnalyzer(BaseCropAnalyzer):
-    crop = "Pamuk"
-
-    def analyze(self):
-        stage = self.determine_phenological_stage("pamuk")
-        mean_ndre, _ = self.get_stats("ndre")
-        self.detailed_stats["stage"] = stage
-        self.detailed_stats["ndre_mean"] = mean_ndre
-
-        if stage in ["flowering", "boll_filling"]:
-            if mean_ndre < limits.COTTON_NDRE_STRESS:
-                self.risk_score = 85
-                self.diagnosis = "Olası Azot Eksikliği"
-                self.messages.append(
-                    f"NDRE ({mean_ndre:.2f}) beklenenden düşük; azot eksikliği olabilir. Gübreleme "
-                    "kararından önce yaprak veya toprak analizi yaptırın."
-                )
-            else:
-                self.risk_score = 0
-                self.diagnosis = "Beklenen Gelişim"
-                self.messages.append("NDRE beklenen aralıkta; azot eksikliği belirtisi görülmüyor.")
-        return self.result_package()
-
-
-class MisirAnalyzer(BaseCropAnalyzer):
-    crop = "Mısır"
-
-    def analyze(self):
-        stage = self.determine_phenological_stage("misir")
-        mean_ndvi, _ = self.get_stats("ndvi")
-        mean_ndre, _ = self.get_stats("ndre")
-        mean_ndmi, _ = self.get_stats("ndmi")
-        self.detailed_stats.update(
-            {"stage": stage, "ndvi_mean": mean_ndvi, "ndre_mean": mean_ndre, "ndmi_mean": mean_ndmi}
+def _wheat_tillering(means: Mapping[str, float]) -> Verdict:
+    ndvi = means["ndvi"]
+    if ndvi < limits.WHEAT_NDVI_TILLERING_MIN:
+        return Verdict(
+            65,
+            "Kardeşlenmede Düşük Gelişim",
+            f"NDVI ({ndvi:.2f}) düşük; çıkış sorunu veya don zararı olabilir. Sahada kontrol edin.",
         )
-
-        if stage == "V_stage":
-            if mean_ndvi < limits.MAIZE_NDVI_VEGETATIVE_MIN:
-                self.risk_score = 60
-                self.diagnosis = "Zayıf Vejetatif Gelişim"
-                self.messages.append(
-                    f"NDVI ({mean_ndvi:.2f}) düşük; erken dönem çıkış sorunu veya besin eksikliği olabilir."
-                )
-            else:
-                self.risk_score = 15
-                self.diagnosis = "Normal Vejetatif Gelişim"
-                self.messages.append("Vejetatif gelişim beklenen aralıkta.")
-
-        elif stage == "R_stage":
-            if mean_ndmi < limits.MAIZE_NDMI_SILKING_MIN:
-                self.risk_score = 90
-                self.diagnosis = "Olası Su Stresi (İpek Dönemi)"
-                self.messages.append(
-                    f"NDMI ({mean_ndmi:.2f}) ipek dönemi için düşük. Bu dönemdeki su stresi tane "
-                    "tutumunu azaltabilir; toprak nemini sahada kontrol edin."
-                )
-            # Once NDVI saturates, NDRE is the more sensitive nitrogen indicator.
-            elif mean_ndvi >= limits.MAIZE_NDVI_SATURATION:
-                if mean_ndre < limits.MAIZE_NDRE_NITROGEN_RISK:
-                    self.risk_score = 75
-                    self.diagnosis = "Olası Azot Eksikliği"
-                    self.messages.append(
-                        f"NDVI yüksek ({mean_ndvi:.2f}) ama NDRE ({mean_ndre:.2f}) düşük; azot eksikliği "
-                        "olabilir. Gübreleme kararından önce yaprak veya toprak analizi yaptırın."
-                    )
-                else:
-                    self.risk_score = 10
-                    self.diagnosis = "Beklenen Tane Dolumu"
-                    self.messages.append(
-                        "NDRE beklenen aralıkta; azot eksikliği belirtisi görülmüyor."
-                    )
-            else:
-                if mean_ndvi < limits.MAIZE_NDVI_GRAIN_FILL_MIN:
-                    self.risk_score = 70
-                    self.diagnosis = "Tane Dolumunda Düşük Gelişim"
-                    self.messages.append(
-                        f"Tane dolumu döneminde NDVI ({mean_ndvi:.2f}) beklenenden düşük. Saha kontrolü önerilir."
-                    )
-                else:
-                    self.risk_score = 20
-                    self.diagnosis = "Normal Tane Dolumu"
-
-        elif stage == "maturation":
-            self.risk_score = 0
-            self.diagnosis = "Olgunlaşma / Hasat Öncesi"
-            self.messages.append("Bitki doğal kuruma sürecinde. NDVI düşüşü normaldir.")
-
-        return self.result_package()
+    return Verdict(20, "Normal Kardeşlenme Gelişimi")
 
 
-def crop_analyzer_factory(crop_type, spectral_data, date):
-    map_crop = {
-        "bugday": BugdayAnalyzer,
-        "aycicegi": AycicegiAnalyzer,
-        "pamuk": PamukAnalyzer,
-        "misir": MisirAnalyzer,
+def _wheat_flowering(means: Mapping[str, float]) -> Verdict:
+    ndvi = means["ndvi"]
+    if ndvi < limits.WHEAT_NDVI_FLOWERING_MIN:
+        return Verdict(
+            90,
+            "Çiçeklenme Döneminde Düşük Gelişim",
+            f"Çiçeklenme döneminde NDVI ({ndvi:.2f}), beklenen alt sınırın "
+            f"({limits.WHEAT_NDVI_FLOWERING_MIN}) altında. Olası nedenler: su stresi, besin "
+            "eksikliği, hastalık veya seyrek ekim. Sahada kontrol edin.",
+        )
+    if ndvi < limits.WHEAT_NDVI_FLOWERING_OPTIMAL:
+        return Verdict(
+            50,
+            "Beklenenden Zayıf Gelişim",
+            f"Çiçeklenme döneminde NDVI ({ndvi:.2f}), beklenen düzeyin "
+            f"({limits.WHEAT_NDVI_FLOWERING_OPTIMAL}) altında. Saha kontrolü önerilir.",
+        )
+    return Verdict(
+        10, "Beklenen Gelişim (Çiçeklenme)", "NDVI, çiçeklenme dönemi için beklenen aralıkta."
+    )
+
+
+def _sunflower_flowering(means: Mapping[str, float]) -> Verdict:
+    ndmi, ndvi = means["ndmi"], means["ndvi"]
+    if ndmi < limits.SUNFLOWER_NDMI_STRESS:
+        return Verdict(
+            95,
+            "Olası Su Stresi",
+            f"Bitki su içeriği göstergesi (NDMI: {ndmi:.2f}) düşük. Su stresi veya seyrek "
+            "bitki örtüsü olabilir; toprak nemini sahada kontrol edin.",
+        )
+    if ndvi > limits.SUNFLOWER_NDVI_GREEN and ndmi < limits.SUNFLOWER_NDMI_LOW:
+        return Verdict(
+            75,
+            "Olası Erken Su Stresi",
+            f"Bitki yeşil görünüyor (NDVI: {ndvi:.2f}) ancak su içeriği göstergesi "
+            f"(NDMI: {ndmi:.2f}) görece düşük. Toprak nemini sahada kontrol edin.",
+        )
+    return Verdict(5, "Beklenen Nem ve Gelişim", "Nem ve gelişim göstergeleri beklenen aralıkta.")
+
+
+def _cotton_boll_filling(means: Mapping[str, float]) -> Verdict:
+    ndre = means["ndre"]
+    if ndre < limits.COTTON_NDRE_STRESS:
+        return Verdict(
+            85,
+            "Olası Azot Eksikliği",
+            f"NDRE ({ndre:.2f}) beklenenden düşük; azot eksikliği olabilir. Gübreleme "
+            "kararından önce yaprak veya toprak analizi yaptırın.",
+        )
+    return Verdict(
+        0, "Beklenen Gelişim", "NDRE beklenen aralıkta; azot eksikliği belirtisi görülmüyor."
+    )
+
+
+def _maize_vegetative(means: Mapping[str, float]) -> Verdict:
+    ndvi = means["ndvi"]
+    if ndvi < limits.MAIZE_NDVI_VEGETATIVE_MIN:
+        return Verdict(
+            60,
+            "Zayıf Vejetatif Gelişim",
+            f"NDVI ({ndvi:.2f}) düşük; erken dönem çıkış sorunu veya besin eksikliği olabilir.",
+        )
+    return Verdict(15, "Normal Vejetatif Gelişim", "Vejetatif gelişim beklenen aralıkta.")
+
+
+def _maize_grain_filling(means: Mapping[str, float]) -> Verdict:
+    ndvi, ndre, ndmi = means["ndvi"], means["ndre"], means["ndmi"]
+    if ndmi < limits.MAIZE_NDMI_SILKING_MIN:
+        return Verdict(
+            90,
+            "Olası Su Stresi (İpek Dönemi)",
+            f"NDMI ({ndmi:.2f}) ipek dönemi için düşük. Bu dönemdeki su stresi tane "
+            "tutumunu azaltabilir; toprak nemini sahada kontrol edin.",
+        )
+    if ndvi < limits.MAIZE_NDVI_GRAIN_FILL_MIN:
+        return Verdict(
+            70,
+            "Tane Dolumunda Düşük Gelişim",
+            f"Tane dolumu döneminde NDVI ({ndvi:.2f}) beklenenden düşük. Saha kontrolü önerilir.",
+        )
+    if ndvi < limits.MAIZE_NDVI_SATURATION:
+        return Verdict(20, "Normal Tane Dolumu")
+    # Once NDVI saturates, NDRE is the more sensitive nitrogen indicator.
+    if ndre < limits.MAIZE_NDRE_NITROGEN_RISK:
+        return Verdict(
+            75,
+            "Olası Azot Eksikliği",
+            f"NDVI yüksek ({ndvi:.2f}) ama NDRE ({ndre:.2f}) düşük; azot eksikliği "
+            "olabilir. Gübreleme kararından önce yaprak veya toprak analizi yaptırın.",
+        )
+    return Verdict(
+        10, "Beklenen Tane Dolumu", "NDRE beklenen aralıkta; azot eksikliği belirtisi görülmüyor."
+    )
+
+
+CROP_RULES: Mapping[str, CropRules] = {
+    "bugday": CropRules(
+        "Buğday",
+        ("ndvi",),
+        {"tillering": _wheat_tillering, "flowering": _wheat_flowering},
+        unscored={"ripening": _NATURAL_DRYING},
+    ),
+    "aycicegi": CropRules("Ayçiçeği", ("ndmi", "ndvi"), {"flowering": _sunflower_flowering}),
+    "pamuk": CropRules("Pamuk", ("ndre",), {"boll_filling": _cotton_boll_filling}),
+    "misir": CropRules(
+        "Mısır",
+        ("ndvi", "ndre", "ndmi"),
+        {"V_stage": _maize_vegetative, "R_stage": _maize_grain_filling},
+        unscored={"maturation": _NATURAL_DRYING},
+    ),
+}
+
+
+def growth_stage(crop_type: str, day: date) -> str:
+    """Return the crop calendar's stage on ``day``, or :data:`OFF_SEASON_STAGE`."""
+    month_day = (day.month, day.day)
+    for stage, period in CROP_CALENDAR_TR[crop_type]["phenology"].items():
+        if period["start"] <= month_day <= period["end"]:
+            return stage
+    return OFF_SEASON_STAGE
+
+
+def assess_crop(crop_type: str, rasters: Mapping[str, np.ndarray], day: date) -> CropAssessment:
+    """Apply the rule of the crop's growth stage to the parcel means.
+
+    Args:
+        crop_type: Key of :data:`CROP_RULES`.
+        rasters: Index rasters by name; NaN marks pixels without a clear observation.
+        day: Date that decides the growth stage.
+
+    Raises:
+        InvalidRequestError: If there are no rules for ``crop_type``.
+    """
+    if crop_type not in CROP_RULES:
+        raise InvalidRequestError(
+            f"Desteklenmeyen ürün: {crop_type!r}. Geçerli seçenekler: {', '.join(CROP_RULES)}."
+        )
+    crop = CROP_RULES[crop_type]
+    stage = growth_stage(crop_type, day)
+    means = {
+        index: float(np.nanmean(rasters[index]))
+        for index in crop.indices
+        if np.isfinite(rasters[index]).any()
     }
-    analyzer_class = map_crop.get(crop_type.lower(), BugdayAnalyzer)
-    return analyzer_class(spectral_data, date)
+    rule = crop.rules.get(stage)
+
+    def unassessed(reason: str) -> CropAssessment:
+        return CropAssessment(crop.name, stage, None, "Değerlendirilmedi", (reason,), means)
+
+    if stage == OFF_SEASON_STAGE:
+        return unassessed(
+            "Analiz tarihi bu ürünün gelişim dönemlerinin dışında, risk skoru hesaplanmadı."
+        )
+    if rule is None:
+        return unassessed(
+            crop.unscored.get(
+                stage, "Bu gelişim dönemi için tanımlı risk kuralı yok, risk skoru hesaplanmadı."
+            )
+        )
+    if missing := [index.upper() for index in crop.indices if index not in means]:
+        return unassessed(f"Bu alan için {', '.join(missing)} verisi yok, risk skoru hesaplanmadı.")
+
+    verdict = rule(means)
+    findings = (verdict.finding,) if verdict.finding else ()
+    return CropAssessment(crop.name, stage, verdict.score, verdict.diagnosis, findings, means)

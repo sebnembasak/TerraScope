@@ -1,8 +1,10 @@
+from datetime import date
+
 import numpy as np
 import pytest
 
 from config.crops import CROP_CALENDAR_TR
-from services.crop_analytics import crop_analyzer_factory
+from services.crop_analytics import assess_crop
 from services.disease_risk_service import DiseaseRiskStats, generate_risk_commentary
 from services.moisture_analysis_service import MoistureStats, generate_moisture_commentary
 from services.ndre_analysis_service import NdreStats, generate_ndre_commentary
@@ -81,8 +83,8 @@ def test_parcel_findings_are_tentative(crop, level):
     data["ndre"] *= 0.5
 
     for month in range(1, 13):
-        result = crop_analyzer_factory(crop, data, f"2025-{month:02d}-20").analyze()
-        text = " ".join([result["diagnosis"], *result["details"]])
+        result = assess_crop(crop, data, date(2025, month, 20))
+        text = " ".join([result.diagnosis, *result.findings])
         assert not any(word in text for word in CATEGORICAL_WORDS)
 
 
