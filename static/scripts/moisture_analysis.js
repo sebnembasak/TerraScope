@@ -9,7 +9,7 @@ bindIndexForm({
         showImage('ndmi-heatmap', charts.ndmi_heatmap);
         showImage('anomaly-heatmap', charts.anomaly_heatmap);
         showStats('📊 Nicel İstatistikler', [
-            ['Ortalama NDMI:', stats.mean_ndmi, 'var(--info-color)'],
+            ['Ortalama NDMI:', stats.mean_ndmi, 'var(--primary-color)'],
             ['Standart Sapma:', stats.std_ndmi],
             ['Düşük Nem Göstergeli Alan:', `%${stats.dry_area_percent}`, 'var(--danger-color)'],
             ['Yüksek Nem Göstergeli Alan:', `%${stats.wet_area_percent}`],

@@ -2,195 +2,33 @@
 
 {% block title %}Doğal Afet Analizi (Yangın){% endblock %}
 
+{% block styles %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles/analysis.css') }}">
+{% endblock %}
+
+{% block theme %}theme-fire{% endblock %}
+
 {% block content %}
-    <style>
-        :root {
-            --primary-color: #e65100;
-            --secondary-color: #6c757d;
-            --success-color: #28a745;
-            --danger-color: #dc3545;
-            --info-color: #ffc107;
-            --light-bg: #f8f9fa;
-            --white: #ffffff;
-            --border-color: #e9ecef;
-
-            --font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            --border-radius: 8px;
-            --spacing: 15px;
-        }
-
-        body {
-            font-family: var(--font-family);
-            background-color: var(--light-bg);
-            color: #333;
-            line-height: 1.6;
-        }
-
-        .analysis-container {
-            max-width: 1200px;
-            margin: 0 auto;
-            padding: 0 var(--spacing);
-        }
-
-        .page-header {
-            text-align: center;
-            padding: var(--spacing) 0;
-            margin-bottom: calc(var(--spacing) * 2);
-            border-bottom: 2px solid var(--primary-color);
-        }
-
-        .page-header h1 {
-            color: var(--primary-color);
-            margin-bottom: 5px;
-            font-weight: 700;
-        }
-
-        .top-section-layout {
-            display: flex;
-            gap: var(--spacing);
-            margin-bottom: calc(var(--spacing) * 2);
-            align-items: flex-start;
-        }
-
-        .map-wrapper {
-            flex: 2;
-            height: 450px;
-            border-radius: var(--border-radius);
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-            overflow: hidden;
-        }
-
-        #map {
-            width: 100%;
-            height: 100%;
-        }
-
-        .control-panel {
-            flex: 1;
-        }
-
-        .card {
-            background-color: var(--white);
-            padding: var(--spacing);
-            border-radius: var(--border-radius);
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
-        }
-
-        .form-card h2 {
-            font-size: 1.2em;
-            color: var(--primary-color);
-            margin-top: 0;
-            margin-bottom: var(--spacing);
-            padding-bottom: 10px;
-            border-bottom: 1px dashed var(--border-color);
-        }
-
-        #fire-analysis-form {
-            display: flex;
-            flex-direction: column;
-            gap: var(--spacing);
-        }
-
-        .form-group label {
-            font-weight: 500;
-            margin-bottom: 5px;
-            display: block;
-            color: #555;
-            font-size: 0.9em;
-        }
-
-        .date-input {
-            width: 100%;
-            padding: 10px 12px;
-            border: 1px solid #ccc;
-            border-radius: calc(var(--border-radius) / 2);
-            font-size: 1em;
-            transition: all 0.3s;
-            background-color: var(--light-bg);
-            box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.05);
-        }
-
-        .date-input:focus {
-            border-color: var(--primary-color);
-            box-shadow: 0 0 0 3px rgba(230, 81, 0, 0.25);
-            outline: none;
-            background-color: var(--white);
-        }
-
-        .primary-action {
-            width: 100%;
-            padding: 15px 20px;
-            margin-top: calc(var(--spacing) / 2);
-            background-color: var(--primary-color);
-            color: var(--white);
-            border: none;
-            border-radius: var(--border-radius);
-            font-size: 1.1em;
-            font-weight: 600;
-            cursor: pointer;
-            transition: background-color 0.3s, transform 0.1s;
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-        }
-
-        .primary-action:hover {
-            background-color: #cc4700;
-            box-shadow: 0 6px 8px rgba(0, 0, 0, 0.15);
-        }
-
-        .results-section h2 {
-            color: var(--primary-color);
-            padding-bottom: 10px;
-            border-bottom: 1px dashed var(--border-color);
-            margin-bottom: var(--spacing);
-        }
-
-        #fire-analysis-results {
-            min-height: 100px;
-            padding: var(--spacing);
-            border: 1px dashed var(--primary-color);
-            border-radius: var(--border-radius);
-            background-color: #fff3e0;
-            margin-bottom: calc(var(--spacing) * 2);
-        }
-
-        .empty-state {
-            color: var(--secondary-color);
-            text-align: center;
-            font-style: italic;
-        }
-
-        @media (max-width: 992px) {
-            .top-section-layout {
-                flex-direction: column;
-            }
-            .map-wrapper, .control-panel {
-                flex: none;
-                width: 100%;
-            }
-        }
-
-    </style>
-
     <div class="analysis-container">
         <header class="page-header">
             <h1>Doğal Afet Analizi (Yangın) 🔥</h1>
             <p class="subtitle">Seçilen bölgede belirtilen tarihteki yangın hasarını (örneğin NBR/dNBR) analiz eder.</p>
         </header>
 
-        <div class="top-section-layout">
-            <div class="map-wrapper">
+        <div class="analysis-layout">
+            <div class="map-section">
                 <div id="map"></div>
             </div>
 
             <div class="control-panel">
-                <div class="card form-card">
+                <div class="card">
                     <h2><i class="fas fa-burn"></i> Yangın Analizi Kontrolü</h2>
-                    <form id="fire-analysis-form" method="POST">
+                    <form id="fire-analysis-form" class="form-stack">
                         <input type="hidden" id="bbox" name="bbox">
 
                         <div class="form-group">
                             <label for="fire_date"><i class="fas fa-calendar-alt"></i> Yangın Görüntüleme Tarihi (YYYY-MM-DD):</label>
-                            <input type="date" id="fire_date" name="fire_date" class="date-input" required>
+                            <input type="date" id="fire_date" name="fire_date" required>
                             <small class="help-text">Bu tarih civarındaki yangın sonrası görüntüler analiz edilecektir.</small>
                         </div>
 
@@ -205,7 +43,7 @@
         <section class="results-section">
             <h2><i class="fas fa-clipboard-list"></i> Analiz Sonuçları</h2>
 
-            <div id="fire-analysis-results">
+            <div id="fire-analysis-results" class="results-box">
                 <p class="empty-state">Lütfen haritada bir alan seçin, tarihi girin ve analizi başlatın.</p>
             </div>
         </section>

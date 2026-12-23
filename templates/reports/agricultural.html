@@ -2,7 +2,7 @@
 
 {% macro index_card(name, key, index, classes_title, digits=1, alarm=false) %}
 {% set number = "%." ~ digits ~ "f" %}
-<div style="border: 1px solid var(--border-color); border-radius: var(--border-radius); padding: var(--spacing); margin-bottom: calc(var(--spacing) * 2); background-color: var(--white);">
+<div class="index-report">
     <h4>{{ name }} Analizi</h4>
     <div class="data-grid">
         <div class="stat-list">
@@ -18,50 +18,27 @@
             <img src="data:image/png;base64,{{ charts[key ~ '_heatmap'] }}" alt="{{ name }} Isı Haritası" title="{{ name }} Değerlerinin Uzamsal Dağılımı">
         </div>
     </div>
-    <h5 style="color: var(--primary-color); border-top: 1px solid var(--border-color); padding-top: 10px;">{{ classes_title }}</h5>
-    <ul style="list-style-type: circle; padding-left: 20px;">
+    <div class="class-shares">
+    <h5>{{ classes_title }}</h5>
+    <ul class="bullet-list">
         {% for item in index.classes|reverse %}
         {% if loop.first %}
-        <li style="color: var(--success-color);">{{ item.label }} (&gt; {{ number|format(item.lower) }}): <strong>{{ "%.2f"|format(item.percent) }}%</strong></li>
+        <li class="share-high">{{ item.label }} (&gt; {{ number|format(item.lower) }}): <strong>{{ "%.2f"|format(item.percent) }}%</strong></li>
         {% elif loop.last %}
-        <li style="{{ 'color: var(--danger-color); font-weight: bold;' if alarm else 'color: var(--secondary-color);' }}">{{ item.label }} (≤ {{ number|format(item.upper) }}): {{ "%.2f"|format(item.percent) }}%</li>
+        <li class="{{ 'share-alarm' if alarm else 'share-low' }}">{{ item.label }} (≤ {{ number|format(item.upper) }}): {{ "%.2f"|format(item.percent) }}%</li>
         {% else %}
         <li>{{ item.label }} ({{ number|format(item.lower) }} - {{ number|format(item.upper) }}): {{ "%.2f"|format(item.percent) }}%</li>
         {% endif %}
         {% endfor %}
     </ul>
+    </div>
 </div>
 {% endmacro %}
 
-<style>
-    .grade-box { display: inline-block; padding: 6px 12px; border-radius: 6px; color: var(--white); font-weight: bold; font-size: 1.1em; }
-    .grade-A-plus { background-color: var(--info-color); }
-    .grade-A { background-color: var(--success-color); }
-    .grade-B { background-color: var(--info-color); color: var(--text-color); }
-    .grade-C { background-color: #FD7E14; }
-    .grade-D { background-color: var(--danger-color); }
-
-    .stat-summary-card { border: 1px solid var(--border-color); border-left: 5px solid; padding: var(--spacing); border-radius: var(--border-radius); box-shadow: 0 2px 4px rgba(0, 0, 0, 0.03); }
-    .stat-value { font-size: 1.3em; font-weight: bold; color: var(--primary-color); }
-    .section-heading-inner { background-color: var(--light-bg); padding: 10px; border-radius: 4px; margin-top: 20px; font-size: 1.2em; color: var(--primary-color); border-bottom: 2px solid var(--border-color); }
-
-    .metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: var(--spacing); margin-bottom: var(--spacing); }
-    .data-grid { display: flex; gap: var(--spacing); margin-top: var(--spacing); }
-    .stat-list { width: 30%; }
-    .visual-area { width: 70%; display: flex; gap: 10px; }
-    .visual-area img { width: 50%; border-radius: 6px; border: 1px solid var(--border-color); }
-    .alert-homogeneity { border: 1px solid #B8DAFF; background-color: #E8F7FF; padding: 15px; border-radius: var(--border-radius); color: #004d40; font-size: 0.95em; }
-
-    .analysis-report h4 { color: var(--primary-color); margin-top: 0; margin-bottom: 10px; }
-    .analysis-report h5 { color: var(--info-color); border-top: 1px solid var(--border-color); padding-top: 10px; margin-top: 20px; }
-    .analysis-report ul { list-style-type: none; padding-left: 0; }
-    .analysis-report li { margin-bottom: 5px; }
-</style>
-
 <div class="analysis-report">
-    <h2 class="section-heading-inner" style="font-size: 1.5em; text-align: left;"><i class="fas fa-seedling"></i> Gelişmiş Tarımsal Analiz Raporu</h2>
+    <h2><i class="fas fa-seedling"></i> Gelişmiş Tarımsal Analiz Raporu</h2>
 
-    <h3 style="color: var(--secondary-color); margin-top: 30px;"><i class="fas fa-tachometer-alt"></i> Hızlı Yönlendirme Metrikleri</h3>
+    <h3 class="report-heading"><i class="fas fa-tachometer-alt"></i> Hızlı Yönlendirme Metrikleri</h3>
     {% set last_end = stats.periods[-1].end %}
     <p>
         NDVI ve EVI değerleri {{ day(stats.latest_clear_end) }} tarihinde biten döneme aittir.
@@ -70,38 +47,38 @@
         {% endif %}
     </p>
     <div class="metric-grid">
-        <div class="stat-summary-card" style="border-left-color: var(--success-color);">
+        <div class="metric-card">
             <p>Genel Sağlık Notu (NDVI)</p>
             <span class="grade-box grade-{{ stats.ndvi_grade.letter|replace('+', '-plus') }}">
                 {{ stats.ndvi_grade.letter }} ({{ stats.ndvi_grade.label }})
             </span>
-            <p style="margin-top:10px;">Ortalama: <span class="stat-value">{{ "%.3f"|format(stats.ndvi.mean) }}</span></p>
+            <p>Ortalama: <span class="stat-value">{{ "%.3f"|format(stats.ndvi.mean) }}</span></p>
         </div>
-        <div class="stat-summary-card" style="border-left-color: #007BFF;">
+        <div class="metric-card">
             <p>Biokütle Gelişimi (EVI)</p>
             <p>Ortalama: <span class="stat-value">{{ "%.3f"|format(stats.evi.mean) }}</span></p>
-            <p style="margin-top:5px;">EVI, NDVI'dan farklı bir ölçektedir; iki değer doğrudan karşılaştırılmaz ve EVI için not verilmez.</p>
+            <p class="report-note">EVI, NDVI'dan farklı bir ölçektedir; iki değer doğrudan karşılaştırılmaz ve EVI için not verilmez.</p>
         </div>
-        <div class="stat-summary-card alert-homogeneity">
+        <div class="metric-card">
             <strong><i class="fas fa-arrows-alt-h"></i> Homojenlik Analizi</strong>
-            <p>Standart Sapma: <span style="font-size: 1.3em; font-weight: bold;">{{ "%.3f"|format(stats.ndvi.stddev) }}</span></p>
-            <p style="margin-top:5px;">Düşük sapma homojen (tek tip) büyümeyi işaret ederken, yüksek sapma heterojen büyümeyi gösterir.</p>
+            <p>Standart Sapma: <span class="stat-value">{{ "%.3f"|format(stats.ndvi.stddev) }}</span></p>
+            <p class="report-note">Düşük sapma homojen (tek tip) büyümeyi işaret ederken, yüksek sapma heterojen büyümeyi gösterir.</p>
         </div>
     </div>
 
-    <h3 class="section-heading-inner" style="margin-top: 30px;"><i class="fas fa-exclamation-triangle"></i> Otomatik Öneriler</h3>
-    <ul style="list-style-type: square; padding-left: 20px;">
+    <h3 class="report-heading"><i class="fas fa-exclamation-triangle"></i> Otomatik Öneriler</h3>
+    <ul class="bullet-list">
         {% for recommendation in stats.recommendations %}
-        <li style="margin-bottom: 10px;">{{ recommendation }}</li>
+        <li>{{ recommendation }}</li>
         {% endfor %}
     </ul>
-    <p style="font-size: 0.9em;"><i class="fas fa-info-circle"></i> {{ notice }}</p>
+    <p class="report-note"><i class="fas fa-info-circle"></i> {{ notice }}</p>
 
-    <h3 class="section-heading-inner" style="margin-top: 30px;"><i class="fas fa-chart-line"></i> Zaman İçinde Değişim</h3>
+    <h3 class="report-heading"><i class="fas fa-chart-line"></i> Zaman İçinde Değişim</h3>
     {% if charts.series %}
-    <img src="data:image/png;base64,{{ charts.series }}" alt="NDVI dönem ortalamaları: {% for period in stats.periods %}{{ day(period.end) }}: {{ 'veri yok' if period.ndvi is none else '%.2f'|format(period.ndvi) }}{{ '' if loop.last else ', ' }}{% endfor %}" style="width: 100%; max-width: 900px; display: block; margin: 0 auto;">
-    <p style="font-size: 0.9em;">Her nokta, o tarihte biten dönemin alan ortalamasıdır. Çizgideki boşluk, dönemde yeterli bulutsuz gözlem olmadığını gösterir.</p>
-    <ul style="list-style-type: square; padding-left: 20px;">
+    <img src="data:image/png;base64,{{ charts.series }}" alt="NDVI dönem ortalamaları: {% for period in stats.periods %}{{ day(period.end) }}: {{ 'veri yok' if period.ndvi is none else '%.2f'|format(period.ndvi) }}{{ '' if loop.last else ', ' }}{% endfor %}" class="series-chart">
+    <p class="report-note">Her nokta, o tarihte biten dönemin alan ortalamasıdır. Çizgideki boşluk, dönemde yeterli bulutsuz gözlem olmadığını gösterir.</p>
+    <ul class="bullet-list">
         {% for decline in stats.declines %}
         <li>{{ day(decline.end) }} tarihinde biten dönemde NDVI {{ "%.2f"|format(decline.change|abs) }} düştü. Hasat veya olgunlaşma dönemi değilse sahada kontrol edin.</li>
         {% endfor %}
@@ -110,7 +87,7 @@
     <p>Zaman serisi için en az iki dönemde bulutsuz gözlem gerekir. Daha uzun bir tarih aralığı seçin.</p>
     {% endif %}
 
-    <h3 class="section-heading-inner" style="margin-top: 30px;"><i class="fas fa-chart-bar"></i> Genel İstatistikler ve Dağılımlar</h3>
+    <h3 class="report-heading"><i class="fas fa-chart-bar"></i> Genel İstatistikler ve Dağılımlar</h3>
     {{ index_card("NDVI", "ndvi", stats.ndvi, "NDVI Kapsama Alanı Oranları", alarm=true) }}
     {{ index_card("EVI", "evi", stats.evi, "EVI Büyüme Aşamaları", digits=2) }}
     {{ index_card("MAX NDVI", "max_ndvi", stats.max_ndvi, "MAX NDVI Potansiyel Alanları") }}

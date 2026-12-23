@@ -7,53 +7,58 @@
     </div>
 
     <ul class="nav-links">
-        <li class="nav-item">
-            <a class="nav-link" href="{{ url_for('analyses.agricultural_analysis_page') }}">
+        <li>
+            <a class="nav-link" href="{{ url_for('analyses.agricultural_analysis_page') }}" aria-label="Tarım">
                 <i class="fas fa-leaf"></i> <span>Tarım</span>
             </a>
         </li>
-        <li class="nav-item">
-            <a class="nav-link" href="{{ url_for('analyses.fire_analysis_page') }}">
+        <li>
+            <a class="nav-link" href="{{ url_for('analyses.fire_analysis_page') }}" aria-label="Yangın">
                 <i class="fas fa-fire-alt"></i> <span>Yangın</span>
             </a>
         </li>
-        <li class="nav-item">
-            <a class="nav-link" href="{{ url_for('analyses.disease_risk_page') }}">
+        <li>
+            <a class="nav-link" href="{{ url_for('analyses.disease_risk_page') }}" aria-label="Hastalık">
                 <i class="fas fa-bacteria"></i> <span>Hastalık</span>
             </a>
         </li>
-        <li class="nav-item">
-            <a class="nav-link" href="{{ url_for('analyses.moisture_analysis_page') }}">
+        <li>
+            <a class="nav-link" href="{{ url_for('analyses.moisture_analysis_page') }}" aria-label="Nem">
                 <i class="fas fa-tint"></i> <span>Nem</span>
             </a>
         </li>
-        <li class="nav-item">
-            <a class="nav-link" href="{{ url_for('analyses.ndre_analysis_page') }}">
+        <li>
+            <a class="nav-link" href="{{ url_for('analyses.ndre_analysis_page') }}" aria-label="NDRE">
                 <i class="fas fa-chart-area"></i> <span>NDRE</span>
             </a>
         </li>
-        <li class="nav-item">
-            <a class="nav-link" href="{{ url_for('analyses.ndvi_anomaly_page') }}">
+        <li>
+            <a class="nav-link" href="{{ url_for('analyses.ndvi_anomaly_page') }}" aria-label="NDVI">
                 <i class="fas fa-exclamation-triangle"></i> <span>NDVI</span>
             </a>
         </li>
-        <li class="nav-item">
-            <a class="nav-link" href="{{ url_for('analyses.parcel_risk_page') }}">
+        <li>
+            <a class="nav-link" href="{{ url_for('analyses.parcel_risk_page') }}" aria-label="Parsel">
                 <i class="fas fa-map-marked-alt"></i> <span>Parsel</span>
             </a>
         </li>
-        <li class="nav-item">
-            <a class="nav-link" href="{{ url_for('analyses.yield_forecast_analysis_page') }}">
+        <li>
+            <a class="nav-link" href="{{ url_for('analyses.yield_forecast_analysis_page') }}" aria-label="Verim">
                 <i class="fas fa-chart-line"></i> <span>Verim</span>
+            </a>
+        </li>
+        <li>
+            <a class="nav-link" href="{{ url_for('analyses.green_city_analysis_page') }}" aria-label="Arazi">
+                <i class="fas fa-city"></i> <span>Arazi</span>
             </a>
         </li>
     </ul>
 
     <div class="nav-utility">
-        <a class="nav-link education-link" href="{{ url_for('pages.education') }}">
+        <a class="nav-link" aria-label="Eğitim" href="{{ url_for('pages.education') }}">
             <i class="fas fa-graduation-cap"></i>
         </a>
-        <a class="nav-link contact-link" href="{{ url_for('pages.contact') }}">
+        <a class="nav-link" aria-label="İletişim" href="{{ url_for('pages.contact') }}">
             <i class="fas fa-envelope"></i>
         </a>
         <div class="user-divider"></div>
@@ -62,140 +67,3 @@
         </a>
     </div>
 </nav>
-
-<style>
-:root {
-    --ts-primary: #2ecc71;
-    --ts-primary-dark: #27ae60;
-    --ts-bg-nav: #ffffff;
-    --ts-text-main: #2c3e50;
-    --ts-text-muted: #7f8c8d;
-    --ts-shadow-soft: 0 4px 15px rgba(0,0,0,0.05);
-    --ts-transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.navbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0.5rem 2rem;
-    background: var(--ts-bg-nav);
-    box-shadow: var(--ts-shadow-soft);
-    position: sticky;
-    top: 0;
-    z-index: 1000;
-    height: 70px;
-}
-
-.logo a {
-    display: flex;
-    align-items: center;
-    text-decoration: none;
-    gap: 10px;
-}
-
-.logo-icon {
-    width: 42px;
-    height: 42px;
-    transition: var(--ts-transition);
-}
-
-.logo-text {
-    font-size: 1.4rem;
-    font-weight: 800;
-    color: var(--ts-text-main);
-    letter-spacing: -0.5px;
-}
-
-.nav-links {
-    display: flex;
-    list-style: none;
-    gap: 5px;
-    margin: 0;
-    padding: 0;
-}
-
-.nav-link {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding: 8px 12px;
-    text-decoration: none;
-    color: var(--ts-text-muted);
-    font-size: 0.75rem;
-    font-weight: 600;
-    border-radius: 8px;
-    transition: var(--ts-transition);
-    min-width: 70px;
-}
-
-.nav-link i {
-    font-size: 1.2rem;
-    margin-bottom: 4px;
-}
-
-.nav-link:hover {
-    color: var(--ts-primary);
-    background: rgba(46, 204, 113, 0.08);
-    transform: translateY(-2px);
-}
-
-.nav-link.active {
-    color: var(--ts-primary);
-    background: rgba(46, 204, 113, 0.1);
-}
-
-.nav-utility {
-    display: flex;
-    align-items: center;
-    gap: 15px;
-}
-
-.user-divider {
-    width: 1px;
-    height: 30px;
-    background: #eee;
-    margin: 0 5px;
-}
-
-.user-profile img {
-    width: 38px;
-    height: 38px;
-    border-radius: 50%;
-    border: 2px solid transparent;
-    transition: var(--ts-transition);
-}
-
-.user-profile:hover img {
-    border-color: var(--ts-primary);
-}
-
-@media (max-width: 1100px) {
-    .nav-link span {
-        display: none;
-    }
-    .nav-links { gap: 2px; }
-    .navbar { padding: 0.5rem 0; }
-    .navbar .nav-link {
-        min-width: 0;
-        padding: 8px 10px;
-    }
-}
-
-@media (max-width: 768px) {
-    .navbar {
-        height: auto;
-        flex-wrap: wrap;
-    }
-    .nav-links {
-        order: 1;
-        width: 100%;
-        justify-content: space-between;
-    }
-    .navbar .nav-link {
-        padding: 8px 6px;
-        margin-right: 0;
-    }
-    .nav-utility { gap: 5px; }
-}
-</style>

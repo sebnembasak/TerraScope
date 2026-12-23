@@ -9,7 +9,7 @@
     <tr><th>Sınıf</th><th>Pay</th><th>Alan</th></tr>
     {% for item in stats.severity %}
     <tr>
-        <td><span style="display:inline-block;width:12px;height:12px;background:{{ item.color }};margin-right:6px"></span>{{ item.label }}</td>
+        <td><span class="color-swatch" style="background-color: {{ item.color }}"></span>{{ item.label }}</td>
         <td>%{{ "%.2f"|format(item.percent) }}</td>
         <td>{{ "%.2f"|format(item.area_km2) }} km²</td>
     </tr>

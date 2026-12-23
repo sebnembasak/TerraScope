@@ -8,7 +8,7 @@ bindIndexForm({
     onResult: ({ stats, charts, commentary }) => {
         showImage('ndre-heatmap', charts.ndre_heatmap);
         showStats('📊 Nicel İstatistikler', [
-            ['Ortalama NDRE:', stats.mean_ndre, 'var(--info-color)'],
+            ['Ortalama NDRE:', stats.mean_ndre, 'var(--primary-color)'],
             ['Maksimum NDRE:', stats.max_ndre],
             ['Minimum NDRE:', stats.min_ndre],
             ['Standart Sapma:', stats.std_ndre],

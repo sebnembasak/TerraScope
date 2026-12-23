@@ -12,6 +12,8 @@ from services.yield_forecast_service import YieldGapStats
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPTS = ROOT / "static" / "scripts"
+STYLES = ROOT / "static" / "styles"
+TEMPLATES = ROOT / "templates"
 UNSAFE_SINKS = re.compile(r"innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(")
 
 
@@ -68,3 +70,49 @@ def test_scripts_only_read_existing_statistics(script, stats_type):
 
     assert used
     assert used <= {field.name for field in fields(stats_type)}
+
+
+def _templates():
+    return {path: path.read_text(encoding="utf-8") for path in TEMPLATES.rglob("*.html")}
+
+
+def _stylesheets():
+    return "".join(path.read_text(encoding="utf-8") for path in STYLES.glob("*.css"))
+
+
+def test_styles_live_in_the_shared_stylesheets():
+    allowed = ("display: none;", "display:none;", "background-color: {{ item.color }}")
+
+    for path, source in _templates().items():
+        assert "<style" not in source, path.name
+        inline = [value for value in re.findall(r'style="([^"]*)"', source) if value not in allowed]
+        assert inline == [], path.name
+
+
+def test_every_class_is_styled():
+    styled = set(re.findall(r"\.([A-Za-z][\w-]*)", _stylesheets()))
+    icons = re.compile(r"fa[sbr]?$|fa-")
+
+    for path, source in _templates().items():
+        source = re.sub(r"\{[{%].*?[}%]\}", " ", source)
+        used = {name for value in re.findall(r'class="([^"]*)"', source) for name in value.split()}
+        unknown = {name for name in used - styled if not icons.match(name)}
+        assert {name for name in unknown if not name.endswith("-")} == set(), path.name
+
+
+def test_every_style_variable_is_defined():
+    stylesheets = _stylesheets()
+    scripts = "".join(path.read_text(encoding="utf-8") for path in SCRIPTS.glob("*.js"))
+    used = set(re.findall(r"var\((--[\w-]+)", stylesheets + scripts))
+
+    assert used <= set(re.findall(r"^\s*(--[\w-]+):", stylesheets, re.MULTILINE))
+
+
+def test_page_themes_exist():
+    themes = {
+        name
+        for source in _templates().values()
+        for name in re.findall(r"block theme %\}(theme-\w+)", source)
+    }
+
+    assert themes == set(re.findall(r"\.(theme-\w+)", _stylesheets()))

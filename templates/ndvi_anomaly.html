@@ -2,258 +2,13 @@
 
 {% block title %}Kapsamlı NDVI Anomali Analizi{% endblock %}
 
+{% block styles %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles/analysis.css') }}">
+{% endblock %}
+
+{% block theme %}theme-change{% endblock %}
+
 {% block content %}
-    <style>
-        :root {
-            --primary-color: #007bff;
-            --secondary-color: #6c757d;
-            --success-color: #28a745;
-            --danger-color: #dc3545;
-            --info-color: #17a2b8;
-            --light-bg: #f8f9fa;
-            --white: #ffffff;
-            --border-color: #e9ecef;
-
-            --font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            --border-radius: 8px;
-            --spacing: 15px;
-        }
-
-        body {
-            font-family: var(--font-family);
-            background-color: var(--light-bg);
-            color: #333;
-            line-height: 1.6;
-        }
-
-        .page-header {
-            text-align: center;
-            padding: var(--spacing) 0;
-            margin-bottom: calc(var(--spacing) * 2);
-            border-bottom: 2px solid var(--primary-color);
-        }
-
-        .page-header h1 {
-            color: var(--primary-color);
-            margin-bottom: 5px;
-            font-weight: 700;
-        }
-
-        .subtitle {
-            color: var(--secondary-color);
-            font-size: 0.95em;
-            margin-top: 0;
-        }
-
-        .analysis-container {
-            max-width: 1200px;
-            margin: 0 auto;
-            padding: 0 var(--spacing);
-        }
-
-        .map-view {
-            height: 500px !important;
-            margin-bottom: var(--spacing);
-            border-radius: var(--border-radius);
-            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.1);
-            background-color: #eee;
-        }
-
-        .analysis-controls {
-            background-color: var(--white);
-            padding: calc(var(--spacing) * 1.5);
-            border-radius: var(--border-radius);
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
-            margin-bottom: calc(var(--spacing) * 2);
-        }
-
-        .analysis-controls h2 {
-            color: var(--secondary-color);
-            font-weight: 600;
-            margin-top: 0;
-            padding-bottom: 10px;
-            border-bottom: 1px dashed var(--border-color);
-            margin-bottom: var(--spacing);
-        }
-
-        #analysis-form {
-            display: flex;
-            flex-direction: column;
-            gap: var(--spacing);
-        }
-
-        .control-row {
-            display: flex;
-            gap: var(--spacing);
-            flex-wrap: wrap;
-        }
-
-        .form-group {
-            flex-grow: 1;
-            display: flex;
-            flex-direction: column;
-            min-width: 180px;
-        }
-
-        .form-group label {
-            font-weight: 500;
-            margin-bottom: 5px;
-            color: #555;
-            font-size: 0.9em;
-        }
-
-        .select-field,
-        input[type="date"],
-        input[type="number"] {
-            padding: 10px 12px;
-            border: 1px solid #ccc;
-            border-radius: calc(var(--border-radius) / 2);
-            font-size: 1em;
-            transition: all 0.3s;
-            background-color: var(--light-bg);
-            box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.05);
-        }
-
-        .select-field:focus,
-        input[type="date"]:focus,
-        input[type="number"]:focus {
-            border-color: var(--primary-color);
-            box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.15);
-            outline: none;
-            background-color: var(--white);
-        }
-
-        .help-text {
-            font-size: 0.8em;
-            color: var(--secondary-color);
-            margin-top: 5px;
-            line-height: 1.3;
-        }
-
-        .date-period-group {
-            padding: var(--spacing);
-            border: 1px solid var(--border-color);
-            border-radius: var(--border-radius);
-            background-color: #f0f4f8;
-        }
-
-        .date-period-group h3 {
-            margin-top: 0;
-            margin-bottom: var(--spacing);
-            color: #333;
-            font-size: 1.1em;
-            font-weight: 600;
-            border-bottom: 1px solid var(--border-color);
-            padding-bottom: 10px;
-        }
-
-        .date-period-group h3 i {
-            color: var(--danger-color);
-            margin-right: 8px;
-        }
-
-        .primary-action {
-            width: 100%;
-            padding: 15px 20px;
-            margin-top: var(--spacing);
-            background-color: var(--success-color);
-            color: var(--white);
-            border: none;
-            border-radius: var(--border-radius);
-            font-size: 1.1em;
-            font-weight: 600;
-            cursor: pointer;
-            transition: background-color 0.3s, transform 0.1s;
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-        }
-
-        .primary-action:hover {
-            background-color: #218838;
-            box-shadow: 0 6px 8px rgba(0, 0, 0, 0.15);
-        }
-
-        .primary-action:active {
-            transform: scale(0.99);
-        }
-
-        .primary-action i {
-            margin-right: 8px;
-        }
-
-        .results-section h2 {
-            color: var(--info-color);
-            margin-bottom: var(--spacing);
-        }
-
-        .alert {
-            padding: var(--spacing);
-            margin-bottom: calc(var(--spacing) * 1.5);
-            border-radius: var(--border-radius);
-            font-size: 1.05em;
-            border-left: 5px solid;
-        }
-
-        .alert-info {
-            background-color: #d1ecf1;
-            color: #0c5460;
-            border-left-color: var(--info-color);
-        }
-
-        .stats-area {
-            min-height: 100px;
-            background-color: var(--white);
-            border: 1px solid var(--border-color);
-            border-radius: var(--border-radius);
-            padding: var(--spacing);
-            margin-bottom: calc(var(--spacing) * 2);
-        }
-
-        .visualization-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-            gap: var(--spacing);
-            margin-top: var(--spacing);
-        }
-
-        .vis-item {
-            background-color: var(--white);
-            border: 1px solid var(--border-color);
-            border-radius: var(--border-radius);
-            padding: var(--spacing);
-            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
-        }
-
-        .vis-item.full-width {
-            grid-column: 1 / -1;
-        }
-
-        .vis-item h3 {
-            font-size: 1em;
-            color: var(--secondary-color);
-            border-bottom: 1px dashed var(--border-color);
-            padding-bottom: 8px;
-            margin-top: 0;
-            margin-bottom: var(--spacing);
-        }
-
-        .heatmap-img {
-            display: block;
-            width: 100%;
-            max-width: 100%;
-            height: auto;
-            border-radius: calc(var(--border-radius) / 2);
-            min-height: 200px;
-            background-color: #eee;
-        }
-
-        .separator {
-            border: 0;
-            height: 1px;
-            background-image: linear-gradient(to right, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.15), rgba(0, 0, 0, 0));
-            margin: calc(var(--spacing) * 2) 0;
-        }
-    </style>
-
     <header class="page-header">
         <h1>NDVI Stres ve Anomali Analizi 🚜</h1>
         <p class="subtitle">İki farklı dönem (Dönem 1 ve Dönem 2) arasındaki NDVI farkını analiz eder ve anomali bölgelerini tespit eder.</p>
@@ -261,23 +16,23 @@
 
     <main class="analysis-container">
 
-        <div id="map" class="map-view map-large"></div>
+        <div id="map"></div>
 
-        <section class="analysis-controls">
+        <section class="analysis-controls card">
             <h2>Analiz Kriterleri Seçimi</h2>
-            <form id="analysis-form">
+            <form id="analysis-form" class="form-stack">
 
                 <div class="control-row">
-                    <div class="form-group large-flex">
+                    <div class="form-group">
                         <label for="method">Analiz Metodu:</label>
-                        <select id="method" name="method" class="select-field">
+                        <select id="method" name="method">
                             <option value="threshold" selected>Mutlak Düşüş Eşiği (Önerilen)</option>
                             <option value="kmeans">K-Means</option>
                             <option value="isoforest">Isolation Forest</option>
                         </select>
                     </div>
 
-                    <div class="form-group small-flex" id="contamination-group">
+                    <div class="form-group" id="contamination-group">
                         <label for="contamination">Anomali Hassasiyeti (Contamination %):</label>
                         <input type="number" id="contamination" name="contamination" value="0.02" step="0.01" min="0.01" max="0.5" />
                         <small class="help-text">En uç %2'lik değişimi yakalar. (Isolation Forest için)</small>
@@ -314,18 +69,16 @@
 
                 <input type="hidden" id="bbox" name="bbox" />
 
-                <button type="submit" class="submit-button primary-action">
+                <button type="submit" class="primary-action">
                     <i class="fas fa-chart-line"></i> Analiz Et ve Rapor Oluştur
                 </button>
             </form>
         </section>
 
-        <hr class="separator">
-
         <section id="analysis-results" class="results-section">
             <h2>Analiz Sonuçları ve Görselleştirmeler 🔍</h2>
 
-            <div id="commentary" class="alert alert-info">
+            <div id="commentary" class="commentary">
                 Analiz kriterlerini ve iki dönemi seçip Analiz Et butonuna tıklayın.
             </div>
 

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="tr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -12,15 +12,16 @@
 
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
-    <link rel="stylesheet" href="{{ url_for('static', filename='styles/agri_base.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles/base.css') }}">
+    {% block styles %}{% endblock %}
 </head>
-<body>
+<body class="{% block theme %}{% endblock %}">
 
     <header class="app-header">
         {% include 'navbar.html' %}
     </header>
 
-    <div class="container main-content-area">
+    <div class="container">
         {% block content %}
         {% endblock %}
     </div>
@@ -29,8 +30,8 @@
     <div class="footer-content">
         <p><strong>&copy; 2025 TerraScope</strong> | Akıllı Tarım Çözümleri</p>
         <div class="footer-links">
-            <a href="#"><i class="fas fa-headset" style="margin-right: 5px;"></i> Şebnem Başak</a>
-            <a href="#"><i class="fas fa-file-alt" style="margin-right: 5px;"></i> Gizlilik Politikası</a>
+            <a href="#"><i class="fas fa-headset"></i> Şebnem Başak</a>
+            <a href="#"><i class="fas fa-file-alt"></i> Gizlilik Politikası</a>
         </div>
     </div>
 </footer>

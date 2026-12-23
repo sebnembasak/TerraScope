@@ -1,35 +1,30 @@
-{% from "reports/_macros.html" import day %}
-{% set color = {"high": "#dc3545", "medium": "#ffc107", "low": "#28a745"}.get(stats.risk_level, "#6c757d") %}
+{% from "reports/_macros.html" import chart, day %}
 {% macro map(image, alt) -%}
-{% if image %}<img src="data:image/png;base64,{{ image }}" alt="{{ alt }}" style="width: 100%; border-radius: 5px; border: 1px solid #eee;">{% else %}<p>Görüntü Yok</p>{% endif %}
+{% if image %}{{ chart(image, alt) }}{% else %}<p>Görüntü Yok</p>{% endif %}
 {%- endmacro %}
-<div class="analysis-report" style="font-family: Arial, sans-serif; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
-    <h2 style="color: #333; border-bottom: 2px solid {{ color }}; padding-bottom: 10px;">
-        Tarımsal Parsel Risk Analizi: {{ stats.crop }}
-    </h2>
+<div class="analysis-report">
+    <h2>Tarımsal Parsel Risk Analizi: {{ stats.crop }}</h2>
 
-    <div style="display: flex; justify-content: space-between; margin-top: 20px;">
-        <div style="width: 48%;">
-            <div style="background-color: {{ color }}; color: white; padding: 15px; border-radius: 5px; text-align: center;">
-                <h3 style="margin: 0; color: white;">Risk Skoru</h3>
+    <div class="parcel-report">
+        <div>
+            <div class="risk-score risk-{{ stats.risk_level or 'none' }}">
+                <h3>Risk Skoru</h3>
                 {% if stats.risk_score is not none %}
-                <div style="font-size: 3em; font-weight: bold;">{{ stats.risk_score }}/100</div>
+                <strong>{{ stats.risk_score }}/100</strong>
                 {% endif %}
                 <div>{{ stats.diagnosis }}</div>
             </div>
 
             {% if stats.findings %}
-            <div style="margin-top: 20px;">
-                <h4 style="color: #555;"><i class="fas fa-clipboard-list"></i> Tespitler ve Öneriler</h4>
-                <ul style="background-color: #f9f9f9; padding: 15px 15px 15px 30px; border-radius: 5px;">
-                    {% for finding in stats.findings %}
-                    <li style="margin-bottom: 8px;">{{ finding }}</li>
-                    {% endfor %}
-                </ul>
-            </div>
+            <h4><i class="fas fa-clipboard-list"></i> Tespitler ve Öneriler</h4>
+            <ul class="bullet-list">
+                {% for finding in stats.findings %}
+                <li>{{ finding }}</li>
+                {% endfor %}
+            </ul>
             {% endif %}
 
-            <div style="margin-top: 20px; font-size: 0.9em; color: #666;">
+            <div class="report-note">
                 {% if stats.risk_score is not none %}
                 <p><i class="fas fa-info-circle"></i> {{ notice }}</p>
                 {% endif %}
@@ -39,15 +34,11 @@
             </div>
         </div>
 
-        <div style="width: 48%;">
-            <div style="margin-bottom: 20px;">
-                <h4 style="text-align: center;">Birincil Analiz Haritası</h4>
-                {{ map(charts.primary, "Birincil analiz haritası") }}
-            </div>
-            <div>
-                <h4 style="text-align: center;">Destekleyici İndeks</h4>
-                {{ map(charts.secondary, "Destekleyici indeks haritası") }}
-            </div>
+        <div>
+            <h4>Birincil Analiz Haritası</h4>
+            {{ map(charts.primary, "Birincil analiz haritası") }}
+            <h4>Destekleyici İndeks</h4>
+            {{ map(charts.secondary, "Destekleyici indeks haritası") }}
         </div>
     </div>
 </div>

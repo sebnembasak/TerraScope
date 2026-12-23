@@ -2,209 +2,13 @@
 
 {% block title %}Tarımsal Su Stresi ve Nem Analizi{% endblock %}
 
+{% block styles %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles/analysis.css') }}">
+{% endblock %}
+
+{% block theme %}theme-moisture{% endblock %}
+
 {% block content %}
-    <style>
-        :root {
-            --primary-color: #17a2b8;
-            --secondary-color: #6c757d;
-            --success-color: #28a745;
-            --danger-color: #dc3545;
-            --info-color: #17a2b8;
-            --light-bg: #f8f9fa;
-            --white: #ffffff;
-            --border-color: #e9ecef;
-
-            --font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            --border-radius: 8px;
-            --spacing: 15px;
-        }
-
-        body {
-            font-family: var(--font-family);
-            background-color: var(--light-bg);
-            color: #333;
-            line-height: 1.6;
-        }
-
-        .page-header {
-            text-align: center;
-            padding: var(--spacing) 0;
-            margin-bottom: calc(var(--spacing) * 2);
-            border-bottom: 2px solid var(--info-color);
-        }
-
-        .page-header h1 {
-            color: var(--info-color);
-            margin-bottom: 5px;
-            font-weight: 700;
-        }
-
-        .subtitle {
-            color: var(--secondary-color);
-            font-size: 0.95em;
-            margin-top: 0;
-        }
-
-        .analysis-container {
-            max-width: 1200px;
-            margin: 0 auto;
-            padding: 0 var(--spacing);
-        }
-
-        .map-view {
-            height: 500px !important;
-            margin-bottom: var(--spacing);
-            border-radius: var(--border-radius);
-            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.1);
-            background-color: #eee;
-        }
-
-        .analysis-controls {
-            background-color: var(--white);
-            padding: calc(var(--spacing) * 1.5);
-            border-radius: var(--border-radius);
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
-            margin-bottom: calc(var(--spacing) * 2);
-        }
-
-        #analysis-form {
-            display: flex;
-            flex-direction: column;
-            gap: var(--spacing);
-        }
-
-        .control-row {
-            display: flex;
-            gap: var(--spacing);
-            flex-wrap: wrap;
-        }
-
-        .form-group {
-            flex-grow: 1;
-            display: flex;
-            flex-direction: column;
-            min-width: 200px;
-        }
-
-        .form-group label {
-            font-weight: 500;
-            margin-bottom: 5px;
-            color: #555;
-            font-size: 0.9em;
-        }
-
-        .date-input,
-        .number-input {
-            padding: 10px 12px;
-            border: 1px solid #ccc;
-            border-radius: calc(var(--border-radius) / 2);
-            font-size: 1em;
-            transition: all 0.3s;
-            background-color: var(--light-bg);
-            box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.05);
-        }
-
-        .date-input:focus,
-        .number-input:focus {
-            border-color: var(--primary-color);
-            box-shadow: 0 0 0 3px rgba(23, 162, 184, 0.25);
-            outline: none;
-            background-color: var(--white);
-        }
-
-        .help-text {
-            font-size: 0.8em;
-            color: var(--secondary-color);
-            margin-top: 5px;
-            line-height: 1.3;
-        }
-
-        .primary-action {
-            width: 100%;
-            padding: 15px 20px;
-            margin-top: var(--spacing);
-            background-color: var(--info-color);
-            color: var(--white);
-            border: none;
-            border-radius: var(--border-radius);
-            font-size: 1.1em;
-            font-weight: 600;
-            cursor: pointer;
-            transition: background-color 0.3s, transform 0.1s;
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-        }
-
-        .primary-action:hover {
-            background-color: #117a8b;
-            box-shadow: 0 6px 8px rgba(0, 0, 0, 0.15);
-        }
-
-        .results-section h2 {
-            color: var(--info-color);
-            margin-bottom: var(--spacing);
-        }
-
-        .alert-info-blue {
-            padding: var(--spacing);
-            margin-bottom: calc(var(--spacing) * 1.5);
-            border-radius: var(--border-radius);
-            font-size: 1.05em;
-            border-left: 5px solid var(--info-color);
-            background-color: #e6f7fa;
-            color: #0c5460;
-        }
-
-        .stats-area {
-            background-color: var(--white);
-            border: 1px solid var(--border-color);
-            border-radius: var(--border-radius);
-            padding: var(--spacing);
-            margin-bottom: calc(var(--spacing) * 2);
-            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
-        }
-
-        .stats-area table {
-            width: 100%;
-            border-collapse: collapse;
-        }
-
-        .stats-area td {
-            padding: 8px 0;
-            border-bottom: 1px dashed var(--border-color);
-        }
-
-        .stats-area strong {
-            color: var(--danger-color);
-        }
-
-        .heatmap-img {
-            display: block;
-            width: 100%;
-            max-width: 100%;
-            height: auto;
-            border-radius: calc(var(--border-radius) / 2);
-            min-height: 300px;
-            background-color: #eee;
-            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
-            margin-bottom: var(--spacing);
-        }
-
-        .visualization-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(min(450px, 100%), 1fr));
-            gap: var(--spacing);
-        }
-
-        .vis-item h3 {
-            font-size: 1.05em;
-            color: var(--secondary-color);
-            border-bottom: 1px dashed var(--border-color);
-            padding-bottom: 8px;
-            margin-top: 0;
-            margin-bottom: var(--spacing);
-        }
-    </style>
-
     <header class="page-header">
         <h1>Su Stresi ve Nem Anomali Analizi (NDMI) 💧</h1>
         <p class="subtitle">Bitki ve toprak nem içeriğini analiz eder, potansiyel su stresi bölgelerini tespit eder.</p>
@@ -212,16 +16,16 @@
 
     <main class="analysis-container">
 
-        <div id="map" class="map-view map-large"></div>
+        <div id="map"></div>
 
-        <section class="analysis-controls">
+        <section class="analysis-controls card">
             <h2>Analiz Kriterleri Seçimi</h2>
-            <form id="analysis-form">
+            <form id="analysis-form" class="form-stack">
 
                 <div class="control-row">
                     <div class="form-group" id="contamination-group">
                         <label for="contamination">Anomali Hassasiyeti (Contamination %):</label>
-                        <input type="number" id="contamination" name="contamination" class="number-input" value="0.05" step="0.01" min="0.01" max="0.5" />
+                        <input type="number" id="contamination" name="contamination" value="0.05" step="0.01" min="0.01" max="0.5" />
                         <small class="help-text">Haritada en uç değerlerin ne kadarının işaretleneceğini belirler (0.05 = %5).</small>
                     </div>
                 </div>
@@ -229,16 +33,16 @@
                 <div class="control-row">
                     <div class="form-group">
                         <label for="start_date">Başlangıç Tarihi:</label>
-                        <input type="date" id="start_date" name="start_date" class="date-input" required />
+                        <input type="date" id="start_date" name="start_date" required />
                     </div>
 
                     <div class="form-group">
                         <label for="end_date">Bitiş Tarihi:</label>
-                        <input type="date" id="end_date" name="end_date" class="date-input" required />
+                        <input type="date" id="end_date" name="end_date" required />
                     </div>
                 </div>
 
-                <small style="color: var(--secondary-color);">
+                <small class="help-text">
                     <i class="fas fa-map-marker-alt"></i> Analiz için haritada bir alan seçmeyi unutmayın.
                 </small>
 
@@ -250,12 +54,10 @@
             </form>
         </section>
 
-        <hr class="separator">
-
         <section id="analysis-results" class="results-section">
             <h2>Analiz Sonuçları ve Görselleştirmeler 💦</h2>
 
-            <div id="commentary" class="alert-info-blue">
+            <div id="commentary" class="commentary">
                 Lütfen tarih aralığını ve analiz alanını seçip Su Stresi Analizi Yap butonuna tıklayın.
             </div>
 

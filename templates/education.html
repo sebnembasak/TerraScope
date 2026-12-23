@@ -2,171 +2,11 @@
 
 {% block title %}TerraScope Kullanım Kılavuzu ve Eğitim{% endblock %}
 
+{% block styles %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles/education.css') }}">
+{% endblock %}
+
 {% block content %}
-    <style>
-        :root {
-            --primary-color: #004d40;
-            --secondary-color: #6c757d;
-            --accent-color: #e65100;
-            --light-bg: #f8f9fa;
-            --white: #ffffff;
-            --border-color: #e9ecef;
-            --spacing: 20px;
-            --font-family: 'Inter', sans-serif;
-        }
-
-        .guide-container {
-            max-width: 1200px;
-            margin: 0 auto;
-            padding: var(--spacing);
-        }
-
-        .page-header {
-            text-align: center;
-            margin-bottom: calc(var(--spacing) * 2);
-            padding-bottom: var(--spacing);
-            border-bottom: 3px solid var(--primary-color);
-        }
-
-        .page-header h1 {
-            color: var(--primary-color);
-            font-weight: 800;
-            margin-bottom: 5px;
-        }
-
-        .tabs {
-            display: flex;
-            flex-wrap: wrap;
-            border-bottom: 1px solid var(--border-color);
-            margin-bottom: var(--spacing);
-        }
-
-        .tab-button {
-            padding: 12px 20px;
-            cursor: pointer;
-            border: none;
-            background-color: var(--light-bg);
-            color: var(--secondary-color);
-            font-weight: 600;
-            border-radius: 8px 8px 0 0;
-            transition: all 0.3s;
-            margin-right: 5px;
-            margin-bottom: -1px;
-            border: 1px solid var(--border-color);
-            border-bottom: none;
-        }
-
-        .tab-button.active {
-            background-color: var(--white);
-            color: var(--primary-color);
-            border-top: 3px solid var(--primary-color);
-            border-left: 1px solid var(--border-color);
-            border-right: 1px solid var(--border-color);
-            box-shadow: 0 -2px 5px rgba(0, 0, 0, 0.05);
-            padding-top: 14px;
-        }
-
-        .tab-content {
-            background-color: var(--white);
-            padding: calc(var(--spacing) * 1.5);
-            border-radius: var(--border-radius);
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
-            min-height: 400px;
-        }
-
-        .content-header {
-            color: var(--accent-color);
-            border-bottom: 2px dashed var(--border-color);
-            padding-bottom: 10px;
-            margin-bottom: var(--spacing);
-            font-size: 1.8em;
-            font-weight: 700;
-        }
-
-        .module-card {
-            background-color: var(--light-bg);
-            padding: var(--spacing);
-            border-radius: 8px;
-            margin-bottom: var(--spacing);
-            border-left: 5px solid var(--primary-color);
-        }
-
-        .module-card h3 {
-            color: var(--primary-color);
-            margin-top: 0;
-            font-size: 1.4em;
-            margin-bottom: 10px;
-        }
-
-        .module-card ul {
-            list-style-type: none;
-            padding-left: 0;
-        }
-
-        .module-card li {
-            margin-bottom: 8px;
-            color: var(--secondary-color);
-            font-size: 0.95em;
-        }
-
-        .module-card li strong {
-            color: var(--text-color);
-            margin-right: 5px;
-        }
-
-        .index-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-            gap: var(--spacing);
-            margin-top: var(--spacing);
-        }
-
-        .index-card {
-            padding: var(--spacing);
-            border-radius: 8px;
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
-            transition: transform 0.3s;
-        }
-
-        .index-card:hover {
-            transform: translateY(-5px);
-        }
-
-        .ndvi-card { border-top: 5px solid #28a745; background-color: #e9ffe9; }
-        .ndre-card { border-top: 5px solid #ffc107; background-color: #fff8e6; }
-        .ndmi-card { border-top: 5px solid #17a2b8; background-color: #e6f7fa; }
-
-        .index-card h4 {
-            font-size: 1.2em;
-            margin-top: 0;
-        }
-
-        .visual-demo {
-            text-align: center;
-            margin: calc(var(--spacing) * 2) 0;
-        }
-        .visual-demo img {
-            max-width: 90%;
-            height: auto;
-            border-radius: var(--border-radius);
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
-            margin-top: var(--spacing);
-        }
-
-        .tip-box {
-            padding: var(--spacing);
-            border-left: 4px solid var(--accent-color);
-            background-color: #fff3e0;
-            border-radius: 6px;
-            margin-top: var(--spacing);
-        }
-
-        @media (max-width: 768px) {
-            .tabs { flex-direction: column; }
-            .tab-button { width: 100%; margin-bottom: 5px; }
-        }
-    </style>
-
     <div class="guide-container">
         <header class="page-header">
             <h1><i class="fas fa-book-reader"></i> TerraScope Kullanım Kılavuzu ve Eğitim</h1>
@@ -184,21 +24,21 @@
             <h2 class="content-header"><i class="fas fa-compass"></i> TerraScope'a Başlarken</h2>
             <p>TerraScope, size akıllı tarım kararları vermeniz için tasarlanmış modüler bir platform sunar. Analizlere başlamak için 3 basit adım izlenir:</p>
 
-            <div class="metric-grid">
+            <div class="index-grid">
                 <div class="index-card ndre-card">
                     <h4>1. Haritada Alan Seçimi</h4>
                     <p>Öncelikle Harita üzerinde bir parsel sınırı çizin veya yükleyin (çoğunlukla dikdörtgen çizimi kullanılır). Uygulama, analizi yalnızca bu seçili coğrafi alan için yürütecektir.</p>
-                    <i class="fas fa-map-marked-alt fa-3x" style="color:#e65100; margin-top: 15px;"></i>
+                    <i class="fas fa-map-marked-alt fa-3x step-icon step-area"></i>
                 </div>
                 <div class="index-card ndmi-card">
                     <h4>2. Tarih ve Analiz Modu Seçimi</h4>
                     <p>İhtiyacınız olan Tarih Aralığını ve yapmak istediğiniz Analiz Modunu (NDVI, NDMI, vb.) ana kontrol panelinden seçin.</p>
-                    <i class="fas fa-calendar-alt fa-3x" style="color:#17a2b8; margin-top: 15px;"></i>
+                    <i class="fas fa-calendar-alt fa-3x step-icon step-dates"></i>
                 </div>
                 <div class="index-card ndvi-card">
                     <h4>3. Görüntü Al ve Analiz Et</h4>
                     <p>Görüntü Verisini Al butonu ile uydu görselini çekin. Ardından Gelişmiş Analiz Yap butonu ile detaylı raporu ve uzman önerilerini alın.</p>
-                    <i class="fas fa-chart-area fa-3x" style="color:#28a745; margin-top: 15px;"></i>
+                    <i class="fas fa-chart-area fa-3x step-icon step-analyse"></i>
                 </div>
             </div>
 
@@ -233,7 +73,7 @@
             </div>
 
             <div class="visual-demo">
-                <p style="font-style: italic; color: var(--primary-color);">Görselleştirme Örneği: NDVI Değerlerinin Uzamsal Dağılımı (Kırmızı = Düşük Sağlık, Yeşil = Yüksek Sağlık)</p>
+                <p class="demo-caption">Görselleştirme Örneği: NDVI Değerlerinin Uzamsal Dağılımı (Kırmızı = Düşük Sağlık, Yeşil = Yüksek Sağlık)</p>
                 <img src="{{ url_for('static', filename='images/ndvi.png') }}" alt="NDVI Demo Haritası" />
             </div>
         </div>
@@ -249,7 +89,7 @@
                     <li><strong>Çıktı:</strong> Zaman Serisi Grafiği, Alanın Stres Oranları, Histogram ve Isı Haritası.</li>
                 </ul>
             </div>
-            <div class="module-card" style="border-left-color: var(--danger-color);">
+            <div class="module-card module-risk">
                 <h3>2. Hastalık Riski Analizi (ML)</h3>
                 <ul>
                     <li><strong>İşlev:</strong> NDVI, NDRE, NDMI gibi birden fazla indeks verisini kullanarak Random Forest (Rastgele Orman) ile piksel bazında risk sınıflandırması yapar.</li>
@@ -257,7 +97,7 @@
                     <li><strong>Çıktı:</strong> Risk Haritası ve Güven Haritası (Müdahale önceliklendirmesi için).</li>
                 </ul>
             </div>
-            <div class="module-card" style="border-left-color: var(--info-color);">
+            <div class="module-card module-yield">
                 <h3>3. Verim Tahmini ve Açık Analizi</h3>
                 <ul>
                     <li><strong>İşlev:</strong> Mevcut NDVI'ı (Güncel Tarih) geçmişteki en iyi performansla (Max NDVI) karşılaştırır.</li>
@@ -270,7 +110,7 @@
         <div id="Yontemler" class="tab-content" style="display:none;">
             <h2 class="content-header"><i class="fas fa-microscope"></i> Yapay Zeka ve İstatistik Metotları</h2>
 
-            <div class="module-card" style="border-left-color: #007BFF;">
+            <div class="module-card module-anomaly">
                 <h3>Isolation Forest ve K-Means (Anomali Tespiti)</h3>
                 <p><strong>Ne İşe Yarar:</strong> Veri kümesindeki normalden olağan dışı davranışları (uç değerleri) tespit eder.</p>
                 <ul>
@@ -279,7 +119,7 @@
                 </ul>
             </div>
 
-            <div class="module-card" style="border-left-color: #FD7E14;">
+            <div class="module-card module-classifier">
                 <h3>Random Forest ve SMOTE (Sınıflandırma)</h3>
                 <p><strong>Ne İşe Yarar:</strong> Yüksek doğrulukla piksel bazında risk sınıflandırması yapar (Hastalık Analizi).</p>
                 <ul>
@@ -288,7 +128,7 @@
                 </ul>
             </div>
 
-            <div class="module-card" style="border-left-color: #28A745;">
+            <div class="module-card module-trend">
                 <h3>Polyfit (Trend Analizi)</h3>
                 <p><strong>Ne İşe Yarar:</strong> NDVI zaman serisi verilerinde uzun vadeli artış/azalış eğilimlerini (trendleri) belirlemek için polinomlar kullanır.</p>
                 <p><strong>Önemi:</strong> Bitki sağlığının hızla kötüleşip kötüleşmediğini veya istikrarlı bir şekilde iyileşip iyileşmediğini gösteren kritik bir göstergedir.</p>
