@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Kapsamlı NDVI Anomali Analizi{% endblock %}
+{% block title %}NDVI Değişim Analizi{% endblock %}
 
 {% block styles %}
     <link rel="stylesheet" href="{{ url_for('static', filename='styles/analysis.css') }}">
@@ -10,8 +10,8 @@
 
 {% block content %}
     <header class="page-header">
-        <h1>NDVI Stres ve Anomali Analizi 🚜</h1>
-        <p class="subtitle">İki farklı dönem (Dönem 1 ve Dönem 2) arasındaki NDVI farkını analiz eder ve anomali bölgelerini tespit eder.</p>
+        <h1>NDVI Değişim Analizi 🚜</h1>
+        <p class="subtitle">İki dönem arasındaki NDVI farkını haritalar ve en çok düşen yerleri işaretler.</p>
     </header>
 
     <main class="analysis-container">
@@ -26,16 +26,16 @@
                     <div class="form-group">
                         <label for="method">Analiz Metodu:</label>
                         <select id="method" name="method">
-                            <option value="threshold" selected>Mutlak Düşüş Eşiği (Önerilen)</option>
+                            <option value="threshold" selected>Sabit Düşüş Sınırı (Önerilen)</option>
                             <option value="kmeans">K-Means</option>
                             <option value="isoforest">Isolation Forest</option>
                         </select>
                     </div>
 
                     <div class="form-group" id="contamination-group">
-                        <label for="contamination">Anomali Hassasiyeti (Contamination %):</label>
+                        <label for="contamination">İşaretlenecek Uç Değer Oranı:</label>
                         <input type="number" id="contamination" name="contamination" value="0.02" step="0.01" min="0.01" max="0.5" />
-                        <small class="help-text">En uç %2'lik değişimi yakalar. (Isolation Forest için)</small>
+                        <small class="help-text">Yalnızca Isolation Forest için geçerlidir (0.02 = %2).</small>
                     </div>
                 </div>
 
@@ -87,12 +87,12 @@
 
             <div class="visualization-grid">
                 <div class="vis-item">
-                    <h3>NDVI Fark Haritası (Kötüleşme 🔻 | İyileşme 🔺)</h3>
+                    <h3>NDVI Fark Haritası (Azalan 🔻 | Artan 🔺)</h3>
                     <img id="diff-heatmap" class="heatmap-img" alt="NDVI Fark Haritası" />
                 </div>
                 <div class="vis-item">
-                    <h3>Belirgin Düşüş Bölgeleri (Kırmızı)</h3>
-                    <img id="anomaly-heatmap" class="heatmap-img" alt="Anomali Bölgeleri" />
+                    <h3>İşaretlenen Düşüşler (Kırmızı)</h3>
+                    <img id="anomaly-heatmap" class="heatmap-img" alt="İşaretlenen düşüşler" />
                 </div>
                 <div class="vis-item full-width">
                     <h3>NDVI Fark Dağılımı (Histogram)</h3>

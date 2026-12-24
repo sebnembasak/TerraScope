@@ -24,13 +24,13 @@ bindIndexForm({
         showStats('📊 Nicel İstatistikler', [
             ['Genel Ortalama Fark:', stats.mean_difference],
             ['Standart Sapma:', stats.std_difference],
-            ['Belirgin Düşüş Oranı:', `%${stats.anomaly_ratio_percent}`, 'var(--danger-color)'],
+            ['İşaretlenen Alan:', `%${stats.anomaly_ratio_percent}`],
             [
-                'İyileşme Alan Oranı:',
+                'NDVI Değeri Artan Alan:',
                 `%${stats.positive_change_percent} (Ort. Artış: +${stats.mean_positive_change})`,
             ],
             [
-                'Kötüleşme Alan Oranı:',
+                'NDVI Değeri Azalan Alan:',
                 `%${stats.negative_change_percent} (Ort. Düşüş: ${stats.mean_negative_change})`,
             ],
         ]);

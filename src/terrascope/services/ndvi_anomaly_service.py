@@ -14,16 +14,12 @@ from terrascope.analyses.anomaly_detection import (
     detect_anomalies_threshold,
 )
 from terrascope.analyses.charts import class_map, difference_map, histogram
-from terrascope.config.thresholds import (
-    DOMINANT_CHANGE_PERCENT,
-    HIGH_RISK_ANOMALY_PERCENT,
-    MEDIUM_RISK_ANOMALY_PERCENT,
-)
+from terrascope.config.thresholds import NDVI_DECLINE
 from terrascope.core.area import AreaLike
 from terrascope.core.imagery import IndexQuery
 from terrascope.services.base_service import BaseAnalysisService
 from terrascope.services.coverage import require_mostly_clear
-from terrascope.services.notices import APPROXIMATE_NOTICE
+from terrascope.services.notices import MEASUREMENT_NOTICE
 from terrascope.services.results import CommentedResult
 from terrascope.utils.errors import InvalidRequestError, NoDataError
 
@@ -107,70 +103,51 @@ def compute_change_stats(diff_map: np.ndarray, anomaly_mask: np.ndarray) -> Chan
     )
 
 
-def generate_commentary(stats: ChangeStats, start_date: str, end_date: str) -> str:
+def _describe_marked_area(method: str, marked_percent: float) -> str:
+    """Say what the marked share means, which depends on how the pixels were chosen."""
+    limit = f"{-NDVI_DECLINE:.2f}"
+    if method == "isoforest":
+        return (
+            f"En uç düşüş olarak işaretlenen alan: %{marked_percent:.2f}. Bu oranı seçtiğiniz "
+            "hassasiyet belirler, tarlanın durumunu göstermez."
+        )
+    if method == "kmeans":
+        return (
+            f"En çok düşen gruptaki alan: %{marked_percent:.2f}. Bu grubun ortalaması en az "
+            f"{limit} düşmediyse hiçbir yer işaretlenmez."
+        )
+    return f"NDVI değeri en az {limit} düşen alan: %{marked_percent:.2f}."
+
+
+def generate_commentary(stats: ChangeStats, method: str, start_date: str, end_date: str) -> str:
     """Build the Turkish summary shown to the user.
 
     Args:
         stats: Output of :func:`compute_change_stats`.
+        method: Detector that marked the declines.
         start_date: Start of the earlier period.
         end_date: End of the later period.
 
     Returns:
         Multi-line commentary text.
     """
-    anomaly_ratio = stats.anomaly_ratio_percent
-    negative = stats.negative_change_percent
-    positive = stats.positive_change_percent
-    high_risk = anomaly_ratio > HIGH_RISK_ANOMALY_PERCENT
-
-    lines = [f"Analiz Özeti ({start_date} - {end_date})", ""]
-
-    if high_risk:
-        lines.append(
-            f"YÜKSEK RİSK: Taranan alanın %{anomaly_ratio:.2f}'lik kısmında belirgin NDVI düşüşü "
-            "var. Hasat veya olgunlaşma dönemi değilse bu alanları sahada kontrol edin."
-        )
-    elif anomaly_ratio > MEDIUM_RISK_ANOMALY_PERCENT:
-        lines.append(
-            f"ORTA RİSK: Alanın %{anomaly_ratio:.2f}'lik kısmında belirgin NDVI düşüşü var. "
-            "Lokal sulama veya besin sorunları olabilir; izlemeye devam edin."
-        )
-    else:
-        lines.append(
-            "DÜŞÜK RİSK: Belirgin NDVI düşüşü gösteren alan oranı düşüktür. "
-            "Alan genel olarak stabil görünmektedir."
-        )
-
-    lines += ["", "---", ""]
-
-    if negative > positive and negative > DOMINANT_CHANGE_PERCENT:
-        lines.append(
-            f"Baskın eğilim: GERİLEME. Alanın %{negative:.2f}'sinde ortalama "
-            f"{stats.mean_negative_change:.4f} NDVI düşüşü görüldü. Bu, mevsimsel olgunlaşma "
-            "veya yaygın strese işaret edebilir."
-        )
-    elif positive > negative and positive > DOMINANT_CHANGE_PERCENT:
-        lines.append(
-            f"Baskın eğilim: İYİLEŞME. Alanın %{positive:.2f}'sinde ortalama "
-            f"{stats.mean_positive_change:.4f} NDVI artışı görüldü. Bu, sulama veya gübreleme "
-            "sonrası canlanmaya işaret edebilir."
-        )
-    else:
-        lines.append("Dengeli değişim: İyileşme ve gerileme alanları birbirine yakın.")
-
-    lines += ["", "---", ""]
-
-    if high_risk:
-        lines.append(
-            "Öneri: Saha kontrolüne düşüş haritasında işaretlenen yerlerden başlayın; sulama, "
-            "besin, hastalık ve hasat durumunu ayrı ayrı değerlendirin."
-        )
-    else:
-        lines.append(
-            "Öneri: Normal tarımsal uygulamalara devam edin ve haftalık izlemeyi sürdürün."
-        )
-
-    lines += ["", f"Not: {APPROXIMATE_NOTICE}"]
+    lines = [
+        f"📊 NDVI Değişim Özeti ({start_date} - {end_date})",
+        "",
+        f"Ortalama değişim: {stats.mean_difference:+.2f}",
+        _describe_marked_area(method, stats.anomaly_ratio_percent),
+        "",
+        "NDVI bitki büyürken artar, olgunlaşırken ve hasattan sonra düşer. Bu yüzden düşüş tek "
+        "başına sorun, artış da tek başına iyileşme anlamına gelmez. Bu dönemde düşüş "
+        "beklemiyorsanız haritada işaretlenen yerleri sahada kontrol edin.",
+    ]
+    if method != "isoforest":
+        lines += [
+            "",
+            f"{-NDVI_DECLINE:.2f} sınırı bu uygulamanın seçimidir, saha verisiyle kalibre "
+            "edilmemiştir.",
+        ]
+    lines += ["", f"Not: {MEASUREMENT_NOTICE}"]
     return "\n".join(lines)
 
 
@@ -185,7 +162,7 @@ class NdviAnomalyService(BaseAnalysisService):
         method: str = DEFAULT_METHOD,
         contamination: float | None = DEFAULT_CONTAMINATION,
     ) -> CommentedResult[ChangeStats]:
-        """Compare NDVI between two periods and flag pixels with a significant decline.
+        """Compare NDVI between two periods and mark the pixels that declined most.
 
         Args:
             area: Area of interest.
@@ -227,12 +204,14 @@ class NdviAnomalyService(BaseAnalysisService):
                 "difference_heatmap": difference_map(diff_map, "NDVI Fark Haritası"),
                 "anomaly_heatmap": class_map(
                     display_mask,
-                    "Belirgin NDVI Düşüşü",
-                    [("Belirgin düşüş yok", "#D9D9D9"), ("Belirgin düşüş", "#CB181D")],
+                    "İşaretlenen NDVI Düşüşleri",
+                    [("İşaretlenmedi", "#D9D9D9"), ("İşaretlenen düşüş", "#CB181D")],
                 ),
                 "diff_histogram": histogram(
                     diff_map, "NDVI Fark Dağılımı", "NDVI Fark Değeri", mark_mean=True
                 ),
             },
-            commentary=generate_commentary(stats, earlier_start.isoformat(), later_end.isoformat()),
+            commentary=generate_commentary(
+                stats, method, earlier_start.isoformat(), later_end.isoformat()
+            ),
         )

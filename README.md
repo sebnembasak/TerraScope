@@ -18,7 +18,7 @@ vegetation, moisture, stress and change analyses for an area you draw on a map.
 |---|---|---|
 | **Imagery viewer** | True colour, false colour, SWIR and index visualisations for any date range | Evalscript per mode |
 | **Vegetation health** | Time series, distribution and trend of vegetation vigour | NDVI, EVI, max NDVI, decline detection, trend since the seasonal peak or low |
-| **Change detection** | Compares two periods and highlights significant declines | ΔNDVI with an absolute threshold (K-Means / Isolation Forest optional) |
+| **Change detection** | Compares two periods and marks the largest declines | ΔNDVI with a fixed limit stated in the report (K-Means / Isolation Forest optional) |
 | **Chlorophyll** | Differences in canopy chlorophyll within a field | NDRE |
 | **Moisture** | Canopy water content and the places that differ most from the rest of the field | NDMI, Isolation Forest |
 | **Vegetation stress** | Places whose chlorophyll or water lags behind the field's best plants | NDRE and MSI relative to the field's 95th percentile |

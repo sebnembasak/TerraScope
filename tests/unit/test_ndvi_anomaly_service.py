@@ -51,7 +51,7 @@ def test_unchanged_field_has_no_anomalies(run: Callable) -> None:
     result = run(earlier, earlier + np.random.default_rng(1).normal(0.0, 0.01, SHAPE))
 
     assert result.stats.anomaly_ratio_percent == 0.0
-    assert "DÜŞÜK RİSK" in result.commentary
+    assert "en az 0.15 düşen alan: %0.00" in result.commentary
 
 
 def test_half_collapsed_field_is_flagged(run: Callable) -> None:
@@ -62,7 +62,8 @@ def test_half_collapsed_field_is_flagged(run: Callable) -> None:
     result = run(earlier, later)
 
     assert result.stats.anomaly_ratio_percent == pytest.approx(50.0)
-    assert "YÜKSEK RİSK" in result.commentary
+    assert "en az 0.15 düşen alan: %50.00" in result.commentary
+    assert "RİSK" not in result.commentary
 
 
 def test_improvement_is_not_an_anomaly(run: Callable) -> None:
@@ -123,3 +124,10 @@ def test_optional_methods_ignore_improvement(run: Callable, method: str) -> None
     result = run(earlier, later, method=method, contamination=None)
 
     assert result.stats.anomaly_ratio_percent <= 2.0
+
+
+def test_sensitivity_based_share_is_not_presented_as_a_finding(run: Callable) -> None:
+    commentary = run(_baseline(), _baseline() - 0.5, method="isoforest").commentary
+
+    assert "seçtiğiniz hassasiyet belirler" in commentary
+    assert "0.15" not in commentary

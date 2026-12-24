@@ -42,7 +42,7 @@ def _change(value):
         mean_positive_change=0.1,
         valid_pixel_count=100,
     )
-    return generate_commentary(stats, "", "")
+    return generate_commentary(stats, "threshold", "", "")
 
 
 def _yield(value):
@@ -57,7 +57,14 @@ def test_index_commentary_does_not_rate_the_value(commentary):
     assert MEASUREMENT_NOTICE in low
 
 
-@pytest.mark.parametrize("commentary", [_change, _yield])
+def test_change_commentary_states_the_limit_and_its_origin():
+    text = _change(0.4)
+
+    assert "0.15 sınırı bu uygulamanın seçimidir" in text
+    assert MEASUREMENT_NOTICE in text
+
+
+@pytest.mark.parametrize("commentary", [_yield])
 @pytest.mark.parametrize("value", [0.0, 0.05, 0.1, 0.2, 0.4, 0.7])
 def test_commentary_is_tentative_and_carries_the_notice(commentary, value):
     text = commentary(value)

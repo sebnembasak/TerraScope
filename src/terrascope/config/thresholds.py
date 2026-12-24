@@ -62,11 +62,9 @@ EVI_CLASSES = (
 # trend.
 NDVI_TREND = 0.01
 
-# Uncalibrated. NDVI change between two dates that counts as a decline.
+# Uncalibrated. NDVI change between two dates that is marked as a decline. The change report
+# shows the value and says that it is a choice of this application.
 NDVI_DECLINE = -0.15
-HIGH_RISK_ANOMALY_PERCENT = 10.0
-MEDIUM_RISK_ANOMALY_PERCENT = 3.0
-DOMINANT_CHANGE_PERCENT = 50.0
 
 # Uncalibrated. NDVI outside this range is excluded from the yield gap.
 YIELD_NDVI_RANGE = (0.05, 0.95)
