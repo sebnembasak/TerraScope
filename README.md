@@ -22,7 +22,7 @@ vegetation, moisture, stress and change analyses for an area you draw on a map.
 | **Chlorophyll & nitrogen** | Canopy chlorophyll status | NDRE |
 | **Moisture** | Water content and moisture anomalies | NDMI, Isolation Forest |
 | **Vegetation stress** | Places whose chlorophyll or water lags behind the field's best plants | NDRE and MSI relative to the field's 95th percentile |
-| **Parcel risk** | Crop- and growth-stage-aware risk score for wheat, maize, sunflower and cotton | Cloud-masked 10 m cube (SCL), phenology calendar |
+| **Parcel analysis** | Index means of a wheat, maize, sunflower or cotton parcel, with notes on reading them in its growth stage | Cloud-masked 10 m cube (SCL), phenology calendar |
 | **Yield gap** | Current vegetation versus the best historical state of the same field | NDVI vs. historical maximum |
 | **Fire damage** | Burn extent and severity after a fire date, 90 days before vs 15 days after | dNBR, USGS severity classes |
 | **Land cover change** | Bare soil, landslide, deforestation and urban green space mapping | Dedicated evalscripts |
@@ -38,7 +38,7 @@ The interface is in Turkish. Every image shows a live analysis of Sentinel-2 dat
   </tr>
   <tr>
     <td width="50%" valign="top"><img src="docs/images/fire.jpg" alt="Burn severity map of the Manavgat fire"><br><sub>Burn severity after the Manavgat fire of 28 July 2021</sub></td>
-    <td width="50%" valign="top"><img src="docs/images/parcel-risk.jpg" alt="Parcel risk score and moisture map"><br><sub>Parcel risk for a sunflower scenario; the crop is chosen by the user</sub></td>
+    <td width="50%" valign="top"><img src="docs/images/parcel-risk.jpg" alt="Parcel report and moisture map"><br><sub>Parcel analysis for a sunflower scenario; the crop is chosen by the user</sub></td>
   </tr>
 </table>
 
@@ -174,7 +174,7 @@ use `YYYY-MM-DD`.
 | `POST /ndre_analysis` | `bbox`, `start_date`, `end_date` |
 | `POST /moisture_analysis` | `bbox`, `start_date`, `end_date`, `contamination?` |
 | `POST /plant_stress` | `bbox`, `start_date`, `end_date` |
-| `POST /parcel_risk` | `bbox`, `end_date`, `crop_type` (`bugday`, `misir`, `aycicegi`, `pamuk`) |
+| `POST /parcel_analysis` | `bbox`, `end_date`, `crop_type` (`bugday`, `misir`, `aycicegi`, `pamuk`) |
 | `POST /yield_forecast_analysis` | `bbox`, `current_date`, `historical_start_date`, `historical_end_date` |
 | `POST /fire_analysis` | `bbox`, `fire_date` |
 | `POST /green_city_analysis` | `bbox`, `start_date`, `end_date`, `mode` |
@@ -237,8 +237,8 @@ agronomic advice:
   names the published source of each one or marks it as uncalibrated.
 - Time series are built from one Process API request per window, sent concurrently; a full
   season takes about 10 seconds for a single field and about a minute at the area limit.
-- Parcel risk rules cover only some growth stages (for example, flowering for sunflower); other
-  stages are reported as not assessed.
+- Parcel analysis reports measured values, not a risk score: no suitable published limits were found.
+  Growth stages come from a general crop calendar, not from the field.
 - Rasters are sampled at 10 m up to 1,024 px per side; larger areas are sampled more coarsely.
 
 ## Roadmap

@@ -159,7 +159,7 @@ class GreenCityRequest(DateRangeRequest):
     mode: Literal["barren_soil", "landslide", "forest_cut", "greencity"]
 
 
-class ParcelRiskRequest(AnalysisRequest):
+class ParcelAnalysisRequest(AnalysisRequest):
     crop_type: Literal["bugday", "aycicegi", "pamuk", "misir"] = "bugday"
     end_date: ObservationDate
 

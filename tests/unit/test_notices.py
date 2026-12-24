@@ -1,10 +1,6 @@
-from datetime import date
-
-import numpy as np
 import pytest
 
-from terrascope.config.crops import CROP_CALENDAR_TR
-from terrascope.services.crop_analytics import assess_crop
+from terrascope.services.crop_analytics import CROP_GUIDES
 from terrascope.services.moisture_analysis_service import (
     MoistureStats,
     generate_moisture_commentary,
@@ -83,16 +79,11 @@ def test_stress_result_is_not_presented_as_a_diagnosis(behind):
     assert not any(word in text for word in CATEGORICAL_WORDS)
 
 
-@pytest.mark.parametrize("crop", CROP_CALENDAR_TR)
-@pytest.mark.parametrize("level", [0.05, 0.5, 0.7, 0.9])
-def test_parcel_findings_are_tentative(crop, level):
-    data = {index: np.array([level]) for index in ("ndvi", "ndre", "ndmi")}
-    data["ndre"] *= 0.5
+@pytest.mark.parametrize("guide", CROP_GUIDES.values(), ids=CROP_GUIDES)
+def test_stage_notes_are_tentative(guide):
+    text = " ".join(guide.stage_notes.values())
 
-    for month in range(1, 13):
-        result = assess_crop(crop, data, date(2025, month, 20))
-        text = " ".join([result.diagnosis, *result.findings])
-        assert not any(word in text for word in CATEGORICAL_WORDS)
+    assert not any(word in text for word in CATEGORICAL_WORDS)
 
 
 @pytest.mark.parametrize(

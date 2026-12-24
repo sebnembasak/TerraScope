@@ -56,7 +56,7 @@ SAMPLE_REQUESTS: Mapping[str, dict[str, Any]] = {
         "method": "threshold",
         "contamination": 0.02,
     },
-    "parcel_risk": {"geometry": _SINGLE_FIELD, "crop_type": "misir", "end_date": "2025-07-15"},
+    "parcel_analysis": {"geometry": _SINGLE_FIELD, "crop_type": "misir", "end_date": "2025-07-15"},
     "plant_stress": {
         "geometry": _SINGLE_FIELD,
         "start_date": "2025-07-01",

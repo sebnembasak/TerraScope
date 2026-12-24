@@ -96,30 +96,3 @@ STRESS_LEVEL_PERCENT = 80
 # rather than the condition of the plants.
 DEVELOPED_CANOPY_NDVI = 0.5
 MOSTLY_SPARSE_PERCENT = 50
-
-# Uncalibrated. Parcel risk scores run from 0 to 100.
-HIGH_RISK_SCORE = 75
-MEDIUM_RISK_SCORE = 40
-
-# Uncalibrated. Winter wheat yield does correlate more strongly with NDVI at flowering than at
-# tillering in Konya (Turk J Agr Eng Res, 2020, doi:10.46592/turkager.2020.v01i02.013), but the
-# study gives no limits. In Catalonia, early May NDVI separated cereals lost to drought best, again
-# without a limit (Descals et al., 2025, Remote Sensing 17, 340).
-WHEAT_NDVI_TILLERING_MIN = 0.40
-WHEAT_NDVI_FLOWERING_MIN = 0.65
-WHEAT_NDVI_FLOWERING_OPTIMAL = 0.80
-
-# Uncalibrated.
-SUNFLOWER_NDMI_STRESS = 0.10
-SUNFLOWER_NDMI_LOW = 0.20
-SUNFLOWER_NDVI_GREEN = 0.70
-
-# Uncalibrated.
-COTTON_NDRE_STRESS = 0.38
-
-# Uncalibrated. NDRE replaces NDVI for nitrogen status once NDVI saturates.
-MAIZE_NDVI_VEGETATIVE_MIN = 0.40
-MAIZE_NDVI_GRAIN_FILL_MIN = 0.60
-MAIZE_NDVI_SATURATION = 0.85
-MAIZE_NDRE_NITROGEN_RISK = 0.50
-MAIZE_NDMI_SILKING_MIN = 0.15

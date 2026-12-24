@@ -30,7 +30,7 @@ PAGES = [
     "/moisture_analysis",
     "/ndre_analysis",
     "/ndvi_anomaly",
-    "/parcel_risk",
+    "/parcel_analysis",
     "/yield_forecast_analysis",
 ]
 

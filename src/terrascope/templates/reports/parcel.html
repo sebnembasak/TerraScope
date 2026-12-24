@@ -3,31 +3,27 @@
 {% if image %}{{ chart(image, alt) }}{% else %}<p>Görüntü Yok</p>{% endif %}
 {%- endmacro %}
 <div class="analysis-report">
-    <h2>Tarımsal Parsel Risk Analizi: {{ stats.crop }}</h2>
+    <h2>Parsel Analizi: {{ stats.crop }}</h2>
 
     <div class="parcel-report">
         <div>
-            <div class="risk-score risk-{{ stats.risk_level or 'none' }}">
-                <h3>Risk Skoru</h3>
-                {% if stats.risk_score is not none %}
-                <strong>{{ stats.risk_score }}/100</strong>
-                {% endif %}
-                <div>{{ stats.diagnosis }}</div>
-            </div>
-
-            {% if stats.findings %}
-            <h4><i class="fas fa-clipboard-list"></i> Tespitler ve Öneriler</h4>
+            <h4><i class="fas fa-satellite"></i> Ölçülen Değerler</h4>
             <ul class="bullet-list">
-                {% for finding in stats.findings %}
-                <li>{{ finding }}</li>
+                {% for key, label in [
+                    ("ndvi_mean", "NDVI (bitki örtüsü)"),
+                    ("ndre_mean", "NDRE (klorofil göstergesi)"),
+                    ("ndmi_mean", "NDMI (su içeriği göstergesi)"),
+                ] %}
+                {% set mean = stats.index_means[key] %}
+                <li>{{ label }}: <span class="stat-value">{{ "%.2f"|format(mean) if mean is not none else "veri yok" }}</span></li>
                 {% endfor %}
             </ul>
-            {% endif %}
+
+            <h4><i class="fas fa-seedling"></i> {{ stats.stage_label }}</h4>
+            <p>{{ stats.stage_note }}</p>
 
             <div class="report-note">
-                {% if stats.risk_score is not none %}
-                <p><i class="fas fa-info-circle"></i> {{ notice }}</p>
-                {% endif %}
+                <p><i class="fas fa-info-circle"></i> Değerler parselin ortalamasıdır; risk puanı veya teşhis değildir. Gelişim dönemi, tarladan değil, genel ürün takviminden alınır.</p>
                 <p><strong>Analiz Tarihi:</strong> {{ day(stats.analysis_date) }}</p>
                 <p><strong>Gelişim Dönemi:</strong> {{ stats.stage_label }}</p>
                 <p><strong>Kullanılan Ürün Takvimi:</strong> {{ stats.calendar_region }}</p>

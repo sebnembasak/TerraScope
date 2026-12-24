@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Parsel Risk Analizi{% endblock %}
+{% block title %}Parsel Analizi{% endblock %}
 
 {% block styles %}
     <link rel="stylesheet" href="{{ url_for('static', filename='styles/analysis.css') }}">
@@ -11,8 +11,8 @@
 {% block content %}
     <div class="analysis-container">
         <header class="page-header">
-            <h1>Parsel Risk Analizi 🌾</h1>
-            <p class="subtitle">Ürünün gelişim dönemine göre parselin olası risklerini değerlendirir. Haritada parselinizi çizerek başlayın.</p>
+            <h1>Parsel Analizi 🌾</h1>
+            <p class="subtitle">Parselin bitki örtüsü, klorofil ve su göstergelerini ölçer; ürünün gelişim döneminde nasıl okunacağını açıklar. Haritada parselinizi çizerek başlayın.</p>
         </header>
 
         <div class="analysis-layout">
@@ -65,5 +65,5 @@
 {% endblock %}
 
 {% block scripts %}
-    <script type="module" src="{{ url_for('static', filename='scripts/parcel_risk_analysis.js') }}"></script>
+    <script type="module" src="{{ url_for('static', filename='scripts/parcel_analysis.js') }}"></script>
 {% endblock %}

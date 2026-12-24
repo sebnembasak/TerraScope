@@ -22,7 +22,7 @@ TerraScope, Sentinel-2 L2A görüntülerini Sentinel Hub Process API üzerinden 
 | **Klorofil ve azot** | Kanopi klorofil durumu | NDRE |
 | **Nem** | Su içeriği ve nem anomalileri | NDMI, Isolation Forest |
 | **Bitki stresi** | Klorofili veya suyu tarlanın en iyi bitkilerinin gerisinde kalan yerler | Tarlanın %95'lik dilimine göre NDRE ve MSI |
-| **Parsel riski** | Buğday, mısır, ayçiçeği ve pamuk için ürüne ve gelişim dönemine duyarlı risk skoru | Bulut maskeli 10 m küp (SCL), fenoloji takvimi |
+| **Parsel analizi** | Buğday, mısır, ayçiçeği veya pamuk parselinin indeks ortalamaları ve gelişim dönemine göre nasıl okunacağı | Bulut maskeli 10 m küp (SCL), fenoloji takvimi |
 | **Verim açığı** | Güncel bitki örtüsünü aynı tarlanın geçmişteki en iyi durumuyla karşılaştırır | NDVI ve geçmiş maksimum |
 | **Yangın hasarı** | Yangın tarihinden sonra yanan alan ve şiddeti; 90 gün öncesi ile 15 gün sonrası | dNBR, USGS şiddet sınıfları |
 | **Arazi örtüsü değişimi** | Çıplak toprak, heyelan, ormansızlaşma ve kentsel yeşil alan | Özel evalscript'ler |
@@ -38,7 +38,7 @@ Görüntülerin hepsi Sentinel-2 verisiyle yapılmış gerçek analizlerdir.
   </tr>
   <tr>
     <td width="50%" valign="top"><img src="docs/images/fire.jpg" alt="Manavgat yangınının şiddet haritası"><br><sub>28 Temmuz 2021 Manavgat yangınından sonra yangın şiddeti</sub></td>
-    <td width="50%" valign="top"><img src="docs/images/parcel-risk.jpg" alt="Parsel risk skoru ve nem haritası"><br><sub>Ayçiçeği senaryosu için parsel riski; ürünü kullanıcı seçer</sub></td>
+    <td width="50%" valign="top"><img src="docs/images/parcel-risk.jpg" alt="Parsel raporu ve nem haritası"><br><sub>Ayçiçeği senaryosu için parsel analizi; ürünü kullanıcı seçer</sub></td>
   </tr>
 </table>
 
@@ -216,8 +216,8 @@ TerraScope aktif olarak geliştiriliyor. Sonuçlar tarımsal tavsiye değil, kar
   her eşiğin yayımlanmış kaynağını verir ya da kalibre edilmediğini belirtir.
 - Zaman serileri her pencere için ayrı bir Process API isteğiyle, eşzamanlı olarak oluşturuluyor;
   tam bir sezon tek bir tarla için yaklaşık 10 saniye, alan sınırında yaklaşık bir dakika sürüyor.
-- Parsel riski kuralları yalnızca bazı gelişim dönemlerini kapsıyor (örneğin ayçiçeğinde çiçeklenme);
-  diğer dönemler "değerlendirilmedi" olarak gösteriliyor.
+- Parsel analizi risk skoru değil, ölçülen değerleri verir: uygun, yayımlanmış bir sınır değer
+  bulunamadı. Gelişim dönemi tarladan değil, genel ürün takviminden alınır.
 - Görüntüler kenar başına 1.024 piksele kadar 10 m çözünürlükte örnekleniyor; daha büyük alanlarda
   çözünürlük düşüyor.
 

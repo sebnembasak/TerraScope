@@ -22,7 +22,7 @@ from terrascope.routes.schemas import (
     GreenCityRequest,
     MoistureRequest,
     NdviAnomalyRequest,
-    ParcelRiskRequest,
+    ParcelAnalysisRequest,
     YieldForecastRequest,
     parse_body,
 )
@@ -37,7 +37,7 @@ from terrascope.services.green_city_service import GreenCityService, LandCoverSt
 from terrascope.services.moisture_analysis_service import MoistureAnalysisService, MoistureStats
 from terrascope.services.ndre_analysis_service import NdreAnalysisService, NdreStats
 from terrascope.services.ndvi_anomaly_service import ChangeStats, NdviAnomalyService
-from terrascope.services.parcel_risk_service import ParcelRiskService, ParcelRiskStats
+from terrascope.services.parcel_analysis_service import ParcelAnalysisService, ParcelAnalysisStats
 from terrascope.services.plant_stress_service import PlantStressService, PlantStressStats
 from terrascope.services.results import AnalysisResult, CommentedResult
 from terrascope.services.yield_forecast_service import YieldForecastService, YieldGapStats
@@ -132,15 +132,15 @@ def _green_city(
 
 
 @_analysis(
-    "parcel_risk",
-    ParcelRiskService,
-    page="parcel_risk_analysis.html",
-    schema=ParcelRiskRequest,
-    respond=_report("parcel_risk.html"),
+    "parcel_analysis",
+    ParcelAnalysisService,
+    page="parcel_analysis.html",
+    schema=ParcelAnalysisRequest,
+    respond=_report("parcel.html"),
 )
-def _parcel_risk(
-    service: ParcelRiskService, params: ParcelRiskRequest
-) -> AnalysisResult[ParcelRiskStats]:
+def _parcel_analysis(
+    service: ParcelAnalysisService, params: ParcelAnalysisRequest
+) -> AnalysisResult[ParcelAnalysisStats]:
     return service.analyze(params.area, params.crop_type, params.end_date)
 
 
