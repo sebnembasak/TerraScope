@@ -30,10 +30,10 @@ class NdreStats:
 
 
 def generate_ndre_commentary(stats: NdreStats, date_range: str) -> str:
-    """Explain how to read NDRE; no published limit fits every crop and growth stage."""
+    """Explain how to read NDRE. No published limit fits every crop and growth stage."""
     return "\n".join(
         [
-            f"🌿 NDRE Özeti ({date_range})",
+            f"NDRE Özeti ({date_range})",
             "",
             f"Ölçülen bitkili alan: %{stats.vegetated_percent:.0f}",
             f"Ortalama NDRE: {stats.mean_ndre:.2f}",

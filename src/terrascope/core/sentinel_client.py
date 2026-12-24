@@ -33,7 +33,7 @@ MAX_PARALLEL_REQUESTS = 6
 
 NATIVE_RESOLUTION_M = 10
 
-# Sentinel Hub rejects outputs above 2500 px per side; the lower cap also bounds processing
+# Sentinel Hub rejects outputs above 2500 px per side. The lower cap also bounds processing
 # units, rendering time and memory for large areas.
 MAX_OUTPUT_PX = 1024
 
@@ -61,7 +61,7 @@ def _spatial_args(area: AreaLike) -> tuple[BBox, Geometry | None]:
 def output_size(area: AreaLike) -> tuple[int, int]:
     """Return the raster size as ``(width, height)`` in pixels.
 
-    Areas are sampled at 10 m; those that would exceed ``MAX_OUTPUT_PX`` on the longer side are
+    Areas are sampled at 10 m. Those that would exceed ``MAX_OUTPUT_PX`` on the longer side are
     sampled more coarsely with their aspect ratio preserved.
     """
     bbox, _ = _spatial_args(area)
@@ -232,7 +232,7 @@ class SentinelClient:
         """Fetch one cloud-masked multi-index cube per target date concurrently.
 
         Each pixel takes its most recent clear observation within :data:`CUBE_LOOKBACK_DAYS`
-        before the target; pixels without one are NaN.
+        before the target. Pixels without one are NaN.
 
         Returns:
             Arrays keyed by :data:`CUBE_LAYERS` for each target, or ``None`` where no pixel has a

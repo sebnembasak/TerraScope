@@ -23,7 +23,7 @@ bindIndexForm({
         showImage('difference-heatmap', charts.difference_heatmap);
         heatmap.style.display = 'block';
         placeholder.style.display = 'none';
-        showStats('📊 Nicel İstatistikler', [
+        showStats('Nicel İstatistikler', [
             ['Güncel Ortalama NDVI:', stats.mean_current_ndvi],
             ['Geçmiş Zirve Ortalaması:', stats.mean_peak_ndvi],
             ['Ortalama Fark:', stats.mean_difference, 'var(--primary-color)'],

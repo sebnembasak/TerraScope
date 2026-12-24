@@ -1,6 +1,6 @@
 """Crop calendars and the display names of growth stages and regions.
 
-Calendars are generalised for the main growing region of each crop in Turkey; dates are
+Calendars are generalised for the main growing region of each crop in Turkey. Dates are
 (month, day) tuples.
 """
 
@@ -31,7 +31,7 @@ CROP_CALENDAR_TR: dict[str, dict[str, Any]] = {
     },
     "misir": {
         "region_default": "Akdeniz_GAP",
-        "planting": (4, 15),  # Main crop; a second crop is sown in June.
+        "planting": (4, 15),  # Main crop. A second crop is sown in June.
         "harvest": (9, 15),
         "phenology": {
             "V_stage": {"start": (5, 1), "end": (6, 30)},

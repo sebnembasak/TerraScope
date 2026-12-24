@@ -3,7 +3,7 @@
 // months a year earlier and highlights drops above 0.25 in red.
 //
 // Adapted from the Sentinel Hub custom scripts collection (https://custom-scripts.sentinel-hub.com/,
-// CC BY-SA 4.0); author Nicolas Karasiak.
+// CC BY-SA 4.0). Author Nicolas Karasiak.
 
 // Minimum difference between the two mean NDVIs
 var thresold = 0.25;

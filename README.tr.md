@@ -17,14 +17,14 @@ TerraScope, Sentinel-2 L2A görüntülerini Sentinel Hub Process API üzerinden 
 | Analiz | Ne yapar | İndeks / yöntem |
 |---|---|---|
 | **Görüntü görüntüleyici** | Gerçek renk, sahte renk, SWIR ve indeks görselleri | Moda özel evalscript |
-| **Sezon gelişimi** | Bitki örtüsünün zaman serisi, dağılımı ve eğilimi | NDVI, EVI, max NDVI, belirgin düşüş tespiti, sezonun zirvesinden veya dibinden bu yana eğilim |
+| **Sezon gelişimi** | Bitki örtüsünün zaman serisi, dağılımı ve eğilimi | NDVI, EVI, max NDVI, işaretlenen düşüşler, sezonun zirvesinden veya dibinden bu yana eğilim |
 | **Değişim tespiti** | İki dönemi karşılaştırır, en çok düşen yerleri işaretler | Raporda belirtilen sabit sınırla ΔNDVI (K-Means / Isolation Forest opsiyonel) |
 | **Klorofil** | Tarla içindeki klorofil farkları | NDRE |
 | **Nem** | Bitki örtüsünün su içeriği ve tarlanın geri kalanından en çok ayrışan yerler | NDMI, Isolation Forest |
 | **Bitki stresi** | Klorofili veya suyu tarlanın en iyi bitkilerinin gerisinde kalan yerler | Tarlanın %95'lik dilimine göre NDRE ve MSI |
-| **Parsel analizi** | Buğday, mısır, ayçiçeği veya pamuk parselinin indeks ortalamaları ve gelişim dönemine göre nasıl okunacağı; istenirse aynı ürünün ekili olduğu önceki yıllarla yan yana | Bulut maskeli 10 m küp (SCL), fenoloji takvimi |
+| **Parsel analizi** | Buğday, mısır, ayçiçeği veya pamuk parselinin indeks ortalamaları ve gelişim dönemine göre nasıl okunacağı. İstenirse aynı ürünün ekili olduğu önceki yıllarla yan yana | Bulut maskeli 10 m küp (SCL), fenoloji takvimi |
 | **Geçmiş zirveden fark** | Güncel NDVI'ın, geçmiş bir dönemin en yüksek NDVI değerinden ne kadar uzak olduğu. Verim tahmini değildir | NDVI eksi piksel bazında geçmiş maksimum |
-| **Yangın hasarı** | Yangın tarihinden sonra yanan alan ve şiddeti; 90 gün öncesi ile 15 gün sonrası | dNBR, USGS şiddet sınıfları |
+| **Yangın hasarı** | Yangın tarihinden sonra yanan alan ve şiddeti, 90 gün öncesi ile 15 gün sonrası | dNBR, USGS şiddet sınıfları |
 | **Arazi örtüsü değişimi** | Çıplak toprak, heyelan, ormansızlaşma ve kentsel yeşil alan | Özel evalscript'ler |
 
 ## Ekran görüntüleri
@@ -34,11 +34,11 @@ Görüntülerin hepsi Sentinel-2 verisiyle yapılmış gerçek analizlerdir.
 <table>
   <tr>
     <td width="50%" valign="top"><img src="docs/images/agricultural-map.jpg" alt="Haritada çizilen alan ve NDVI görüntüsü"><br><sub>Konya'da haritada çizilen tarlalar ve NDVI görüntüsü</sub></td>
-    <td width="50%" valign="top"><img src="docs/images/agricultural-report.jpg" alt="Zaman serili bitki sağlığı raporu"><br><sub>Aynı tarlaların bitki sağlığı, Nisan–Eylül 2025</sub></td>
+    <td width="50%" valign="top"><img src="docs/images/agricultural-report.jpg" alt="Zaman serili sezon raporu"><br><sub>Aynı tarlaların bitki örtüsü, Nisan ile Eylül 2025 arası</sub></td>
   </tr>
   <tr>
     <td width="50%" valign="top"><img src="docs/images/fire.jpg" alt="Manavgat yangınının şiddet haritası"><br><sub>28 Temmuz 2021 Manavgat yangınından sonra yangın şiddeti</sub></td>
-    <td width="50%" valign="top"><img src="docs/images/parcel-risk.jpg" alt="Parsel raporu ve nem haritası"><br><sub>Ayçiçeği senaryosu için parsel analizi; ürünü kullanıcı seçer</sub></td>
+    <td width="50%" valign="top"><img src="docs/images/parcel-risk.jpg" alt="Parsel raporu ve nem haritası"><br><sub>Ayçiçeği senaryosu için parsel analizi. Ürünü kullanıcı seçer</sub></td>
   </tr>
 </table>
 
@@ -61,34 +61,52 @@ flowchart LR
 
 Uygulama, `src/terrascope/` içindeki `terrascope` paketidir:
 
-- **`routes/`** — sayfalar ve analiz endpoint'leri; her analiz `routes/analyses.py` içinde tek
+- **`routes/`**: sayfalar ve analiz endpoint'leri. Her analiz `routes/analyses.py` içinde tek
   bir kayıttır. İstek gövdeleri Pydantic ile doğrulanır
-  (`routes/schemas.py`); tüm hatalar `{"error", "code", "details?"}` biçiminde döner, hata
+  (`routes/schemas.py`). Tüm hatalar `{"error", "code", "details?"}` biçiminde döner, hata
   ayrıntıları (stack trace) sunucudan dışarı çıkmaz (`routes/error_handlers.py`).
-- **`services/`** — analiz mantığı. Servisler özel hata sözlükleri döndürmek yerine
+- **`services/`**: analiz mantığı. Servisler özel hata sözlükleri döndürmek yerine
   `NoDataError` (HTTP 422) gibi alan hataları fırlatır (`utils/errors.py`).
-- **`core/`** — görüntü kaynağı arayüzü ve Sentinel Hub istemcisi, görüntü önbelleği ve alan
+- **`core/`**: görüntü kaynağı arayüzü ve Sentinel Hub istemcisi, görüntü önbelleği ve alan
   geometrisi.
-- **`evalscripts/`** — `.js` dosyaları halinde Sentinel Hub evalscript'leri; `imagery/<mod>.js` eklemek
+- **`evalscripts/`**: `.js` dosyaları halinde Sentinel Hub evalscript'leri. `imagery/<mod>.js` eklemek
   yeni bir görünüm tanımlar.
-- **`config/`** — ortam profilleri (`development`, `testing`, `production`), ürün takvimleri ve kaynaklarıyla
+- **`config/`**: ortam profilleri (`development`, `testing`, `production`), ürün takvimleri ve kaynaklarıyla
   indeks eşikleri.
 
 ## Spektral indeksler
 
 | İndeks | Formül (Sentinel-2 bantları) | Kullanım |
 |---|---|---|
-| NDVI | (B8A − B04) / (B8A + B04) | Bitki canlılığı |
-| EVI | 2.5 · (B8A − B04) / (B8A + 6·B04 − 7.5·B02 + 1) | Yoğun kanopide canlılık |
+| NDVI | (B8A − B04) / (B8A + B04) | Bitki örtüsü |
+| EVI | 2.5 · (B8A − B04) / (B8A + 6·B04 − 7.5·B02 + 1) | Sık bitki örtüsü |
 | NDRE | (B8A − B05) / (B8A + B05) | Klorofil |
 | NDMI | (B8A − B11) / (B8A + B11) | Kanopi su içeriği |
-| MSI | B11 / B8A | Nem stresi |
-| NBR / dNBR | (B8A − B12) / (B8A + B12); NBR<sub>önce</sub> − NBR<sub>sonra</sub> | Yangın şiddeti |
+| MSI | B11 / B8A | Tarlaya göre bitkideki su |
+| NBR / dNBR | (B8A − B12) / (B8A + B12), dNBR = NBR<sub>önce</sub> − NBR<sub>sonra</sub> | Yangın şiddeti |
 
 Tüm indeksler dar NIR bandı B8A'yı kullanır. Sahne Sınıflandırma Katmanı'nın (SCL) bulut, bulut
-gölgesi, sirrus, kar veya veri yok olarak işaretlediği gözlemler atılır; her piksel istenen aralıktaki
+gölgesi, sirrus, kar veya veri yok olarak işaretlediği gözlemler atılır. Her piksel istenen aralıktaki
 en güncel açık gözlemi (max NDVI'de en yüksek değeri) alır. Açık gözlemi olmayan pikseller sıfır
 yerine eksik değer olarak döner.
+
+## Ölçümlerin güvenilirliği
+
+- **Bulut sıfır değil, eksik veridir.** Bulut, bulut gölgesi, sirrus ve kar pikselleri indeks hesaplanmadan önce
+  atılır. Alanın yarısından azı açıksa tarla analizleri sonuç üretmez.
+- **Yalnızca çizilen alan hesaba katılır.** Poligonun dışındaki pikseller ortalamalara ve grafiklere girmez.
+- **Çıplak toprak ayrılır.** NDRE ve nem analizleri yalnızca NDVI değeri en az 0.2 olan pikselleri kullanır. USGS'e
+  göre seyrek bitki örtüsü bu değerde başlar.
+- **Yayımlanmış aralıkların kaynağı bellidir.** Bitki örtüsü için
+  [USGS NDVI aralıkları](https://www.usgs.gov/special-topics/remote-sensing-phenology/science/ndvi-foundation-remote-sensing-phenology),
+  yangın şiddeti için USGS dNBR sınıfları (Key ve Benson, 2006) kullanılır. Stres analizinin referansı tarlanın %95'lik
+  dilimidir ([Holland ve Schepers, 2013](https://doi.org/10.1007/s11119-012-9301-6)).
+- **Kaynağı olmayan sınırlar işaretlidir.** `src/terrascope/config/thresholds.py` her sınırın kaynağını verir ya da kalibre
+  edilmediğini belirtir. Değişim, stres ve sezon raporları hangi işaretleme sınırının uygulamanın
+  seçimi olduğunu da yazar.
+- **Dayanak yoksa yargı da yoktur.** Önceki sürümler sağlık notu ve risk düzeyi veriyordu. Beş farklı yerdeki tarlalarla
+  yapılan denemede aynı tarlanın notu sezon ilerledikçe değişti. Etiketler daha çok sezonun hangi döneminde
+  olunduğunu yansıtıyordu ve bu yüzden kaldırıldı.
 
 ## Kurulum
 
@@ -121,7 +139,7 @@ flask --app terrascope.wsgi run --debug
 
 | Değişken | Zorunlu | Açıklama |
 |---|---|---|
-| `SH_CLIENT_ID`, `SH_CLIENT_SECRET` | hayır | Kendi anahtarı olmayan ziyaretçiler için kullanılan OAuth istemcisi; her ziyaretçiden anahtar istemek için ikisini de boş bırakın |
+| `SH_CLIENT_ID`, `SH_CLIENT_SECRET` | hayır | Kendi anahtarı olmayan ziyaretçiler için kullanılan OAuth istemcisi. Her ziyaretçiden anahtar istemek için ikisini de boş bırakın |
 | `SH_INSTANCE_ID` | hayır | Yalnızca OGC servisleri için |
 | `TERRASCOPE_ENV` | hayır | `development` (varsayılan), `testing` veya `production` |
 | `TERRASCOPE_SECRET_KEY` | üretimde | Flask gizli anahtarı |
@@ -129,17 +147,17 @@ flask --app terrascope.wsgi run --debug
 | `TERRASCOPE_CORS_ORIGINS` | hayır | API'yi çağırabilecek origin'ler (virgülle ayrılmış) |
 | `TERRASCOPE_CACHE_DIR` | hayır | Görüntü önbelleği klasörü (varsayılan `.cache/rasters`) |
 | `TERRASCOPE_CACHE_MAX_MB` | hayır | Önbellek boyut sınırı, MB (varsayılan 512, `0` kapatır) |
-| `TERRASCOPE_RATE_LIMIT` | hayır | Ziyaretçi adresi başına analiz sayısı (üretimde `10 per minute; 60 per hour`, diğerlerinde kapalı; `0` kapatır) |
-| `TERRASCOPE_DAILY_UNITS` | hayır | Bir UTC gününde harcanabilecek tahmini Sentinel Hub işlem birimi (üretimde 1000, diğerlerinde kapalı; `0` kapatır) |
+| `TERRASCOPE_RATE_LIMIT` | hayır | Ziyaretçi adresi başına analiz sayısı (üretimde `10 per minute; 60 per hour`, diğerlerinde kapalı, `0` kapatır) |
+| `TERRASCOPE_DAILY_UNITS` | hayır | Bir UTC gününde harcanabilecek tahmini Sentinel Hub işlem birimi (üretimde 1000, diğerlerinde kapalı, `0` kapatır) |
 | `TERRASCOPE_PROXY_COUNT` | hayır | Uygulamanın önündeki güvenilir ters vekil sayısı (varsayılan 0) |
 
-Görüntüler diskte önbelleğe alınır; aynı analiz tekrarlandığında Sentinel Hub'a yeni istek gitmez.
+Görüntüler diskte önbelleğe alınır. Aynı analiz tekrarlandığında Sentinel Hub'a yeni istek gitmez.
 Son 10 gün içinde biten pencerelerin sonuçları, yeni görüntü gelebileceği için 6 saat sonra yenilenir.
 
 ### Anahtar ve hazır örnekler
 
 Ziyaretçiler anahtar düğmesiyle kendi Sentinel Hub OAuth istemcilerini
-girebilir. Tarayıcı anahtarı sekme kapanana kadar tutar ve her analizle gönderir; sunucu onu yalnızca o
+girebilir. Tarayıcı anahtarı sekme kapanana kadar tutar ve her analizle gönderir. Sunucu onu yalnızca o
 istek için kullanır, saklamaz ve loglamaz. Her analiz sayfasında anahtar gerektirmeyen bir hazır örnek de
 vardır: aynı kod, kaydedilmiş görüntüler üzerinde çalışır. `python tools/record_samples.py` örnekleri yeniden kaydeder.
 
@@ -151,7 +169,7 @@ docker run --rm -p 8080:8080 -e TERRASCOPE_SECRET_KEY=... terrascope
 ```
 
 Bu şekilde başlatıldığında ziyaretçiler kendi anahtarlarını girmelidir. Analizleri kendi hesabınızdan
-karşılamak için `SH_CLIENT_ID` ve `SH_CLIENT_SECRET` ekleyin; harcama `TERRASCOPE_DAILY_UNITS` ile sınırlanır.
+karşılamak için `SH_CLIENT_ID` ve `SH_CLIENT_SECRET` ekleyin. Harcama `TERRASCOPE_DAILY_UNITS` ile sınırlanır.
 Uygulamayı yalnızca HTTPS üzerinden sunun.
 
 Konteyner sekiz iş parçacıklı tek bir gunicorn işçisi çalıştırır. İki sınır da bellekte sayılır:
@@ -197,13 +215,13 @@ make format     # ruff ile biçimlendirme
 pre-commit install
 ```
 
-Testler Sentinel Hub'ı çağırmaz; dış istekler sahte (fake) nesnelerle değiştirilir. CI aynı
+Testler Sentinel Hub'ı çağırmaz. Dış istekler sahte (fake) nesnelerle değiştirilir. CI aynı
 kontrolleri her push ve pull request'te çalıştırır.
 
 ## Veri
 
 Hazır örneklerin küçük kayıtları (değiştirilmiş Copernicus Sentinel verisi, yaklaşık 0,5 MB) dışında
-depoda veri seti veya eğitilmiş model yoktur. Görüntüler Sentinel Hub'dan istek üzerine alınır; anomali
+depoda veri seti veya eğitilmiş model yoktur. Görüntüler Sentinel Hub'dan istek üzerine alınır. Anomali
 tespiti scikit-learn modellerini her seferinde istenen alan üzerinde kurar.
 
 ## Sınırlamalar
@@ -212,15 +230,15 @@ TerraScope aktif olarak geliştiriliyor. Sonuçlar tarımsal tavsiye değil, kar
 
 - Bitki stresi analizi tarlayı kendi içinde karşılaştırır: her çizimde tek ürün olmalıdır, tarlanın
   tamamını eşit etkileyen sorunları göremez ve nedeni göstermez.
-- Stres ve azot eşiklerinin çoğu **kalibre edilmemiş** çalışma değerleridir. `src/terrascope/config/thresholds.py`
-  her eşiğin yayımlanmış kaynağını verir ya da kalibre edilmediğini belirtir.
-- Zaman serileri her pencere için ayrı bir Process API isteğiyle, eşzamanlı olarak oluşturuluyor;
-  tam bir sezon tek bir tarla için yaklaşık 10 saniye, alan sınırında yaklaşık bir dakika sürüyor.
+- Stres ve NDVI düşüşü işaretleme sınırları **kalibre edilmemiştir**. Önce nereye bakılacağını gösterir,
+  bitkide sorun olup olmadığını göstermez.
+- Zaman serileri her pencere için ayrı bir Process API isteğiyle, eşzamanlı olarak oluşturuluyor.
+  Tam bir sezon tek bir tarla için yaklaşık 10 saniye, alan sınırında yaklaşık bir dakika sürüyor.
 - Parsel analizi risk skoru değil, ölçülen değerleri verir: uygun, yayımlanmış bir sınır değer
   bulunamadı. Gelişim dönemi tarladan değil, genel ürün takviminden alınır.
 - Önceki yıllarla karşılaştırma, yalnızca kullanıcı tarlada aynı ürünün ekili olduğunu söylerse yapılır.
   Değerler yorumsuz listelenir: karşılaştırılabilir yıl sayısı azdır, hava ve ekim tarihi yıldan yıla değişir.
-- Görüntüler kenar başına 1.024 piksele kadar 10 m çözünürlükte örnekleniyor; daha büyük alanlarda
+- Görüntüler kenar başına 1.024 piksele kadar 10 m çözünürlükte örnekleniyor. Daha büyük alanlarda
   çözünürlük düşüyor.
 
 ## Yol haritası
@@ -232,12 +250,12 @@ TerraScope aktif olarak geliştiriliyor. Sonuçlar tarımsal tavsiye değil, kar
 
 ## Teşekkür ve atıflar
 
-- Değiştirilmiş Copernicus Sentinel verisi içerir; Sentinel Hub ile işlenmiştir.
+- Değiştirilmiş Copernicus Sentinel verisi içerir. Sentinel Hub ile işlenmiştir.
 - Harita: [Leaflet](https://leafletjs.com/), OpenStreetMap katmanları
   (© OpenStreetMap katkıcıları).
 - `src/terrascope/evalscripts/imagery/` altındaki betiklerin çoğu
   [Sentinel Hub custom scripts](https://custom-scripts.sentinel-hub.com/) koleksiyonundan
-  uyarlanmıştır (CC BY-SA 4.0); kaynak her uyarlanan dosyanın başında belirtilir.
+  uyarlanmıştır (CC BY-SA 4.0). Kaynak her uyarlanan dosyanın başında belirtilir.
 
 ## Lisans
 

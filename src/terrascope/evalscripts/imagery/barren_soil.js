@@ -2,7 +2,7 @@
 // Barren soil composite: Bare Soil Index in red, NIR in green and SWIR in blue.
 //
 // Adapted from the Sentinel Hub custom scripts collection (https://custom-scripts.sentinel-hub.com/,
-// CC BY-SA 4.0); author Monja Šebela. The index follows Nguyen et al., "A Modified Bare
+// CC BY-SA 4.0). Author Monja Šebela. The index follows Nguyen et al., "A Modified Bare
 // Soil Index to Identify Bare Land Features during Agricultural Fallow-Period in Southeast Asia
 // Using Landsat 8", Land 10(3), 231 (2021).
 

@@ -2,7 +2,7 @@
 // Landslide detection for rapid mapping based on the Barren Soil Index, with a cloud mask.
 //
 // Adapted from the Sentinel Hub custom scripts collection (https://custom-scripts.sentinel-hub.com/,
-// CC BY-SA 4.0); authors Norma Dávila and Alexander Ariza.
+// CC BY-SA 4.0). Authors Norma Dávila and Alexander Ariza.
 
 //by Norma davila & Alexander Ariza
 

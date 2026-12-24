@@ -10,7 +10,7 @@
     <div class="guide-container">
         <header class="page-header">
             <h1><i class="fas fa-book-reader"></i> TerraScope Kullanım Kılavuzu ve Eğitim</h1>
-            <p class="subtitle">Uygulamanın modüler analiz yeteneklerini ve kullanılan temel uzaktan algılama metotlarını keşfedin.</p>
+            <p class="subtitle">Analizlerin nasıl kullanılacağını, hangi yönteme dayandığını ve neyi göstermediğini burada bulabilirsiniz.</p>
         </header>
 
         <div class="tabs">
@@ -22,28 +22,28 @@
 
         <div id="Giris" class="tab-content">
             <h2 class="content-header"><i class="fas fa-compass"></i> TerraScope'a Başlarken</h2>
-            <p>TerraScope, size akıllı tarım kararları vermeniz için tasarlanmış modüler bir platform sunar. Analizlere başlamak için 3 basit adım izlenir:</p>
+            <p>Bir analiz üç adımda yapılır:</p>
 
             <div class="index-grid">
                 <div class="index-card ndre-card">
                     <h4>1. Haritada Alan Seçimi</h4>
-                    <p>Öncelikle Harita üzerinde bir parsel sınırı çizin veya yükleyin (çoğunlukla dikdörtgen çizimi kullanılır). Uygulama, analizi yalnızca bu seçili coğrafi alan için yürütecektir.</p>
+                    <p>Harita üzerinde tarlanızın sınırını çokgen veya dikdörtgen olarak çizin. Çizimin dışındaki pikseller hesaba katılmaz.</p>
                     <i class="fas fa-map-marked-alt fa-3x step-icon step-area"></i>
                 </div>
                 <div class="index-card ndmi-card">
                     <h4>2. Tarih ve Analiz Modu Seçimi</h4>
-                    <p>İhtiyacınız olan Tarih Aralığını ve yapmak istediğiniz Analiz Modunu (NDVI, NDMI, vb.) ana kontrol panelinden seçin.</p>
+                    <p>Tarih aralığını ve varsa analize özel seçenekleri formdan girin.</p>
                     <i class="fas fa-calendar-alt fa-3x step-icon step-dates"></i>
                 </div>
                 <div class="index-card ndvi-card">
-                    <h4>3. Görüntü Al ve Analiz Et</h4>
-                    <p>Görüntü Verisini Al butonu ile uydu görselini çekin. Ardından Gelişmiş Analiz Yap butonu ile detaylı raporu ve uzman önerilerini alın.</p>
+                    <h4>3. Analizi Başlatma</h4>
+                    <p>Analizi başlatın, raporu okuyun ve haritadaki katmanlara bakın. Anahtarınız yoksa hazır örneği açabilirsiniz.</p>
                     <i class="fas fa-chart-area fa-3x step-icon step-analyse"></i>
                 </div>
             </div>
 
             <div class="tip-box">
-                <i class="fas fa-lightbulb"></i> İpucu: Değişim ve geçmiş zirve analizlerinde tek bir tarih aralığı yerine iki dönem seçilir.
+                <i class="fas fa-lightbulb"></i> Değişim ve geçmiş zirve analizlerinde tek bir tarih aralığı yerine iki dönem seçilir.
             </div>
         </div>
 
@@ -56,19 +56,19 @@
                     <h4>1. NDVI (Normalized Difference Vegetation Index)</h4>
                     <p><strong>Ne İşe Yarar:</strong> Bitki örtüsünün ne kadar yeşil ve sık olduğunu gösterir.</p>
                     <p><strong>Değer Aralığı:</strong> -1 ile 1 arasındadır. USGS'e göre 0.1 ve altı çıplak kaya, kum veya kar, 0.2 ile 0.5 arası seyrek, 0.6 ile 0.9 arası yoğun bitki örtüsüdür.</p>
-                    <p><strong>Hesaplama:</strong> NIR - Red / NIR + Red</p>
+                    <p><strong>Hesaplama:</strong> (NIR - Red) / (NIR + Red)</p>
                 </div>
                 <div class="index-card ndre-card">
                     <h4>2. NDRE (Normalized Difference Red Edge)</h4>
                     <p><strong>Ne İşe Yarar:</strong> Yaprak klorofiliyle ilişkilidir. Bitki örtüsü sıklaşıp NDVI doygunluğa ulaştığında farkları daha iyi gösterir.</p>
                     <p><strong>Sınırı:</strong> Değer ürüne ve döneme göre değişir. Azot eksikliği için yaprak veya toprak analizi gerekir.</p>
-                    <p><strong>Hesaplama:</strong> NIR - Red Edge \ NIR + Red Edge</p>
+                    <p><strong>Hesaplama:</strong> (NIR - Red Edge) / (NIR + Red Edge)</p>
                 </div>
                 <div class="index-card ndmi-card">
                     <h4>3. NDMI (Normalized Difference Moisture Index)</h4>
                     <p><strong>Ne İşe Yarar:</strong> Bitki örtüsündeki su miktarıyla ilişkilidir. Aynı tarlanın içindeki farkları görmeye yarar.</p>
                     <p><strong>Sınırı:</strong> Seyrek bitki örtüsünde de düşük çıkar. Tek başına su stresini kanıtlamaz.</p>
-                    <p><strong>Hesaplama:</strong> NIR - SWIR \ NIR + SWIR</p>
+                    <p><strong>Hesaplama:</strong> (NIR - SWIR) / (NIR + SWIR)</p>
                 </div>
             </div>
 
@@ -108,14 +108,27 @@
         </div>
 
         <div id="Yontemler" class="tab-content" style="display:none;">
-            <h2 class="content-header"><i class="fas fa-microscope"></i> İstatistik ve Makine Öğrenmesi Yöntemleri</h2>
+            <h2 class="content-header"><i class="fas fa-microscope"></i> Yöntemler ve Doğruluk</h2>
+
+            <div class="module-card module-accuracy">
+                <h3>Doğruluk İçin Nelere Dikkat Ediyoruz</h3>
+                <ul>
+                    <li><strong>Bulut:</strong> İndeks hesaplarında bulut, bulut gölgesi, sirrus ve kar olarak sınıflanan pikseller atılır. Atılan piksel sıfır değil, eksik veri sayılır.</li>
+                    <li><strong>Yeterli görüntü:</strong> Tarla analizlerinde alanın en az yarısı açık değilse sonuç üretilmez, başka bir tarih istenir.</li>
+                    <li><strong>Çıplak toprak:</strong> NDRE ve nem analizlerinde ortalamaya yalnızca NDVI değeri 0.2 veya üzerinde olan pikseller girer. Böylece çıplak toprak ortalamayı düşürmez.</li>
+                    <li><strong>Kaynaklı aralıklar:</strong> Seyrek ve yoğun bitki örtüsü ile yangın şiddeti aralıkları USGS'ten alınmıştır.</li>
+                    <li><strong>Kaynağı olmayan sınırlar:</strong> 0.15 NDVI düşüşü ve bitki stresindeki %80 düzeyi uygulamanın seçimidir. Raporlar bunu açıkça yazar.</li>
+                    <li><strong>Risk puanı ve teşhis:</strong> İncelediğimiz yayınlarda her tarlaya uygulanabilecek bir sınır bulamadığımız için verilmez. Aynı değer bir dönemde normal, başka bir dönemde düşük olabilir.</li>
+                    <li><strong>Geçmiş yıllar:</strong> Parsel analizi yalnızca aynı ürünün ekili olduğunu belirttiğiniz yılları yan yana koyar. Farklı ürünlerin değerleri karşılaştırılamaz.</li>
+                </ul>
+            </div>
 
             <div class="module-card module-anomaly">
                 <h3>Isolation Forest ve K-Means (Anomali Tespiti)</h3>
-                <p><strong>Ne İşe Yarar:</strong> Veri kümesindeki normalden olağan dışı davranışları (uç değerleri) tespit eder.</p>
+                <p><strong>Ne İşe Yarar:</strong> Alanın geri kalanından ayrışan pikselleri işaretler.</p>
                 <ul>
-                    <li><strong>Isolation Forest:</strong> Yüksek boyutlu verilerde bile hızlı ve etkili anomali skorları üretir. (Örn: Nem veya NDVI değişimindeki kritik sapmalar.)</li>
-                    <li><strong>K-Means:</strong> Normal ve anormal değişim bölgelerini istatistiksel olarak iki veya daha fazla gruba ayırır.</li>
+                    <li><strong>Isolation Forest:</strong> En uçtaki değerleri işaretler. Ne kadarının işaretleneceğini seçtiğiniz oran belirler.</li>
+                    <li><strong>K-Means:</strong> NDVI değişimini iki gruba ayırır ve ortalaması yeterince düşmüşse en çok düşen grubu işaretler.</li>
                 </ul>
             </div>
 
@@ -131,7 +144,7 @@
             <div class="module-card module-trend">
                 <h3>Eğilim Analizi</h3>
                 <p><strong>Ne İşe Yarar:</strong> NDVI zaman serisinde sezonun en yüksek veya en düşük değerinden bu yana süren artışı ya da düşüşü belirler.</p>
-                <p><strong>Sınırı:</strong> NDVI olgunlaşma ve hasatta da düşer. Düşüş tek başına sorun olduğunu göstermez.</p>
+                <p><strong>Sınırı:</strong> NDVI olgunlaşma ve hasatta da düşer. Düşüş tek başına sorun olduğunu göstermez. Dönem başına ortalama 0.01 ve altındaki değişim eğilim sayılmaz. Bu sınır uygulamanın seçimidir.</p>
             </div>
         </div>
     </div>

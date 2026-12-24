@@ -48,7 +48,7 @@ def test_pages_have_no_inline_code_the_policy_would_block(client):
     "content_type", ["text/plain", "application/x-www-form-urlencoded", "multipart/form-data"]
 )
 def test_bodies_another_site_could_post_are_refused(client, content_type):
-    # Browsers send these types across origins without asking; JSON needs a CORS preflight.
+    # Browsers send these types across origins without asking. JSON needs a CORS preflight.
     response = client.post("/ndre_analysis", data=VALID_BODY, content_type=content_type)
 
     assert response.status_code == 400

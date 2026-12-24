@@ -19,7 +19,7 @@ INDEX_RANGES: Final[dict[str, tuple[float, float]]] = {
     "ndre": (-1.0, 1.0),
     "ndmi": (-1.0, 1.0),
     "nbr": (-1.0, 1.0),
-    # EVI is unbounded where its denominator approaches zero; such pixels are clipped.
+    # EVI is unbounded where its denominator approaches zero. Such pixels are clipped.
     "evi": (-1.0, 1.0),
     # MSI (B11 / NIR) above 3 only occurs over non-vegetated or saturated pixels.
     "msi": (0.0, 3.0),

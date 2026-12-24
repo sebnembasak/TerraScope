@@ -32,7 +32,7 @@ def generate_peak_commentary(stats: PeakNdviStats) -> str:
     """Explain the difference without reading it as a yield loss."""
     return "\n".join(
         [
-            "📈 Geçmiş Zirveyle Karşılaştırma",
+            "Geçmiş Zirveyle Karşılaştırma",
             "",
             f"Güncel ortalama NDVI: {stats.mean_current_ndvi:.2f}",
             f"Geçmiş dönemin en yüksek NDVI ortalaması: {stats.mean_peak_ndvi:.2f}",

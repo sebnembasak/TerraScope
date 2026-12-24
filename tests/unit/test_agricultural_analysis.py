@@ -22,7 +22,7 @@ DATES = [date(2025, 4, 30), date(2025, 5, 31), date(2025, 6, 30)]
 
 @pytest.fixture
 def analyse(monkeypatch, client, imagery):
-    """Post an analysis whose monthly NDVI means are given; EVI is 0.1 lower."""
+    """Post an analysis whose monthly NDVI means are given. EVI is 0.1 lower."""
 
     def run(*ndvi_means, status=200):
         by_end = dict(zip(DATES, ndvi_means, strict=True))

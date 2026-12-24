@@ -37,13 +37,13 @@
                     <tr><th scope="row">{{ stats.analysis_date.year }}</th><td>{{ number(stats.index_means.ndvi_mean) }}</td><td>{{ number(stats.index_means.ndre_mean) }}</td><td>{{ number(stats.index_means.ndmi_mean) }}</td></tr>
                 </tbody>
             </table>
-            <p class="report-note">Her satır, o yıl {{ stats.analysis_date.strftime("%d.%m") }} gününden önceki haftalardaki en güncel bulutsuz görüntülerin ortalamasıdır. Yılları siz seçtiniz; o yıllarda bu ürünün ekili olduğu uydudan doğrulanmadı. Ekim tarihi, çeşit, sulama ve hava farkı da değerleri değiştirir; bu yüzden tablo iyi veya kötü diye bir sonuç vermez.</p>
+            <p class="report-note">Her satır, o yıl {{ stats.analysis_date.strftime("%d.%m") }} gününden önceki haftalardaki en güncel bulutsuz görüntülerin ortalamasıdır. Yılları siz seçtiniz, o yıllarda bu ürünün ekili olduğu uydudan doğrulanmadı. Ekim tarihi, çeşit, sulama ve hava farkı da değerleri değiştirir. Bu yüzden tablo iyi veya kötü diye bir sonuç vermez.</p>
             {% else %}
             <p>Karşılaştırma yapılmadı. Tarlada aynı ürünün ekili olduğu önceki yılları formda seçerseniz, o yılların aynı tarihteki değerleri burada yan yana gösterilir.</p>
             {% endif %}
 
             <div class="report-note">
-                <p><i class="fas fa-info-circle"></i> Değerler parselin ortalamasıdır; risk puanı veya teşhis değildir. Gelişim dönemi, tarladan değil, genel ürün takviminden alınır.</p>
+                <p><i class="fas fa-info-circle"></i> Değerler parselin ortalamasıdır, risk puanı veya teşhis değildir. Gelişim dönemi, tarladan değil, genel ürün takviminden alınır.</p>
                 <p><strong>Analiz Tarihi:</strong> {{ day(stats.analysis_date) }}</p>
                 <p><strong>Gelişim Dönemi:</strong> {{ stats.stage_label }}</p>
                 <p><strong>Kullanılan Ürün Takvimi:</strong> {{ stats.calendar_region }}</p>

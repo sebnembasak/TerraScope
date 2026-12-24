@@ -1,6 +1,6 @@
 """Lookup of Sentinel Hub evalscripts by mode.
 
-Every ``imagery/<mode>.js`` file is a complete visualisation script; index scripts are assembled
+Every ``imagery/<mode>.js`` file is a complete visualisation script. Index scripts are assembled
 in :mod:`terrascope.evalscripts.spectral_indices`.
 """
 

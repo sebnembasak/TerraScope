@@ -14,7 +14,7 @@ _MODES: dict[str, tuple[str, str]] = {
     "barren_soil": ("Çorak Toprak Analizi", "Çıplak ve çorak toprak alanları vurgulanır."),
     "landslide": (
         "Heyelan Bölgesi Analizi",
-        "BSI, NDVI ve NDWI ile potansiyel heyelan alanları vurgulanır.",
+        "BSI, NDVI ve NDWI ile heyelan izi olabilecek yerler vurgulanır.",
     ),
     "forest_cut": ("Ormansızlaşma Analizi", "Bitki örtüsü kaybı (NDVI) vurgulanır."),
     "greencity": ("Yeşil Şehir Analizi", "Green City Index ile kentsel yeşil alanlar gösterilir."),

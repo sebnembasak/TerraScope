@@ -34,7 +34,7 @@ def report_payload(template: str, result: AnalysisResult[Any]) -> dict[str, Any]
 
     Args:
         template: File name under ``templates/reports``.
-        result: Analysis result, available to the template as ``stats`` and ``charts``;
+        result: Analysis result, available to the template as ``stats`` and ``charts``.
             ``notice`` holds the caveat about reading measurements as a diagnosis and
             ``decline_limit`` the NDVI drop that is marked.
     """

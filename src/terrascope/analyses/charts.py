@@ -40,7 +40,7 @@ class ColorScale:
 class Legend:
     """Meaning of a map's colours.
 
-    A continuous legend blends ``colors`` between its two labels; otherwise every colour has a
+    A continuous legend blends ``colors`` between its two labels. Otherwise every colour has a
     label of its own.
     """
 
@@ -67,7 +67,7 @@ class MapImage:
 
 
 # Fixed ranges keep the colours of an index comparable between fields and dates. They only affect
-# the display; values outside a range take the colour at its end.
+# the display. Values outside a range take the colour at its end.
 INDEX_SCALES: Mapping[str, ColorScale] = {
     "ndvi": ColorScale("RdYlGn", 0.0, 1.0),
     "max_ndvi": ColorScale("RdYlGn", 0.0, 1.0),
@@ -121,7 +121,7 @@ def _scale_legend(scale: ColorScale) -> Legend:
 
 
 def heatmap(data: np.ndarray, title: str, scale: ColorScale) -> MapImage:
-    """Render a raster with a colour bar; pixels without data stay white."""
+    """Render a raster with a colour bar. Pixels without data stay white."""
     fig, ax = _map_figure(title)
     image = ax.imshow(
         data, cmap=scale.cmap, vmin=scale.vmin, vmax=scale.vmax, interpolation="nearest"
@@ -149,7 +149,7 @@ def class_map(data: np.ndarray, title: str, classes: Sequence[tuple[str, str]]) 
     """Render a raster of class positions with a legend.
 
     Args:
-        data: Positions into ``classes``; NaN marks pixels without data.
+        data: Positions into ``classes``. NaN marks pixels without data.
         title: Title above the map.
         classes: Label and colour of each class.
     """
@@ -177,7 +177,7 @@ def rgb_map(image: np.ndarray, title: str) -> MapImage:
 
 
 def raster_image(raster: np.ndarray, index: str) -> str:
-    """Encode a raster pixel by pixel, without axes; known indices use their fixed scale."""
+    """Encode a raster pixel by pixel, without axes. Known indices use their fixed scale."""
     scale = INDEX_SCALES.get(index)
     if scale is None:
         return _encode_pixels(raster, None, None, None)
@@ -218,7 +218,7 @@ def histogram(
 def index_series(
     dates: Sequence[date], series: Mapping[str, Sequence[float]], declines: Sequence[int] = ()
 ) -> str:
-    """Render up to two index series as lines; NaN values leave gaps.
+    """Render up to two index series as lines. NaN values leave gaps.
 
     Args:
         dates: Shared x positions.

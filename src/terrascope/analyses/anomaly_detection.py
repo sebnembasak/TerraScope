@@ -39,7 +39,7 @@ def robust_zscore(values: np.ndarray) -> np.ndarray:
         values: 1D array of finite values.
 
     Returns:
-        Z-scores with the same shape; all zeros when the MAD is zero.
+        Z-scores with the same shape. All zeros when the MAD is zero.
     """
     median = np.median(values)
     mad = np.median(np.abs(values - median)) * _MAD_TO_STD
@@ -91,7 +91,7 @@ def detect_anomalies_kmeans(
         diff_map: Index difference map (later minus earlier).
         n_clusters: Number of clusters.
         significance_threshold: Centroid value the lowest cluster must reach to be
-            reported; ``None`` disables the check.
+            reported. ``None`` disables the check.
 
     Returns:
         Anomaly mask with the shape of ``diff_map``.

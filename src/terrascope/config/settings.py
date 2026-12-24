@@ -1,7 +1,7 @@
 """Environment-specific Flask settings.
 
 The active profile is chosen with ``TERRASCOPE_ENV`` (``development``, ``testing`` or
-``production``; default ``development``). Individual values can be overridden with the
+``production``. Default ``development``). Individual values can be overridden with the
 ``TERRASCOPE_*`` variables read in :func:`load_config`.
 """
 
@@ -30,7 +30,7 @@ _COMMON: dict[str, Any] = {
 _PROFILES: dict[str, dict[str, Any]] = {
     "development": {"DEBUG": True, "LOG_LEVEL": "DEBUG", "SECRET_KEY": _DEV_ONLY_SECRET},
     "testing": {"TESTING": True, "LOG_LEVEL": "WARNING", "SECRET_KEY": "testing-key"},
-    # Not derived from measured traffic; adjust to the Sentinel Hub plan.
+    # Not derived from measured traffic. Adjust to the Sentinel Hub plan.
     "production": {"RATE_LIMIT": "10 per minute; 60 per hour", "DAILY_UNITS": 1000},
 }
 

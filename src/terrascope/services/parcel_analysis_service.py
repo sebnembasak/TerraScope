@@ -24,7 +24,7 @@ _CLOUDY_MESSAGE = (
 
 @dataclass(frozen=True)
 class YearlyMeans:
-    """Parcel means before the same calendar day of one year; ``None`` marks a cloudy parcel."""
+    """Parcel means before the same calendar day of one year. ``None`` marks a cloudy parcel."""
 
     year: int
     ndvi: float | None
@@ -39,7 +39,7 @@ class ParcelAnalysisStats:
     Attributes:
         calendar_region: Region whose crop calendar set the stage, not the parcel's location.
         stage_note: What the indices can and cannot show in this stage.
-        index_means: Parcel means; ``None`` when the index has no clear pixel.
+        index_means: Parcel means. ``None`` when the index has no clear pixel.
         same_crop_years: Earlier years in which, according to the user, the parcel held this crop.
             They carry no rating: the few years available cannot support one, and weather, variety
             and sowing date differ between them.
@@ -56,7 +56,7 @@ class ParcelAnalysisStats:
 
 
 def _same_day(day: date, year: int) -> date:
-    """Move ``day`` to another year; February 29 becomes February 28 where it does not exist."""
+    """Move ``day`` to another year. February 29 becomes February 28 where it does not exist."""
     try:
         return day.replace(year=year)
     except ValueError:

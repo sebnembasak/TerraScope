@@ -28,10 +28,10 @@ class MoistureStats:
 
 
 def generate_moisture_commentary(stats: MoistureStats, date_range: str) -> str:
-    """Explain how to read NDMI; no published limit marks water stress in general."""
+    """Explain how to read NDMI. No published limit marks water stress in general."""
     return "\n".join(
         [
-            f"💧 NDMI Özeti ({date_range})",
+            f"NDMI Özeti ({date_range})",
             "",
             f"Ölçülen bitkili alan: %{stats.vegetated_percent:.0f}",
             f"Ortalama NDMI: {stats.mean_ndmi:.2f}",
@@ -42,7 +42,7 @@ def generate_moisture_commentary(stats: MoistureStats, date_range: str) -> str:
             "",
             "Uç değerler haritasındaki kırmızı yerler tarlanın geri kalanından en çok ayrışan "
             "yerlerdir. Saha kontrolüne buralardan başlayın. Ne kadar yerin işaretleneceğini "
-            "seçtiğiniz hassasiyet belirler, işaret tek başına sorun olduğunu göstermez.",
+            "seçtiğiniz oran belirler, işaret tek başına sorun olduğunu göstermez.",
             "",
             f"Not: {MEASUREMENT_NOTICE}",
         ]

@@ -37,7 +37,7 @@ class SeverityShare:
 
 @dataclass(frozen=True)
 class FireStats:
-    """Burn statistics; percentages of burned area refer to the cloud-free analysed area."""
+    """Burn statistics. Percentages of burned area refer to the cloud-free analysed area."""
 
     pre_fire: DateWindow
     post_fire: DateWindow

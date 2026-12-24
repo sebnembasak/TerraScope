@@ -21,7 +21,7 @@ bindIndexForm({
         showImage('diff-heatmap', charts.difference_heatmap);
         showImage('anomaly-heatmap', charts.anomaly_heatmap);
         showImage('diff-histogram', charts.diff_histogram);
-        showStats('📊 Nicel İstatistikler', [
+        showStats('Nicel İstatistikler', [
             ['Genel Ortalama Fark:', stats.mean_difference],
             ['Standart Sapma:', stats.std_difference],
             ['İşaretlenen Alan:', `%${stats.anomaly_ratio_percent}`],

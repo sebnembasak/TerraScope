@@ -11,8 +11,8 @@
 {% block content %}
     <div class="analysis-container">
         <header class="page-header">
-            <h1>Doğal Afet Analizi (Yangın) 🔥</h1>
-            <p class="subtitle">Seçilen bölgede belirtilen tarihteki yangın hasarını (örneğin NBR/dNBR) analiz eder.</p>
+            <h1>Doğal Afet Analizi (Yangın)</h1>
+            <p class="subtitle">Yangından önceki ve sonraki görüntüleri karşılaştırır, yanan alanı ve yangın şiddetini gösterir.</p>
         </header>
 
         <div class="analysis-layout">
@@ -22,14 +22,14 @@
 
             <div class="control-panel">
                 <div class="card">
-                    <h2><i class="fas fa-burn"></i> Yangın Analizi Kontrolü</h2>
+                    <h2><i class="fas fa-burn"></i> Yangın Analizi</h2>
                     <form id="fire-analysis-form" class="form-stack">
                         <input type="hidden" id="bbox" name="bbox">
 
                         <div class="form-group">
-                            <label for="fire_date"><i class="fas fa-calendar-alt"></i> Yangın Görüntüleme Tarihi (YYYY-MM-DD):</label>
+                            <label for="fire_date"><i class="fas fa-calendar-alt"></i> Yangın Tarihi:</label>
                             <input type="date" id="fire_date" name="fire_date" required>
-                            <small class="help-text">Bu tarih civarındaki yangın sonrası görüntüler analiz edilecektir.</small>
+                            <small class="help-text">Bu tarihten önceki 90 gün ile sonraki 15 gün karşılaştırılır.</small>
                         </div>
 
                         <button type="submit" class="primary-action">

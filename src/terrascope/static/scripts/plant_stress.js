@@ -9,7 +9,7 @@ bindIndexForm({
         showImage('stress-map', charts.stress_map);
         showImage('chlorophyll-map', charts.chlorophyll_map);
         showImage('water-map', charts.water_map);
-        showStats('📊 Karşılaştırma İstatistikleri', [
+        showStats('Karşılaştırma İstatistikleri', [
             ['Geride Kalan Alan:', `%${stats.below_reference_percent}`, 'var(--danger-color)'],
             ['Düşük Klorofil:', `%${stats.low_chlorophyll_percent}`],
             ['Düşük Su:', `%${stats.low_water_percent}`],

@@ -17,12 +17,12 @@ vegetation, moisture, stress and change analyses for an area you draw on a map.
 | Analysis | What it does | Indices / method |
 |---|---|---|
 | **Imagery viewer** | True colour, false colour, SWIR and index visualisations for any date range | Evalscript per mode |
-| **Seasonal development** | Time series, distribution and trend of the plant cover | NDVI, EVI, max NDVI, decline detection, trend since the seasonal peak or low |
+| **Seasonal development** | Time series, distribution and trend of the plant cover | NDVI, EVI, max NDVI, marked declines, trend since the seasonal peak or low |
 | **Change detection** | Compares two periods and marks the largest declines | ΔNDVI with a fixed limit stated in the report (K-Means / Isolation Forest optional) |
 | **Chlorophyll** | Differences in canopy chlorophyll within a field | NDRE |
 | **Moisture** | Canopy water content and the places that differ most from the rest of the field | NDMI, Isolation Forest |
 | **Vegetation stress** | Places whose chlorophyll or water lags behind the field's best plants | NDRE and MSI relative to the field's 95th percentile |
-| **Parcel analysis** | Index means of a wheat, maize, sunflower or cotton parcel, with notes on reading them in its growth stage; optionally next to earlier years with the same crop | Cloud-masked 10 m cube (SCL), phenology calendar |
+| **Parcel analysis** | Index means of a wheat, maize, sunflower or cotton parcel, with notes on reading them in its growth stage. Can be listed next to earlier years with the same crop | Cloud-masked 10 m cube (SCL), phenology calendar |
 | **Difference from peak** | How far current NDVI is from the highest NDVI of an earlier period. Not a yield estimate | NDVI minus the per-pixel historical maximum |
 | **Fire damage** | Burn extent and severity after a fire date, 90 days before vs 15 days after | dNBR, USGS severity classes |
 | **Land cover change** | Bare soil, landslide, deforestation and urban green space mapping | Dedicated evalscripts |
@@ -38,7 +38,7 @@ The interface is in Turkish. Every image shows a live analysis of Sentinel-2 dat
   </tr>
   <tr>
     <td width="50%" valign="top"><img src="docs/images/fire.jpg" alt="Burn severity map of the Manavgat fire"><br><sub>Burn severity after the Manavgat fire of 28 July 2021</sub></td>
-    <td width="50%" valign="top"><img src="docs/images/parcel-risk.jpg" alt="Parcel report and moisture map"><br><sub>Parcel analysis for a sunflower scenario; the crop is chosen by the user</sub></td>
+    <td width="50%" valign="top"><img src="docs/images/parcel-risk.jpg" alt="Parcel report and moisture map"><br><sub>Parcel analysis for a sunflower scenario. The crop is chosen by the user</sub></td>
   </tr>
 </table>
 
@@ -61,33 +61,51 @@ flowchart LR
 
 The application is the `terrascope` package in `src/terrascope/`:
 
-- **`routes/`** — pages and analysis endpoints; each analysis is one registration in
+- **`routes/`**: pages and analysis endpoints. Each analysis is one registration in
   `routes/analyses.py`. Request bodies are validated with Pydantic
-  (`routes/schemas.py`); every error is returned as `{"error", "code", "details?"}` and stack
+  (`routes/schemas.py`). Every error is returned as `{"error", "code", "details?"}` and stack
   traces never leave the server (`routes/error_handlers.py`).
-- **`services/`** — analysis logic. Services raise domain errors (`utils/errors.py`) such as
+- **`services/`**: analysis logic. Services raise domain errors (`utils/errors.py`) such as
   `NoDataError` (HTTP 422) instead of returning ad-hoc error payloads.
-- **`core/`** — imagery interface and its Sentinel Hub client, raster cache and area geometry.
-- **`evalscripts/`** — Sentinel Hub evalscripts as `.js` files; adding `imagery/<mode>.js` registers a new
+- **`core/`**: imagery interface and its Sentinel Hub client, raster cache and area geometry.
+- **`evalscripts/`**: Sentinel Hub evalscripts as `.js` files. Adding `imagery/<mode>.js` registers a new
   view.
-- **`config/`** — environment profiles (`development`, `testing`, `production`), crop calendars and index
+- **`config/`**: environment profiles (`development`, `testing`, `production`), crop calendars and index
   thresholds with their sources.
 
 ## Spectral indices
 
 | Index | Formula (Sentinel-2 bands) | Used for |
 |---|---|---|
-| NDVI | (B8A − B04) / (B8A + B04) | Vegetation vigour |
-| EVI | 2.5 · (B8A − B04) / (B8A + 6·B04 − 7.5·B02 + 1) | Vigour in dense canopies |
+| NDVI | (B8A − B04) / (B8A + B04) | Vegetation cover |
+| EVI | 2.5 · (B8A − B04) / (B8A + 6·B04 − 7.5·B02 + 1) | Cover in dense canopies |
 | NDRE | (B8A − B05) / (B8A + B05) | Chlorophyll |
 | NDMI | (B8A − B11) / (B8A + B11) | Canopy water content |
-| MSI | B11 / B8A | Moisture stress |
-| NBR / dNBR | (B8A − B12) / (B8A + B12); NBR<sub>pre</sub> − NBR<sub>post</sub> | Burn severity |
+| MSI | B11 / B8A | Canopy water relative to the field |
+| NBR / dNBR | (B8A − B12) / (B8A + B12), dNBR = NBR<sub>pre</sub> − NBR<sub>post</sub> | Burn severity |
 
 Every index uses the narrow NIR band B8A. Observations flagged by the Scene Classification Layer
-(SCL) as cloud, cloud shadow, cirrus, snow or no data are discarded; each pixel then takes its most
+(SCL) as cloud, cloud shadow, cirrus, snow or no data are discarded. Each pixel then takes its most
 recent clear observation in the requested range (or the highest value, for max NDVI). Pixels
 without a clear observation are returned as missing rather than as zero.
+
+## How the measurements are kept reliable
+
+- **Clouds are missing data, not zeros.** Cloud, cloud shadow, cirrus and snow pixels are dropped before an
+  index is calculated. A field analysis returns no result when less than half of the area is clear.
+- **Only the drawn area counts.** Pixels outside the polygon never enter a mean or a chart.
+- **Bare soil is kept out.** The NDRE and moisture analyses use only pixels with an NDVI of at least 0.2, where
+  sparse vegetation starts according to the USGS.
+- **Published ranges are named.** Vegetation cover follows the
+  [USGS NDVI ranges](https://www.usgs.gov/special-topics/remote-sensing-phenology/science/ndvi-foundation-remote-sensing-phenology)
+  and burn severity follows the USGS dNBR classes (Key and Benson, 2006). The stress reference is the 95th
+  percentile of the field ([Holland and Schepers, 2013](https://doi.org/10.1007/s11119-012-9301-6)).
+- **Unsourced limits are marked.** `src/terrascope/config/thresholds.py` names the source of each limit or marks it
+  as uncalibrated. The change, stress and season reports also say which marking limit is a choice of the
+  application.
+- **No verdict without evidence.** Earlier versions gave health grades and risk levels. In a test on fields in five
+  places the same field moved between grades as the season went on. The labels mostly reflected
+  the time of the season, so they were removed.
 
 ## Getting started
 
@@ -120,7 +138,7 @@ flask --app terrascope.wsgi run --debug
 
 | Variable | Required | Description |
 |---|---|---|
-| `SH_CLIENT_ID`, `SH_CLIENT_SECRET` | no | OAuth client used for visitors without their own; leave both out to require one from each visitor |
+| `SH_CLIENT_ID`, `SH_CLIENT_SECRET` | no | OAuth client used for visitors without their own. Leave both out to require one from each visitor |
 | `SH_INSTANCE_ID` | no | Only needed for OGC services |
 | `TERRASCOPE_ENV` | no | `development` (default), `testing` or `production` |
 | `TERRASCOPE_SECRET_KEY` | in production | Flask secret key |
@@ -128,8 +146,8 @@ flask --app terrascope.wsgi run --debug
 | `TERRASCOPE_CORS_ORIGINS` | no | Comma-separated origins allowed to call the API |
 | `TERRASCOPE_CACHE_DIR` | no | Raster cache directory (default `.cache/rasters`) |
 | `TERRASCOPE_CACHE_MAX_MB` | no | Raster cache size limit in MB (default 512, `0` disables it) |
-| `TERRASCOPE_RATE_LIMIT` | no | Analyses per visitor address (`10 per minute; 60 per hour` in production, off elsewhere; `0` disables it) |
-| `TERRASCOPE_DAILY_UNITS` | no | Estimated Sentinel Hub processing units spent per UTC day (1000 in production, off elsewhere; `0` disables it) |
+| `TERRASCOPE_RATE_LIMIT` | no | Analyses per visitor address (`10 per minute; 60 per hour` in production, off elsewhere, `0` disables it) |
+| `TERRASCOPE_DAILY_UNITS` | no | Estimated Sentinel Hub processing units spent per UTC day (1000 in production, off elsewhere, `0` disables it) |
 | `TERRASCOPE_PROXY_COUNT` | no | Trusted reverse proxies in front of the application (default 0) |
 
 Rasters are cached on disk, so repeating an analysis sends no new Sentinel Hub request. Results for
@@ -138,7 +156,7 @@ windows that ended within the last 10 days expire after 6 hours, because new sce
 ### Credentials and examples
 
 Visitors can enter their own Sentinel Hub OAuth client with the key button. The
-browser keeps it until the tab is closed and sends it with each analysis; the server uses it for that
+browser keeps it until the tab is closed and sends it with each analysis. The server uses it for that
 request only and neither stores nor logs it. Every analysis page also has a ready-made example that runs
 the same code on recorded imagery and needs no credentials. `python tools/record_samples.py` records it again.
 
@@ -217,7 +235,7 @@ make format     # apply ruff formatting
 pre-commit install
 ```
 
-Tests do not call Sentinel Hub; external requests are replaced with fakes. CI runs the same
+Tests do not call Sentinel Hub. External requests are replaced with fakes. CI runs the same
 checks on every push and pull request.
 
 ## Data
@@ -233,15 +251,15 @@ agronomic advice:
 
 - Vegetation stress compares a field with itself: it needs a single crop per drawing, misses problems
   that affect the whole field evenly and does not identify causes.
-- Most stress and nitrogen thresholds are **uncalibrated** working values. `src/terrascope/config/thresholds.py`
-  names the published source of each one or marks it as uncalibrated.
-- Time series are built from one Process API request per window, sent concurrently; a full
+- The limits for marking stress and NDVI declines are **uncalibrated**. They show where to look first, not
+  whether a crop is in trouble.
+- Time series are built from one Process API request per window, sent concurrently. A full
   season takes about 10 seconds for a single field and about a minute at the area limit.
 - Parcel analysis reports measured values, not a risk score: no suitable published limits were found.
   Growth stages come from a general crop calendar, not from the field.
 - Earlier years are compared only when the user says the field held the same crop. The values are listed
   without a rating: at most a few years are comparable, and weather and sowing dates differ.
-- Rasters are sampled at 10 m up to 1,024 px per side; larger areas are sampled more coarsely.
+- Rasters are sampled at 10 m up to 1,024 px per side. Larger areas are sampled more coarsely.
 
 ## Roadmap
 
@@ -257,7 +275,7 @@ agronomic advice:
   (© OpenStreetMap contributors).
 - Most scripts in `src/terrascope/evalscripts/imagery/` are adapted from the
   [Sentinel Hub custom scripts](https://custom-scripts.sentinel-hub.com/) collection
-  (CC BY-SA 4.0); each adapted file names its source.
+  (CC BY-SA 4.0). Each adapted file names its source.
 
 ## License
 

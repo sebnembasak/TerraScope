@@ -8,7 +8,7 @@ bindIndexForm({
     onResult: ({ stats, charts, commentary }) => {
         showImage('ndmi-heatmap', charts.ndmi_heatmap);
         showImage('anomaly-heatmap', charts.anomaly_heatmap);
-        showStats('📊 Nicel İstatistikler', [
+        showStats('Nicel İstatistikler', [
             ['Ortalama NDMI:', stats.mean_ndmi, 'var(--primary-color)'],
             ['Standart Sapma:', stats.std_ndmi],
             ['Bitkili Alan Oranı:', `%${stats.vegetated_percent}`],

@@ -60,9 +60,9 @@ def _analysis[ServiceT: BaseAnalysisService, RequestT: AnalysisRequest, ResultT]
 
     Args:
         name: URL path and endpoint name.
-        service: Analysis class; the decorated function receives an instance of it.
+        service: Analysis class. The decorated function receives an instance of it.
         page: Template of the page.
-        schema: Request schema; the decorated function receives a validated instance.
+        schema: Request schema. The decorated function receives a validated instance.
         respond: Turns the result into the response body.
     """
 

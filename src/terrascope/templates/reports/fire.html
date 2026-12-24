@@ -1,7 +1,7 @@
 {% from "reports/_macros.html" import chart, day %}
 <h3>Yangın Analizi</h3>
-<p>Yangın öncesi: {{ day(stats.pre_fire.start) }} – {{ day(stats.pre_fire.end) }} ·
-   Yangın sonrası: {{ day(stats.post_fire.start) }} – {{ day(stats.post_fire.end) }}</p>
+<p>Yangın öncesi: {{ day(stats.pre_fire.start) }} ile {{ day(stats.pre_fire.end) }} arası<br>
+   Yangın sonrası: {{ day(stats.post_fire.start) }} ile {{ day(stats.post_fire.end) }} arası</p>
 
 <h4>Yangın Şiddeti</h4>
 {{ chart(charts.severity, "Yangın şiddeti haritası") }}
@@ -15,6 +15,8 @@
     </tr>
     {% endfor %}
 </table>
+
+<p class="report-note">Şiddet sınıfları USGS'in dNBR aralıklarıdır (Key ve Benson, 2006). Aralıklar bitki örtüsüne ve bölgeye göre değişebilir, kesin şiddet için saha gözlemi gerekir.</p>
 
 <h4>dNBR Haritası</h4>
 {{ chart(charts.dnbr, "dNBR haritası") }}

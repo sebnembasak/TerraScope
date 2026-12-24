@@ -7,7 +7,7 @@ bindIndexForm({
     parameters: () => fieldValues('start_date', 'end_date'),
     onResult: ({ stats, charts, commentary }) => {
         showImage('ndre-heatmap', charts.ndre_heatmap);
-        showStats('📊 Nicel İstatistikler', [
+        showStats('Nicel İstatistikler', [
             ['Ortalama NDRE:', stats.mean_ndre, 'var(--primary-color)'],
             ['Maksimum NDRE:', stats.max_ndre],
             ['Minimum NDRE:', stats.min_ndre],

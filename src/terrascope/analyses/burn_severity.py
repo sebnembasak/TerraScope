@@ -40,7 +40,7 @@ _INNER_BOUNDS = np.array([c.lower for c in SEVERITY_CLASSES[1:]])
 
 @dataclass(frozen=True)
 class SeveritySummary:
-    """Pixel shares of a dNBR map; shares are relative to the valid (clear) pixels."""
+    """Pixel shares of a dNBR map. Shares are relative to the valid (clear) pixels."""
 
     valid_fraction: float
     burned_fraction: float
@@ -48,7 +48,7 @@ class SeveritySummary:
 
 
 def classify(dnbr: npt.ArrayLike) -> np.ndarray:
-    """Map dNBR values to indices into :data:`SEVERITY_CLASSES`; NaN stays NaN."""
+    """Map dNBR values to indices into :data:`SEVERITY_CLASSES`. NaN stays NaN."""
     values = np.asarray(dnbr, dtype=np.float64)
     classes = np.digitize(values, _INNER_BOUNDS).astype(np.float64)
     classes[~np.isfinite(values)] = np.nan

@@ -15,13 +15,13 @@ class IndexClass(NamedTuple):
 
 
 # USGS, "NDVI, the Foundation for Remote Sensing Phenology": sparse vegetation starts at about
-# 0.2; 0.1 or less is barren rock, sand or snow.
+# 0.2, and 0.1 or less is barren rock, sand or snow.
 VEGETATION_NDVI = 0.20
 
 # USGS (see above): barren up to 0.1, sparse 0.2-0.5, dense or peak-stage 0.6-0.9. The source leaves
 # two gaps, so they are shown as transitions instead of being given to a neighbour.
 NDVI_CLASSES = (
-    IndexClass("Çıplak alan (kaya, kum veya kar)", 0.1),
+    IndexClass("Çıplak kaya, kum veya kar", 0.1),
     IndexClass("Çıplak ile seyrek arası", 0.2),
     IndexClass("Seyrek bitki örtüsü", 0.5),
     IndexClass("Seyrek ile yoğun arası", 0.6),

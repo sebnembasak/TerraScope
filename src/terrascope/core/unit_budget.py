@@ -11,7 +11,7 @@ from terrascope.utils.errors import QuotaExceededError
 
 _BANDS = re.compile(r"\b(?:B0[1-9]|B1[0-2]|B8A|SCL|CLM|CLP)\b")
 
-# One unit covers 512 x 512 px, three bands and one acquisition; no request counts as less than
+# One unit covers 512 x 512 px, three bands and one acquisition. No request counts as less than
 # a hundredth of that area, and 32-bit output doubles the cost.
 _UNIT_PIXELS = 512 * 512
 _MIN_AREA_FACTOR = 0.01
@@ -49,7 +49,7 @@ class UnitBudget:
         """Reserve ``units`` of today's budget.
 
         Raises:
-            QuotaExceededError: If they do not fit; nothing is reserved then.
+            QuotaExceededError: If they do not fit. Nothing is reserved then.
         """
         if units > self._daily_units:
             raise QuotaExceededError(

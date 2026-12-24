@@ -25,7 +25,7 @@ def configure_logging(level: str = "INFO") -> None:
                 }
             },
             "root": {"level": level.upper(), "handlers": ["console"]},
-            # Third-party clients are chatty at DEBUG; the OAuth libraries also log access
+            # Third-party clients are chatty at DEBUG. The OAuth libraries also log access
             # tokens at that level, so they are capped regardless of the root level.
             "loggers": {
                 "urllib3": {"level": "WARNING"},

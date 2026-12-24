@@ -2,7 +2,7 @@
 // Monthly cloud-free composite that picks the best date per pixel from band ratios.
 //
 // Adapted from the Sentinel Hub custom scripts collection (https://custom-scripts.sentinel-hub.com/,
-// CC BY-SA 4.0); author Nicolas Karasiak, building on work by Pierre Markuse and
+// CC BY-SA 4.0). Author Nicolas Karasiak, building on work by Pierre Markuse and
 // Harel Dan.
 
 /*

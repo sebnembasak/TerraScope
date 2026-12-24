@@ -52,7 +52,7 @@ def relative_levels(ndre: np.ndarray, msi: np.ndarray) -> tuple[np.ndarray, np.n
     hold more water, so its ratio is inverted.
 
     Args:
-        ndre: NDRE of the assessed pixels; NaN elsewhere.
+        ndre: NDRE of the assessed pixels. NaN elsewhere.
         msi: MSI of the same pixels.
     """
     best_ndre = np.nanpercentile(ndre, STRESS_REFERENCE_PERCENTILE)
@@ -63,7 +63,7 @@ def relative_levels(ndre: np.ndarray, msi: np.ndarray) -> tuple[np.ndarray, np.n
 def generate_stress_commentary(stats: PlantStressStats, date_range: str) -> str:
     """Describe the lagging places and what to check there."""
     lines = [
-        f"🌿 Bitki Stresi Özeti ({date_range})",
+        f"Bitki Stresi Özeti ({date_range})",
         "",
         f"Tarlanın en iyi bitkilerine göre geride kalan alan: %{stats.below_reference_percent:.0f}",
         f"Düşük klorofil: %{stats.low_chlorophyll_percent:.0f}",
@@ -93,6 +93,10 @@ def generate_stress_commentary(stats: PlantStressStats, date_range: str) -> str:
         "Bu analiz tarlayı kendi içinde karşılaştırır. Tek ürünlü tek bir tarla çizin: farklı "
         "ürünler veya gelişim dönemleri stres gibi görünür. Tarlanın tamamını eşit etkileyen bir "
         "sorun ise burada görünmez. Sonuç nedeni göstermez ve hastalık teşhisi değildir.",
+        "",
+        f"Referans, tarladaki değerlerin %{STRESS_REFERENCE_PERCENTILE}'lik dilimidir (Holland ve "
+        f"Schepers, 2013). Referansın %{STRESS_LEVEL_PERCENT} düzeyinin altı işaretlenir. Bu "
+        "ikinci sınır uygulamanın seçimidir.",
         "",
         f"Not: {APPROXIMATE_NOTICE}",
     ]

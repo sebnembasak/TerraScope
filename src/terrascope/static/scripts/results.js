@@ -45,7 +45,7 @@ export function showImage(id, base64Png) {
 /**
  * Fill the statistics table of an index analysis page.
  *
- * Each row is `[label, value, color]`; rows with a colour are emphasised.
+ * Each row is `[label, value, color]`. Rows with a colour are emphasised.
  */
 export function showStats(title, rows) {
     const heading = document.createElement('h3');

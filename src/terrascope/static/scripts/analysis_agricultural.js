@@ -13,7 +13,7 @@ const analysisResults = document.getElementById('analysis-results');
 /** Request the advanced analysis and show its report and maps. */
 function analyze(button, request) {
     return withBusyButton(button, 'Analiz Ediliyor...', async () => {
-        showMessage(analysisResults, 'Gelişmiş analiz yürütülüyor, lütfen bekleyiniz...', { busy: true });
+        showMessage(analysisResults, 'Analiz yürütülüyor, lütfen bekleyiniz...', { busy: true });
         try {
             const data = await request();
             if (data.request) {

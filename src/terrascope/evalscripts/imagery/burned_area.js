@@ -2,7 +2,7 @@
 // Burned area detection: burnt pixels in red over a true-colour image.
 //
 // Adapted from the Sentinel Hub custom scripts collection (https://custom-scripts.sentinel-hub.com/,
-// CC BY-SA 4.0); author Monja Šebela.
+// CC BY-SA 4.0). Author Monja Šebela.
 
 // Burned area detection
 // Author: Monja B. Šebela

@@ -39,7 +39,7 @@ _DETECTORS: dict[str, _Detector] = {
 
 @dataclass(frozen=True)
 class ChangeStats:
-    """NDVI change in index units; percentages refer to the valid pixels."""
+    """NDVI change in index units. Percentages refer to the valid pixels."""
 
     mean_difference: float
     std_difference: float
@@ -67,7 +67,7 @@ def _difference_map(earlier: np.ndarray, later: np.ndarray) -> np.ndarray:
     if earlier.size == 0 or later.size == 0:
         raise NoDataError()
     if earlier.shape != later.shape:
-        raise NoDataError("İki dönemin uydu görüntüleri aynı boyutta değil; analiz yapılamadı.")
+        raise NoDataError("İki dönemin uydu görüntüleri aynı boyutta değil, analiz yapılamadı.")
 
     diff = np.asarray(later, dtype=np.float64) - np.asarray(earlier, dtype=np.float64)
     diff[~np.isfinite(diff)] = np.nan
@@ -79,7 +79,7 @@ def _mean_or_zero(values: np.ndarray) -> float:
 
 
 def compute_change_stats(diff_map: np.ndarray, anomaly_mask: np.ndarray) -> ChangeStats:
-    """Summarise a difference map; every value is finite.
+    """Summarise a difference map. Every value is finite.
 
     Args:
         diff_map: NDVI difference map with NaN for invalid pixels.
@@ -109,7 +109,7 @@ def _describe_marked_area(method: str, marked_percent: float) -> str:
     if method == "isoforest":
         return (
             f"En uç düşüş olarak işaretlenen alan: %{marked_percent:.2f}. Bu oranı seçtiğiniz "
-            "hassasiyet belirler, tarlanın durumunu göstermez."
+            "oran belirler, tarlanın durumunu göstermez."
         )
     if method == "kmeans":
         return (
@@ -132,7 +132,7 @@ def generate_commentary(stats: ChangeStats, method: str, start_date: str, end_da
         Multi-line commentary text.
     """
     lines = [
-        f"📊 NDVI Değişim Özeti ({start_date} - {end_date})",
+        f"NDVI Değişim Özeti ({start_date} - {end_date})",
         "",
         f"Ortalama değişim: {stats.mean_difference:+.2f}",
         _describe_marked_area(method, stats.anomaly_ratio_percent),

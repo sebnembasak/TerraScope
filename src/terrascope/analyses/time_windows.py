@@ -23,7 +23,7 @@ def series_windows(
 ) -> list[tuple[date, date]]:
     """Split an inclusive date range into contiguous composite windows.
 
-    The range yields as many windows as fit at ``min_days`` each, capped at ``max_points``; a
+    The range yields as many windows as fit at ``min_days`` each, capped at ``max_points``. A
     range shorter than ``min_days`` yields a single window. Leftover days are spread over the
     earliest windows.
 

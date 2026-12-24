@@ -18,7 +18,7 @@ def is_mostly_clear(index_2d: np.ndarray, inside_fraction: float = 1.0) -> bool:
     """Tell whether at least half of the area has valid pixels.
 
     Args:
-        index_2d: Index raster; pixels outside the area or under clouds are NaN.
+        index_2d: Index raster. Pixels outside the area or under clouds are NaN.
         inside_fraction: Share of the raster covered by the area of interest.
     """
     if index_2d.size == 0:
@@ -32,7 +32,7 @@ def require_mostly_clear(
     """Reject a raster that clouds hide too much of to describe ``area``.
 
     Args:
-        index_2d: Index raster; pixels outside the area or under clouds are NaN.
+        index_2d: Index raster. Pixels outside the area or under clouds are NaN.
         area: Area of interest.
         message: Error shown to the user.
 

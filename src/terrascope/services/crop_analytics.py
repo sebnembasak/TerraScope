@@ -19,11 +19,11 @@ from terrascope.utils.errors import InvalidRequestError
 INDICES = ("ndvi", "ndre", "ndmi")
 
 _EARLY_CANOPY = (
-    "Bitkiler bu dönemde toprağı henüz tam örtmez; indeksler bitki sağlığı kadar ekim tarihine "
+    "Bitkiler bu dönemde toprağı henüz tam örtmez. İndeksler bitki sağlığı kadar ekim tarihine "
     "ve sıra aralığına da bağlıdır. Haritada düşük kalan yerlerde bitki çıkışını kontrol edin."
 )
 _NATURAL_DRYING = (
-    "Bitki bu dönemde doğal olarak kurur ve indeksler düşer; düşük değerler tek başına sorun "
+    "Bitki bu dönemde doğal olarak kurur ve indeksler düşer. Düşük değerler tek başına sorun "
     "göstermez. Beklenenden erken kuruma görürseniz sahada kontrol edin."
 )
 
@@ -34,7 +34,7 @@ _LEAF_FALL = (
 )
 _WATER_SENSITIVE = (
     "Bitki bu dönemde susuzluğa duyarlıdır. NDMI hem bitkinin su içeriğinden hem de örtünün "
-    "sıklığından etkilenir; düşük kalan yerlerde toprak nemini sahada kontrol edin."
+    "sıklığından etkilenir. Düşük kalan yerlerde toprak nemini sahada kontrol edin."
 )
 _OFF_SEASON = (
     "Analiz tarihi bu ürünün gelişim dönemlerinin dışında. Değerler çıplak toprağı, anızı veya "
@@ -70,7 +70,7 @@ CROP_GUIDES: Mapping[str, CropGuide] = {
             "tillering": _EARLY_CANOPY,
             "flowering": (
                 "Sapa kalkma ve çiçeklenme verim için belirleyici bir dönemdir. Düşük NDVI'ın "
-                "nedeni susuzluk, besin eksikliği, hastalık veya seyrek ekim olabilir; haritada "
+                "nedeni susuzluk, besin eksikliği, hastalık veya seyrek ekim olabilir. Haritada "
                 "düşük kalan yerleri sahada kontrol edin."
             ),
             "ripening": _NATURAL_DRYING,
@@ -117,7 +117,7 @@ def growth_stage(crop_type: str, day: date) -> str:
 
 
 def index_means(rasters: Mapping[str, np.ndarray]) -> dict[str, float | None]:
-    """Average each of :data:`INDICES`; the mean is ``None`` when the index has no clear pixel."""
+    """Average each of :data:`INDICES`. The mean is ``None`` when the index has no clear pixel."""
     return {
         index: float(np.nanmean(rasters[index])) if np.isfinite(rasters[index]).any() else None
         for index in INDICES
@@ -129,7 +129,7 @@ def observe_crop(crop_type: str, rasters: Mapping[str, np.ndarray], day: date) -
 
     Args:
         crop_type: Key of :data:`CROP_GUIDES`.
-        rasters: Rasters of :data:`INDICES` by name; NaN marks pixels without a clear observation.
+        rasters: Rasters of :data:`INDICES` by name. NaN marks pixels without a clear observation.
         day: Date that decides the growth stage.
 
     Raises:

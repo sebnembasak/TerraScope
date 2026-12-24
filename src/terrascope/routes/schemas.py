@@ -12,7 +12,7 @@ from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, Fie
 from terrascope.core.area import AreaOfInterest
 from terrascope.utils.errors import InvalidRequestError
 
-# Sentinel-2A launch date; earlier requests can never return imagery.
+# Sentinel-2A launch date. Earlier requests can never return imagery.
 SENTINEL2_FIRST_DATE = date(2015, 6, 23)
 
 # Sentinel Hub serves the L2A product worldwide from January 2017.
@@ -50,7 +50,7 @@ def _check_bbox(bbox: tuple[float, float, float, float]) -> tuple[float, float, 
         raise ValueError("enlemler [-90, 90] aralığında ve min < max olmalı")
     area = approximate_area_km2(bbox)
     if area > MAX_AREA_KM2:
-        raise ValueError(f"alan {area:.0f} km²; en fazla {MAX_AREA_KM2:.0f} km² seçilebilir")
+        raise ValueError(f"alan {area:.0f} km², en fazla {MAX_AREA_KM2:.0f} km² seçilebilir")
     return bbox
 
 

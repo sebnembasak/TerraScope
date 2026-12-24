@@ -29,8 +29,8 @@ def create_app(
 
     Args:
         overrides: Settings applied on top of the selected profile.
-        env: Profile name; defaults to the ``TERRASCOPE_ENV`` environment variable.
-        imagery: Source of satellite rasters; defaults to Sentinel Hub.
+        env: Profile name. Defaults to the ``TERRASCOPE_ENV`` environment variable.
+        imagery: Source of satellite rasters. Defaults to Sentinel Hub.
 
     Returns:
         The configured Flask application.

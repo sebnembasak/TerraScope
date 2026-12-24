@@ -52,7 +52,7 @@ class ImageryRecorder:
         return cubes
 
     def save(self, path: Path) -> None:
-        """Write the rasters; half precision keeps three decimals of an index."""
+        """Write the rasters. Half precision keeps three decimals of an index."""
         np.savez_compressed(
             path,
             allow_pickle=False,

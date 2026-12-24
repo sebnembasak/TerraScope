@@ -1,6 +1,6 @@
 """Record the rasters behind the example analyses with the credentials from ``.env``.
 
-Usage: ``python tools/record_samples.py [analysis ...]``; without arguments, all of them.
+Usage: ``python tools/record_samples.py [analysis ...]``. Without arguments, all of them.
 """
 
 from __future__ import annotations

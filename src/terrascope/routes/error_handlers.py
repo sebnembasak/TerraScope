@@ -90,12 +90,12 @@ def _handle_validation_error(error: ValidationError) -> tuple[Response, int]:
         described = _describe(item)
         if described not in details:
             details.append(described)
-    summary = "; ".join(
+    summary = ", ".join(
         f"{item['field']}: {item['message']}" if item["field"] else item["message"]
         for item in details
     )
     logger.info("%s %s -> invalid payload: %s", request.method, request.path, summary)
-    return _json_error(InvalidRequestError(f"Geçersiz istek — {summary}."), details)
+    return _json_error(InvalidRequestError(f"Geçersiz istek: {summary}."), details)
 
 
 def _handle_upstream_error(error: DownloadFailedException) -> tuple[Response, int]:

@@ -129,5 +129,5 @@ def test_optional_methods_ignore_improvement(run: Callable, method: str) -> None
 def test_sensitivity_based_share_is_not_presented_as_a_finding(run: Callable) -> None:
     commentary = run(_baseline(), _baseline() - 0.5, method="isoforest").commentary
 
-    assert "seçtiğiniz hassasiyet belirler" in commentary
+    assert "seçtiğiniz oran belirler" in commentary
     assert "0.15" not in commentary

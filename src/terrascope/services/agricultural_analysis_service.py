@@ -28,7 +28,7 @@ MIN_SERIES_POINTS = 2
 
 @dataclass(frozen=True)
 class ClassShare:
-    """Share of the clear pixels in ``(lower, upper]``; the lowest class has no lower bound."""
+    """Share of the clear pixels in ``(lower, upper]``. The lowest class has no lower bound."""
 
     label: str
     lower: float | None
@@ -49,7 +49,7 @@ class IndexSummary:
 
 @dataclass(frozen=True)
 class PeriodMean:
-    """Area means of the window ending on ``end``; ``None`` when clouds hide most of it."""
+    """Area means of the window ending on ``end``. ``None`` when clouds hide most of it."""
 
     end: date
     ndvi: float | None
@@ -76,7 +76,7 @@ class NdviTrend:
 
 @dataclass(frozen=True)
 class AgriculturalStats:
-    """Season overview; the NDVI and EVI summaries describe the clear window ending on
+    """Season overview. The NDVI and EVI summaries describe the clear window ending on
     ``latest_clear_end``."""
 
     periods: tuple[PeriodMean, ...]
@@ -94,7 +94,7 @@ def _clear_mean(index_2d: np.ndarray, inside_fraction: float = 1.0) -> float:
     """Mean of the clear pixels, or NaN when clouds hide most of the area.
 
     Args:
-        index_2d: Index raster; pixels outside the area or under clouds are NaN.
+        index_2d: Index raster. Pixels outside the area or under clouds are NaN.
         inside_fraction: Share of the raster covered by the area of interest.
     """
     if not is_mostly_clear(index_2d, inside_fraction):
@@ -129,19 +129,19 @@ def summarize_index(index_2d: np.ndarray, classes: Sequence[IndexClass] = ()) ->
 
 def _describe_trend(trend: NdviTrend | None, clear_periods: int) -> str:
     if clear_periods < MIN_SERIES_POINTS:
-        return "☁️ Eğilim için en az iki bulutsuz dönem gerekir. Tarih aralığını genişletin."
+        return "Eğilim için en az iki bulutsuz dönem gerekir. Tarih aralığını genişletin."
     if trend is None:
-        return "↔️ NDVI, analiz süresince belirgin bir artış veya düşüş eğilimi göstermiyor."
+        return "NDVI, analiz süresince belirgin bir artış veya düşüş eğilimi göstermiyor."
 
     since = f"{trend.start:%d.%m.%Y} tarihinde biten dönemde"
     if trend.end_ndvi < trend.start_ndvi:
         return (
-            f"📉 NDVI, {since} en yüksek değerindeydi ({trend.start_ndvi:.2f}). Sonra "
+            f"NDVI, {since} en yüksek değerindeydi ({trend.start_ndvi:.2f}). Sonra "
             f"{trend.end_ndvi:.2f} değerine düştü. Olgunlaşma ve hasat döneminde beklenir. Bu "
             "dönemde değilseniz sahada kontrol edin."
         )
     rise = (
-        f"📈 NDVI, {since} en düşük değerindeydi ({trend.start_ndvi:.2f}). Sonra "
+        f"NDVI, {since} en düşük değerindeydi ({trend.start_ndvi:.2f}). Sonra "
         f"{trend.end_ndvi:.2f} değerine yükseldi."
     )
     # Bare soil and water also fluctuate, which says nothing about plants.
@@ -156,7 +156,7 @@ def build_findings(
     """Describe the NDVI trend and the area without vegetation, without rating either."""
     return (
         _describe_trend(trend, clear_periods),
-        f"🔎 Alanın %{unvegetated_percent:.1f} kadarında NDVI {VEGETATION_NDVI:.1f} veya altında, "
+        f"Alanın %{unvegetated_percent:.1f} kadarında NDVI {VEGETATION_NDVI:.1f} veya altında, "
         "yani belirgin bir bitki örtüsü yok. Ekim öncesinde, hasattan sonra ve nadasta beklenir.",
     )
 

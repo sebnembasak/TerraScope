@@ -1,7 +1,7 @@
 // Green City Index: highlights vegetation in green over a greyscale image.
 //
 // Adapted from the Sentinel Hub custom scripts collection (https://custom-scripts.sentinel-hub.com/,
-// CC BY-SA 4.0); author Carlos Bentes.
+// CC BY-SA 4.0). Author Carlos Bentes.
 
 /*
 Author of the script: Carlos Bentes
