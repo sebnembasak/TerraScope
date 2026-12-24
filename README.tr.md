@@ -27,6 +27,9 @@ TerraScope, Sentinel-2 L2A görüntülerini Sentinel Hub Process API üzerinden 
 | **Yangın hasarı** | Yangın tarihinden sonra yanan alan ve şiddeti, 90 gün öncesi ile 15 gün sonrası | dNBR, USGS şiddet sınıfları |
 | **Arazi örtüsü değişimi** | Çıplak toprak, heyelan izi ve kentsel yeşil alan görünümleri. Orman kaybı bir önceki yılın aynı dönemiyle karşılaştırılarak ölçülür | Özel evalscript'ler, max NDVI farkı |
 
+Her sonuç PDF rapor, QGIS gibi yazılımlar için WGS84 koordinatlı GeoTIFF haritaları ve çizilen sınır ile ölçülen
+değerleri içeren GeoJSON dosyası olarak indirilebilir.
+
 ## Ekran görüntüleri
 
 Görüntülerin hepsi Sentinel-2 verisiyle yapılmış gerçek analizlerdir.
@@ -69,6 +72,7 @@ Uygulama, `src/terrascope/` içindeki `terrascope` paketidir:
   `NoDataError` (HTTP 422) gibi alan hataları fırlatır (`utils/errors.py`).
 - **`core/`**: görüntü kaynağı arayüzü ve Sentinel Hub istemcisi, görüntü önbelleği ve alan
   geometrisi.
+- **`exports/`**: sayfadakiyle aynı sonuçlardan üretilen PDF raporları ve GeoTIFF haritaları.
 - **`evalscripts/`**: `.js` dosyaları halinde Sentinel Hub evalscript'leri. `imagery/<mod>.js` eklemek
   yeni bir görünüm tanımlar.
 - **`config/`**: ortam profilleri (`development`, `testing`, `production`), ürün takvimleri ve kaynaklarıyla
@@ -191,6 +195,9 @@ Anahtar isteğe bağlı başlıklarla gönderilir: `X-Sentinel-Client-Id` ve
 `X-Sentinel-Client-Secret`. `POST /<analiz>/sample` hazır örneği döner, `POST /credentials/check`
 anahtarı dener.
 
+`POST /<analiz>/pdf` ve `POST /<analiz>/geotiff` aynı gövdeyi alır, raporu PDF olarak veya haritaları GeoTIFF
+içeren bir ZIP dosyası olarak döner. Aynı analiz daha önce yapıldıysa görüntüler önbellekten gelir.
+
 Yanıttaki her harita `layers` içinde `title`, `legend` ve `image` alanlarıyla da yer alır. `image`, alanın
 sınırlayıcı kutusunu tam kaplayan ve veri olmayan yerleri saydam bırakan bir PNG'dir.
 
@@ -231,13 +238,18 @@ TerraScope aktif olarak geliştiriliyor. Sonuçlar tarımsal tavsiye değil, kar
 - Bitki stresi analizi tarlayı kendi içinde karşılaştırır: her çizimde tek ürün olmalıdır, tarlanın
   tamamını eşit etkileyen sorunları göremez ve nedeni göstermez.
 - Stres ve NDVI düşüşü işaretleme sınırları **kalibre edilmemiştir**. Önce nereye bakılacağını gösterir,
-  bitkide sorun olup olmadığını göstermez.
+  bitkide sorun olup olmadığını göstermez. Stres raporu iki farklı sınırla işaretlenen alanı da verir, çünkü
+  oran seçilen sınıra çok bağlıdır.
+- Çıplak toprak, heyelan ve yeşil alan haritaları saha doğrulaması olmayan görselleştirmelerdir. Orman kaybı
+  sınırları da doğrulama vermeyen açık bir betikten alınmıştır.
 - Zaman serileri her pencere için ayrı bir Process API isteğiyle, eşzamanlı olarak oluşturuluyor.
   Tam bir sezon tek bir tarla için yaklaşık 10 saniye, alan sınırında yaklaşık bir dakika sürüyor.
 - Parsel analizi risk skoru değil, ölçülen değerleri verir: uygun, yayımlanmış bir sınır değer
   bulunamadı. Gelişim dönemi tarladan değil, genel ürün takviminden alınır.
 - Önceki yıllarla karşılaştırma, yalnızca kullanıcı tarlada aynı ürünün ekili olduğunu söylerse yapılır.
   Değerler yorumsuz listelenir: karşılaştırılabilir yıl sayısı azdır, hava ve ekim tarihi yıldan yıla değişir.
+- Bütün indeksler doğal çözünürlüğü 20 m olan B8A bandını kullanır. Görüntüler 10 m aralıkla örneklense de
+  20 m'den küçük ayrıntılar seçilemez.
 - Görüntüler kenar başına 1.024 piksele kadar 10 m çözünürlükte örnekleniyor. Daha büyük alanlarda
   çözünürlük düşüyor.
 

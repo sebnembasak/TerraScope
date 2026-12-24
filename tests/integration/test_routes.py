@@ -285,3 +285,15 @@ def test_reports_return_the_same_maps_as_layers(client: FlaskClient, imagery: An
 
     assert [layer["legend"] is None for layer in body["layers"]] == [False, False, True]
     assert not any(layer["image"] in body["report_html"] for layer in body["layers"])
+
+
+@pytest.mark.parametrize("kind", ["pdf", "geotiff"])
+def test_downloads_validate_the_request(client, kind):
+    response = client.post(f"/ndre_analysis/{kind}", json={})
+
+    assert response.status_code == 400
+    assert response.get_json()["code"] == "INVALID_REQUEST"
+
+
+def test_unknown_download_format_is_not_found(client):
+    assert client.post("/ndre_analysis/docx", json={}).status_code == 404

@@ -13,6 +13,7 @@ from flask import Blueprint, jsonify, render_template
 from flask.typing import ResponseReturnValue
 
 from terrascope.core.recorded_imagery import RecordedImagery
+from terrascope.routes.exports import export_response
 from terrascope.routes.imagery import current_imagery
 from terrascope.routes.reports import commented_payload, report_payload
 from terrascope.routes.schemas import (
@@ -45,7 +46,11 @@ from terrascope.services.results import AnalysisResult, CommentedResult
 bp = Blueprint("analyses", __name__)
 
 
-def _analysis[ServiceT: BaseAnalysisService, RequestT: AnalysisRequest, ResultT](
+def _analysis[
+    ServiceT: BaseAnalysisService,
+    RequestT: AnalysisRequest,
+    ResultT: AnalysisResult[Any],
+](
     name: str,
     service: type[ServiceT],
     *,
@@ -56,7 +61,9 @@ def _analysis[ServiceT: BaseAnalysisService, RequestT: AnalysisRequest, ResultT]
     """Register the decorated function as the analysis served at ``/<name>``.
 
     The endpoints are ``analyses.<name>_page`` for the page, ``analyses.<name>`` for the result and
-    ``analyses.<name>_sample`` for the result of the ready-made example.
+    ``analyses.<name>_sample`` for the result of the ready-made example. ``/pdf`` or ``/geotiff``
+    after either URL returns the same outcome as a file. The rasters come from the cache, so a
+    download right after the analysis spends no further units.
 
     Args:
         name: URL path and endpoint name.
@@ -82,9 +89,26 @@ def _analysis[ServiceT: BaseAnalysisService, RequestT: AnalysisRequest, ResultT]
             result = run(service(imagery), schema.model_validate(sample))
             return jsonify({**respond(result), "request": sample})
 
+        def export(kind: str) -> ResponseReturnValue:
+            params = parse_body(schema)
+            result = run(service(current_imagery()), params)
+            return export_response(kind, name, params, result, respond(result))
+
+        def export_sample(kind: str) -> ResponseReturnValue:
+            params = schema.model_validate(SAMPLE_REQUESTS[name])
+            result = run(service(RecordedImagery(recording_path(name))), params)
+            return export_response(kind, name, params, result, respond(result))
+
         bp.add_url_rule(f"/{name}", f"{name}_page", show_page, methods=["GET"])
         bp.add_url_rule(f"/{name}", name, analyse, methods=["POST"])
         bp.add_url_rule(f"/{name}/sample", f"{name}_sample", show_sample, methods=["POST"])
+        for url, view in ((f"/{name}", export), (f"/{name}/sample", export_sample)):
+            bp.add_url_rule(
+                f"{url}/<any(pdf, geotiff):kind>",
+                f"{name}_{view.__name__}",
+                view,
+                methods=["POST"],
+            )
         return run
 
     return register

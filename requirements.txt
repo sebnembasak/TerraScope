@@ -11,3 +11,4 @@ scikit-learn==1.10.0
 scipy==1.17.1
 sentinelhub==3.12.1
 shapely==2.2.0
+tifffile==2026.3.3

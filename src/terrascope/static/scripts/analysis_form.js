@@ -1,4 +1,5 @@
 import { postJSON } from './api.js';
+import { clearDownloads, offerDownloads } from './downloads.js';
 import { clearLayers, drawArea, selectedArea, showLayers } from './map.js';
 import { clearResults, showMessage, showReport, withBusyButton } from './results.js';
 
@@ -29,7 +30,7 @@ export function fillRequest({ geometry, ...fields }) {
 /**
  * Bind the two ways to run an analysis: submitting the form sends the drawn area with the form's
  * parameters, and the example button requests the ready-made example. The returned map layers are
- * shown on the map.
+ * shown on the map and its files are offered for download.
  *
  * @param {HTMLFormElement} form
  * @param {object} options
@@ -37,7 +38,7 @@ export function fillRequest({ geometry, ...fields }) {
  * @param {HTMLElement} options.status Container for the progress and error messages.
  * @param {string} options.progress Text shown while the analysis runs.
  * @param {() => object} options.parameters Request fields other than the area.
- * @param {(data: object, area: object) => void} options.onResult Renders a successful response.
+ * @param {(data: object, request: object) => void} options.onResult Renders a successful response.
  * @param {() => void} [options.onStart] Clears the output of an earlier analysis.
  * @param {() => void} [options.onError] Runs after the error message is shown.
  * @param {() => void} [options.onSample] Replaces the default handling of the example button.
@@ -45,6 +46,7 @@ export function fillRequest({ geometry, ...fields }) {
 export function bindAnalysisForm(form, options) {
     const run = (button, task) => withBusyButton(button, 'Analiz Ediliyor...', async () => {
         clearLayers();
+        clearDownloads();
         options.onStart?.();
         showMessage(options.status, options.progress, { busy: true });
         try {
@@ -55,10 +57,11 @@ export function bindAnalysisForm(form, options) {
             options.onError?.();
         }
     });
-    const show = (data, area) => {
-        options.onResult(data, area);
+    const show = (data, url, request) => {
+        options.onResult(data, request);
         if (data.layers) {
-            showLayers(area.bbox, data.layers);
+            showLayers(request.bbox, data.layers);
+            offerDownloads(options.status, { url, request, stats: data.stats });
         }
     };
 
@@ -69,16 +72,18 @@ export function bindAnalysisForm(form, options) {
             return;
         }
         run(form.querySelector('button[type="submit"]'), async () => {
-            show(await postJSON(options.url, { ...area, ...options.parameters() }), area);
+            const request = { ...area, ...options.parameters() };
+            show(await postJSON(options.url, request), options.url, request);
         });
     });
 
     const sampleButton = form.querySelector('.sample-button');
     sampleButton.addEventListener('click', options.onSample ?? (() => {
         run(sampleButton, async () => {
-            const data = await postJSON(`${options.url}/sample`, {});
+            const url = `${options.url}/sample`;
+            const data = await postJSON(url, {});
             fillRequest(data.request);
-            show(data, selectedArea());
+            show(data, url, { ...data.request, ...selectedArea() });
         });
     }));
 }

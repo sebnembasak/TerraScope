@@ -58,12 +58,14 @@ class MapImage:
         figure: PNG with title and legend.
         overlay: PNG of the bare pixels, transparent where there is no data.
         legend: Colours of the overlay, or ``None`` for ready-made visualisations.
+        raster: Values behind the image: measurements, class positions or colours.
     """
 
     title: str
     figure: str
     overlay: str
     legend: Legend | None
+    raster: np.ndarray
 
 
 # Fixed ranges keep the colours of an index comparable between fields and dates. They only affect
@@ -134,7 +136,7 @@ def heatmap(data: np.ndarray, title: str, scale: ColorScale) -> MapImage:
     bar.outline.set_visible(False)
     bar.ax.tick_params(colors=_TEXT_COLOR)
     overlay = _encode_pixels(data, scale.cmap, scale.vmin, scale.vmax)
-    return MapImage(title, _encode(fig), overlay, _scale_legend(scale))
+    return MapImage(title, _encode(fig), overlay, _scale_legend(scale), data)
 
 
 def difference_map(data: np.ndarray, title: str) -> MapImage:
@@ -166,14 +168,15 @@ def class_map(data: np.ndarray, title: str, classes: Sequence[tuple[str, str]]) 
         labelcolor=_TEXT_COLOR,
     )
     overlay = _encode_pixels(data, cmap, vmin, vmax)
-    return MapImage(title, _encode(fig), overlay, Legend(colors, labels, continuous=False))
+    legend = Legend(colors, labels, continuous=False)
+    return MapImage(title, _encode(fig), overlay, legend, data)
 
 
 def rgb_map(image: np.ndarray, title: str) -> MapImage:
     """Render a ready-made colour visualisation."""
     fig, ax = _map_figure(title)
     ax.imshow(image)
-    return MapImage(title, _encode(fig), _encode_pixels(image, None, None, None), None)
+    return MapImage(title, _encode(fig), _encode_pixels(image, None, None, None), None, image)
 
 
 def raster_image(raster: np.ndarray, index: str) -> str:

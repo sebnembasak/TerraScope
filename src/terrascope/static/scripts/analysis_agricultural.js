@@ -1,5 +1,6 @@
 import { bindAnalysisForm, fieldValues, fillRequest, requireArea } from './analysis_form.js';
 import { postJSON } from './api.js';
+import { clearDownloads, offerDownloads } from './downloads.js';
 import { selectedArea, showLayers } from './map.js';
 import { showImage, showMessage, showReport, withBusyButton } from './results.js';
 
@@ -10,17 +11,22 @@ const imageStatus = document.getElementById('image-placeholder');
 const areaSize = document.getElementById('area-size');
 const analysisResults = document.getElementById('analysis-results');
 
-/** Request the advanced analysis and show its report and maps. */
-function analyze(button, request) {
+const ANALYSIS_URL = '/agricultural_analysis';
+
+/** Run the analysis, or its ready-made example, and show its report and maps. */
+function analyze(button, url, parameters) {
     return withBusyButton(button, 'Analiz Ediliyor...', async () => {
+        clearDownloads();
         showMessage(analysisResults, 'Analiz yürütülüyor, lütfen bekleyiniz...', { busy: true });
         try {
-            const data = await request();
+            const data = await postJSON(url, parameters);
             if (data.request) {
                 fillRequest(data.request);
             }
             showReport(analysisResults, data.report_html);
-            showLayers(selectedArea().bbox, data.layers);
+            const request = { ...parameters, ...data.request, ...selectedArea() };
+            showLayers(request.bbox, data.layers);
+            offerDownloads(analysisResults, { url, request, stats: data.stats });
         } catch (error) {
             console.error(error);
             showMessage(analysisResults, `Hata: ${error.message}`, { error: true });
@@ -36,7 +42,7 @@ bindAnalysisForm(document.getElementById('image-form'), {
     progress: 'Uydu görüntüsü alınıyor, lütfen bekleyiniz...',
     parameters,
     onSample: ({ currentTarget }) => {
-        analyze(currentTarget, () => postJSON('/agricultural_analysis/sample', {}));
+        analyze(currentTarget, `${ANALYSIS_URL}/sample`, {});
     },
     onStart: () => {
         satelliteImage.style.display = 'none';
@@ -45,10 +51,10 @@ bindAnalysisForm(document.getElementById('image-form'), {
     onError: () => {
         areaSize.textContent = 'Görüntü alınamadı.';
     },
-    onResult: ({ image, legend, area_size }, area) => {
+    onResult: ({ image, legend, area_size }, { bbox }) => {
         showImage('satellite-image', image);
         satelliteImage.style.display = 'block';
-        showLayers(area.bbox, [{ title: modeSelect.selectedOptions[0].text, image, legend }]);
+        showLayers(bbox, [{ title: modeSelect.selectedOptions[0].text, image, legend }]);
         imageStatus.style.display = 'none';
         areaSize.textContent = `Alan Büyüklüğü: ${Number(area_size.toPrecision(4))} km²`;
         showMessage(analysisResults, 'Analiz sonuçlarını görmek için yukarıdaki butona tıklayın.');
@@ -64,5 +70,5 @@ analyzeButton.addEventListener('click', () => {
         alert('Lütfen önce uydu görüntüsünü alın.');
         return;
     }
-    analyze(analyzeButton, () => postJSON('/agricultural_analysis', { ...area, ...parameters() }));
+    analyze(analyzeButton, ANALYSIS_URL, { ...area, ...parameters() });
 });

@@ -37,7 +37,7 @@
                 </div>
                 <div class="index-card ndvi-card">
                     <h4>3. Analizi Başlatma</h4>
-                    <p>Analizi başlatın, raporu okuyun ve haritadaki katmanlara bakın. Anahtarınız yoksa hazır örneği açabilirsiniz.</p>
+                    <p>Analizi başlatın, raporu okuyun ve haritadaki katmanlara bakın. Sonucu PDF, GeoTIFF veya GeoJSON olarak indirebilirsiniz. Anahtarınız yoksa hazır örneği açabilirsiniz.</p>
                     <i class="fas fa-chart-area fa-3x step-icon step-analyse"></i>
                 </div>
             </div>
@@ -117,9 +117,10 @@
                     <li><strong>Yeterli görüntü:</strong> Tarla analizlerinde alanın en az yarısı açık değilse sonuç üretilmez, başka bir tarih istenir.</li>
                     <li><strong>Çıplak toprak:</strong> NDRE ve nem analizlerinde ortalamaya yalnızca NDVI değeri 0.2 veya üzerinde olan pikseller girer. Böylece çıplak toprak ortalamayı düşürmez.</li>
                     <li><strong>Kaynaklı aralıklar:</strong> Seyrek ve yoğun bitki örtüsü ile yangın şiddeti aralıkları USGS'ten alınmıştır.</li>
-                    <li><strong>Kaynağı olmayan sınırlar:</strong> 0.15 NDVI düşüşü ve bitki stresindeki %80 düzeyi uygulamanın seçimidir. Raporlar bunu açıkça yazar.</li>
+                    <li><strong>Kaynağı olmayan sınırlar:</strong> 0.15 NDVI düşüşü ve bitki stresindeki %80 düzeyi uygulamanın seçimidir. Raporlar bunu açıkça yazar. Stres raporu, sınır farklı olsaydı ne kadar alan işaretleneceğini de gösterir.</li>
                     <li><strong>Risk puanı ve teşhis:</strong> İncelediğimiz yayınlarda her tarlaya uygulanabilecek bir sınır bulamadığımız için verilmez. Aynı değer bir dönemde normal, başka bir dönemde düşük olabilir.</li>
                     <li><strong>Geçmiş yıllar:</strong> Parsel analizi yalnızca aynı ürünün ekili olduğunu belirttiğiniz yılları yan yana koyar. Farklı ürünlerin değerleri karşılaştırılamaz.</li>
+                    <li><strong>Çözünürlük:</strong> İndeksler doğal çözünürlüğü 20 m olan bir bant kullanır. Bundan küçük ayrıntılar haritada seçilemez.</li>
                 </ul>
             </div>
 

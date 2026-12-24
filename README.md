@@ -27,6 +27,9 @@ vegetation, moisture, stress and change analyses for an area you draw on a map.
 | **Fire damage** | Burn extent and severity after a fire date, 90 days before vs 15 days after | dNBR, USGS severity classes |
 | **Land cover change** | Views of bare soil, landslide scars and urban green space. Forest loss is measured against the same season of the previous year | Dedicated evalscripts, max NDVI difference |
 
+Every result can be downloaded as a PDF report, as GeoTIFF maps in WGS84 for QGIS and similar software, and as
+a GeoJSON file with the drawn boundary and the measured values.
+
 ## Screenshots
 
 The interface is in Turkish. Every image shows a live analysis of Sentinel-2 data.
@@ -68,6 +71,7 @@ The application is the `terrascope` package in `src/terrascope/`:
 - **`services/`**: analysis logic. Services raise domain errors (`utils/errors.py`) such as
   `NoDataError` (HTTP 422) instead of returning ad-hoc error payloads.
 - **`core/`**: imagery interface and its Sentinel Hub client, raster cache and area geometry.
+- **`exports/`**: PDF reports and GeoTIFF maps, made from the same results as the page.
 - **`evalscripts/`**: Sentinel Hub evalscripts as `.js` files. Adding `imagery/<mode>.js` registers a new
   view.
 - **`config/`**: environment profiles (`development`, `testing`, `production`), crop calendars and index
@@ -211,6 +215,9 @@ Credentials are optional request headers: `X-Sentinel-Client-Id` and
 `X-Sentinel-Client-Secret`. `POST /<analysis>/sample` returns the ready-made example and
 `POST /credentials/check` tries the credentials.
 
+`POST /<analysis>/pdf` and `POST /<analysis>/geotiff` take the same body and return the report as PDF or the
+maps as a ZIP file of GeoTIFFs. Imagery comes from the cache when the same analysis ran before.
+
 Every map in a response is also listed in `layers` with its `title`, `legend` and `image`: a PNG that
 covers the bounding box of the area exactly and is transparent where there is no data.
 
@@ -252,13 +259,18 @@ agronomic advice:
 - Vegetation stress compares a field with itself: it needs a single crop per drawing, misses problems
   that affect the whole field evenly and does not identify causes.
 - The limits for marking stress and NDVI declines are **uncalibrated**. They show where to look first, not
-  whether a crop is in trouble.
+  whether a crop is in trouble. The stress report also gives the marked area for two other limits, because the
+  share depends strongly on the choice.
+- Bare soil, landslide and green space maps are visualisations without field validation. The forest loss limits
+  come from a public script that gives no validation either.
 - Time series are built from one Process API request per window, sent concurrently. A full
   season takes about 10 seconds for a single field and about a minute at the area limit.
 - Parcel analysis reports measured values, not a risk score: no suitable published limits were found.
   Growth stages come from a general crop calendar, not from the field.
 - Earlier years are compared only when the user says the field held the same crop. The values are listed
   without a rating: at most a few years are comparable, and weather and sowing dates differ.
+- All indices use band B8A, which has a native resolution of 20 m, so details smaller than that are not
+  resolved although rasters are sampled at 10 m.
 - Rasters are sampled at 10 m up to 1,024 px per side. Larger areas are sampled more coarsely.
 
 ## Roadmap

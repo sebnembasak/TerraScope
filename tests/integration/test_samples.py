@@ -1,5 +1,7 @@
 import json
 import re
+import zipfile
+from io import BytesIO
 
 import pytest
 
@@ -35,6 +37,18 @@ def test_example_runs_without_credentials(client, name):
     assert body["layers"]
     assert body["request"] == SAMPLE_REQUESTS[name]
     assert "NaN" not in json.dumps(body["stats"])
+
+
+@pytest.mark.parametrize("name", SAMPLE_REQUESTS)
+def test_example_can_be_downloaded(client, name):
+    pdf = client.post(f"/{name}/sample/pdf", json={})
+    maps = client.post(f"/{name}/sample/geotiff", json={})
+
+    assert pdf.data.startswith(b"%PDF")
+    assert pdf.headers["Content-Disposition"] == f"attachment; filename=terrascope_{name}.pdf"
+    layers = client.post(f"/{name}/sample", json={}).get_json()["layers"]
+    with zipfile.ZipFile(BytesIO(maps.data)) as archive:
+        assert len(archive.namelist()) == len(layers) + 1
 
 
 @pytest.mark.parametrize("name", SAMPLE_REQUESTS)
