@@ -83,7 +83,7 @@ def test_bare_soil_does_not_lower_the_ndre_mean(client, imagery):
 
 
 @pytest.mark.parametrize("contamination", [0.05, 0.3])
-def test_moisture_shares_describe_the_field_not_the_sensitivity(client, imagery, contamination):
+def test_moisture_statistics_do_not_depend_on_the_sensitivity(client, imagery, contamination):
     ndmi = _raster(10, value=0.4)
     ndmi[:3], ndmi[3] = 0.1, 0.7
     imagery.index = lambda query: {"ndvi": _raster(10), "ndmi": ndmi}[query.index]
@@ -91,8 +91,11 @@ def test_moisture_shares_describe_the_field_not_the_sensitivity(client, imagery,
     response = client.post("/moisture_analysis", json={**PAYLOAD, "contamination": contamination})
     stats = response.get_json()["stats"]
 
-    assert stats["dry_area_percent"] == 30.0
-    assert stats["wet_area_percent"] == 10.0
+    assert stats == {
+        "mean_ndmi": 0.34,
+        "std_ndmi": 0.18,
+        "vegetated_percent": 100.0,
+    }
 
 
 def test_ndvi_change_needs_both_periods_clear(imagery):

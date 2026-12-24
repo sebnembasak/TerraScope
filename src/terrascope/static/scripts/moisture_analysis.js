@@ -3,7 +3,7 @@ import { showCommentary, showImage, showStats } from './results.js';
 
 bindIndexForm({
     url: '/moisture_analysis',
-    progress: 'Su stresi analizi yürütülüyor, lütfen bekleyiniz...',
+    progress: 'NDMI analizi yürütülüyor, lütfen bekleyiniz...',
     parameters: () => fieldValues('start_date', 'end_date', 'contamination'),
     onResult: ({ stats, charts, commentary }) => {
         showImage('ndmi-heatmap', charts.ndmi_heatmap);
@@ -11,8 +11,6 @@ bindIndexForm({
         showStats('📊 Nicel İstatistikler', [
             ['Ortalama NDMI:', stats.mean_ndmi, 'var(--primary-color)'],
             ['Standart Sapma:', stats.std_ndmi],
-            ['Düşük Nem Göstergeli Alan:', `%${stats.dry_area_percent}`, 'var(--danger-color)'],
-            ['Yüksek Nem Göstergeli Alan:', `%${stats.wet_area_percent}`],
             ['Bitkili Alan Oranı:', `%${stats.vegetated_percent}`],
         ]);
         showCommentary(commentary);

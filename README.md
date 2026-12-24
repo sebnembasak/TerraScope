@@ -19,8 +19,8 @@ vegetation, moisture, stress and change analyses for an area you draw on a map.
 | **Imagery viewer** | True colour, false colour, SWIR and index visualisations for any date range | Evalscript per mode |
 | **Vegetation health** | Time series, distribution and trend of vegetation vigour | NDVI, EVI, max NDVI, decline detection, trend since the seasonal peak or low |
 | **Change detection** | Compares two periods and highlights significant declines | ΔNDVI with an absolute threshold (K-Means / Isolation Forest optional) |
-| **Chlorophyll & nitrogen** | Canopy chlorophyll status | NDRE |
-| **Moisture** | Water content and moisture anomalies | NDMI, Isolation Forest |
+| **Chlorophyll** | Differences in canopy chlorophyll within a field | NDRE |
+| **Moisture** | Canopy water content and the places that differ most from the rest of the field | NDMI, Isolation Forest |
 | **Vegetation stress** | Places whose chlorophyll or water lags behind the field's best plants | NDRE and MSI relative to the field's 95th percentile |
 | **Parcel analysis** | Index means of a wheat, maize, sunflower or cotton parcel, with notes on reading them in its growth stage; optionally next to earlier years with the same crop | Cloud-masked 10 m cube (SCL), phenology calendar |
 | **Yield gap** | Current vegetation versus the best historical state of the same field | NDVI vs. historical maximum |
@@ -79,7 +79,7 @@ The application is the `terrascope` package in `src/terrascope/`:
 |---|---|---|
 | NDVI | (B8A − B04) / (B8A + B04) | Vegetation vigour |
 | EVI | 2.5 · (B8A − B04) / (B8A + 6·B04 − 7.5·B02 + 1) | Vigour in dense canopies |
-| NDRE | (B8A − B05) / (B8A + B05) | Chlorophyll, nitrogen |
+| NDRE | (B8A − B05) / (B8A + B05) | Chlorophyll |
 | NDMI | (B8A − B11) / (B8A + B11) | Canopy water content |
 | MSI | B11 / B8A | Moisture stress |
 | NBR / dNBR | (B8A − B12) / (B8A + B12); NBR<sub>pre</sub> − NBR<sub>post</sub> | Burn severity |

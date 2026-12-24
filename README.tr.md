@@ -19,8 +19,8 @@ TerraScope, Sentinel-2 L2A görüntülerini Sentinel Hub Process API üzerinden 
 | **Görüntü görüntüleyici** | Gerçek renk, sahte renk, SWIR ve indeks görselleri | Moda özel evalscript |
 | **Bitki sağlığı** | Bitki canlılığının zaman serisi, dağılımı ve eğilimi | NDVI, EVI, max NDVI, belirgin düşüş tespiti, sezonun zirvesinden veya dibinden bu yana eğilim |
 | **Değişim tespiti** | İki dönemi karşılaştırır, anlamlı düşüşleri işaretler | Mutlak eşikli ΔNDVI (K-Means / Isolation Forest opsiyonel) |
-| **Klorofil ve azot** | Kanopi klorofil durumu | NDRE |
-| **Nem** | Su içeriği ve nem anomalileri | NDMI, Isolation Forest |
+| **Klorofil** | Tarla içindeki klorofil farkları | NDRE |
+| **Nem** | Bitki örtüsünün su içeriği ve tarlanın geri kalanından en çok ayrışan yerler | NDMI, Isolation Forest |
 | **Bitki stresi** | Klorofili veya suyu tarlanın en iyi bitkilerinin gerisinde kalan yerler | Tarlanın %95'lik dilimine göre NDRE ve MSI |
 | **Parsel analizi** | Buğday, mısır, ayçiçeği veya pamuk parselinin indeks ortalamaları ve gelişim dönemine göre nasıl okunacağı; istenirse aynı ürünün ekili olduğu önceki yıllarla yan yana | Bulut maskeli 10 m küp (SCL), fenoloji takvimi |
 | **Verim açığı** | Güncel bitki örtüsünü aynı tarlanın geçmişteki en iyi durumuyla karşılaştırır | NDVI ve geçmiş maksimum |
@@ -80,7 +80,7 @@ Uygulama, `src/terrascope/` içindeki `terrascope` paketidir:
 |---|---|---|
 | NDVI | (B8A − B04) / (B8A + B04) | Bitki canlılığı |
 | EVI | 2.5 · (B8A − B04) / (B8A + 6·B04 − 7.5·B02 + 1) | Yoğun kanopide canlılık |
-| NDRE | (B8A − B05) / (B8A + B05) | Klorofil, azot |
+| NDRE | (B8A − B05) / (B8A + B05) | Klorofil |
 | NDMI | (B8A − B11) / (B8A + B11) | Kanopi su içeriği |
 | MSI | B11 / B8A | Nem stresi |
 | NBR / dNBR | (B8A − B12) / (B8A + B12); NBR<sub>önce</sub> − NBR<sub>sonra</sub> | Yangın şiddeti |

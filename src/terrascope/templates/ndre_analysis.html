@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Ürün Sağlığı (NDRE) Analizi{% endblock %}
+{% block title %}Klorofil Göstergesi (NDRE) Analizi{% endblock %}
 
 {% block styles %}
     <link rel="stylesheet" href="{{ url_for('static', filename='styles/analysis.css') }}">
@@ -10,8 +10,8 @@
 
 {% block content %}
     <header class="page-header">
-        <h1>Klorofil Yoğunluğu (NDRE) Analizi 🌿</h1>
-        <p class="subtitle">Ürününüzün klorofil konsantrasyonunu ve potansiyel besin stresini tespit etmek için tarih aralığı seçin.</p>
+        <h1>Klorofil Göstergesi (NDRE) Analizi 🌿</h1>
+        <p class="subtitle">Yaprak klorofiliyle ilişkili NDRE değerini haritalar ve tarla içindeki farkları gösterir.</p>
     </header>
 
     <main class="analysis-container">
@@ -56,7 +56,7 @@
 
             <div id="stats" class="stats-area"></div>
 
-            <h3>NDRE Haritası (Klorofil Konsantrasyonu)</h3>
+            <h3>NDRE Haritası (Klorofil Göstergesi)</h3>
             <img id="ndre-heatmap" class="heatmap-img" alt="NDRE Haritası" />
 
         </section>

@@ -1,4 +1,4 @@
-"""Chlorophyll and nitrogen status assessment from NDRE."""
+"""NDRE of the vegetated pixels as an indicator of leaf chlorophyll."""
 
 from __future__ import annotations
 
@@ -8,12 +8,11 @@ from datetime import date
 import numpy as np
 
 from terrascope.analyses.charts import INDEX_SCALES, heatmap
-from terrascope.config.thresholds import NDRE_ADEQUATE, NDRE_HIGH
 from terrascope.core.area import AreaLike
 from terrascope.core.imagery import IndexQuery
 from terrascope.services.base_service import BaseAnalysisService
 from terrascope.services.coverage import require_mostly_clear
-from terrascope.services.notices import APPROXIMATE_NOTICE
+from terrascope.services.notices import MEASUREMENT_NOTICE
 from terrascope.services.results import CommentedResult
 from terrascope.services.vegetation import percent_of_valid, vegetated_only
 
@@ -31,31 +30,25 @@ class NdreStats:
 
 
 def generate_ndre_commentary(stats: NdreStats, date_range: str) -> str:
-    """Interpret the mean NDRE in terms of chlorophyll and nitrogen supply."""
-    comment = f"🟢 Klorofil ve Besin Analiz Özeti ({date_range})\n\n"
-
-    mean_ndre = stats.mean_ndre
-
-    comment += f"🌱 Değerlendirilen bitkili alan: %{stats.vegetated_percent:.0f}\n"
-    comment += f"🌿Ortalama NDRE Değeri: {mean_ndre:.4f}\n"
-
-    if mean_ndre >= NDRE_HIGH:
-        comment += (
-            "🟢 Yüksek Klorofil Göstergesi: NDRE yüksek. Azot eksikliği belirtisi görülmüyor.\n"
-        )
-        comment += "👨‍🌾 Öneri: Rutin izlemeye devam edin.\n"
-    elif mean_ndre >= NDRE_ADEQUATE:
-        comment += "🟡 Orta Klorofil Göstergesi: Büyüme aşamasına bağlı olarak azot ihtiyacı başlayabilir.\n"
-        comment += "👨‍🌾 Öneri: Hızlı büyüme dönemindeyseniz gübreleme planını yaprak veya toprak analiziyle gözden geçirin.\n"
-    else:
-        comment += "🔴 Düşük Klorofil Göstergesi: Azot veya başka bir besin eksikliği olabilir. Seyrek bitki örtüsü, erken gelişim ve olgunlaşma da NDRE'yi düşürür.\n"
-        comment += "👨‍🌾 Öneri: Gübreleme kararından önce yaprak veya toprak analizi yaptırın.\n"
-
-    comment += "\n---\n"
-    comment += "NDRE (Kırmızı Kenar İndeksi), klorofil konsantrasyonunu NDVI'dan daha iyi yansıtır. Yüksek değerler, yoğun klorofil ve kalın yaprak yapısına işaret eder."
-    comment += f"\n\nNot: {APPROXIMATE_NOTICE}"
-
-    return comment
+    """Explain how to read NDRE; no published limit fits every crop and growth stage."""
+    return "\n".join(
+        [
+            f"🌿 NDRE Özeti ({date_range})",
+            "",
+            f"Ölçülen bitkili alan: %{stats.vegetated_percent:.0f}",
+            f"Ortalama NDRE: {stats.mean_ndre:.2f}",
+            "",
+            "NDRE yaprak klorofiliyle ilişkilidir. Değer ürüne, gelişim dönemine ve bitki "
+            "örtüsünün sıklığına göre değişir. Bu yüzden tek bir sayıya bakarak azot eksikliği "
+            "var veya yok denemez.",
+            "",
+            "Haritayı tarlayı kendi içinde karşılaştırmak için kullanın. Çevresinden düşük kalan "
+            "yerleri sahada kontrol edin, gübreleme kararından önce yaprak veya toprak analizi "
+            "yaptırın.",
+            "",
+            f"Not: {MEASUREMENT_NOTICE}",
+        ]
+    )
 
 
 class NdreAnalysisService(BaseAnalysisService):
@@ -83,7 +76,7 @@ class NdreAnalysisService(BaseAnalysisService):
             stats=stats,
             charts={
                 "ndre_heatmap": heatmap(
-                    vegetated, "NDRE Haritası (Klorofil Yoğunluğu)", INDEX_SCALES["ndre"]
+                    vegetated, "NDRE Haritası (Klorofil Göstergesi)", INDEX_SCALES["ndre"]
                 )
             },
             commentary=generate_ndre_commentary(stats, f"{start} - {end}"),

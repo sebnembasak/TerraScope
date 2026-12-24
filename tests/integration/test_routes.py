@@ -270,7 +270,7 @@ def test_maps_are_returned_as_layers_with_a_legend(client: FlaskClient, imagery:
     body = client.post("/ndre_analysis", json=VALID_RANGE).get_json()
 
     (layer,) = body["layers"]
-    assert layer["title"] == "NDRE Haritası (Klorofil Yoğunluğu)"
+    assert layer["title"] == "NDRE Haritası (Klorofil Göstergesi)"
     assert layer["image"] != body["charts"]["ndre_heatmap"]
     assert layer["legend"]["labels"] == ["0", "0.7"]
 
