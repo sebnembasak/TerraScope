@@ -75,7 +75,6 @@ INDEX_SCALES: Mapping[str, ColorScale] = {
     "ndre": ColorScale("YlGn", 0.0, 0.7),
     "ndmi": ColorScale("BrBG", -0.6, 0.6),
 }
-PERCENT_GAP = ColorScale("RdYlGn_r", 0.0, 100.0)
 # Has no white, which marks pixels without data.
 RELATIVE_LEVEL = ColorScale("viridis", 40.0, 100.0)
 

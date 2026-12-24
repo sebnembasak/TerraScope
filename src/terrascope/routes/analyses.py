@@ -23,7 +23,7 @@ from terrascope.routes.schemas import (
     MoistureRequest,
     NdviAnomalyRequest,
     ParcelAnalysisRequest,
-    YieldForecastRequest,
+    PeakNdviRequest,
     parse_body,
 )
 from terrascope.samples import SAMPLE_REQUESTS, recording_path
@@ -38,9 +38,9 @@ from terrascope.services.moisture_analysis_service import MoistureAnalysisServic
 from terrascope.services.ndre_analysis_service import NdreAnalysisService, NdreStats
 from terrascope.services.ndvi_anomaly_service import ChangeStats, NdviAnomalyService
 from terrascope.services.parcel_analysis_service import ParcelAnalysisService, ParcelAnalysisStats
+from terrascope.services.peak_ndvi_service import PeakNdviService, PeakNdviStats
 from terrascope.services.plant_stress_service import PlantStressService, PlantStressStats
 from terrascope.services.results import AnalysisResult, CommentedResult
-from terrascope.services.yield_forecast_service import YieldForecastService, YieldGapStats
 
 bp = Blueprint("analyses", __name__)
 
@@ -203,15 +203,13 @@ def _ndvi_anomaly(
 
 
 @_analysis(
-    "yield_forecast_analysis",
-    YieldForecastService,
-    page="yield_forecast_analysis.html",
-    schema=YieldForecastRequest,
+    "peak_ndvi_analysis",
+    PeakNdviService,
+    page="peak_ndvi_analysis.html",
+    schema=PeakNdviRequest,
     respond=commented_payload,
 )
-def _yield_forecast(
-    service: YieldForecastService, params: YieldForecastRequest
-) -> CommentedResult[YieldGapStats]:
+def _peak_ndvi(service: PeakNdviService, params: PeakNdviRequest) -> CommentedResult[PeakNdviStats]:
     return service.analyze(
         params.area, params.current_date, params.historical_start_date, params.historical_end_date
     )

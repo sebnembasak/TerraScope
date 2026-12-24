@@ -149,7 +149,7 @@
 .step-analyse { color: var(--success-color); }
 
 .module-risk { border-left-color: var(--danger-color); }
-.module-yield { border-left-color: var(--info-color); }
+.module-peak { border-left-color: var(--info-color); }
 .module-anomaly { border-left-color: #007bff; }
 .module-reference { border-left-color: #fd7e14; }
 .module-trend { border-left-color: var(--success-color); }

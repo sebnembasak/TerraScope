@@ -6,7 +6,7 @@ import pytest
 from terrascope.core.area import AreaOfInterest
 from terrascope.services.coverage import is_mostly_clear, require_mostly_clear
 from terrascope.services.ndvi_anomaly_service import NdviAnomalyService
-from terrascope.services.yield_forecast_service import YieldForecastService
+from terrascope.services.peak_ndvi_service import PeakNdviService
 from terrascope.utils.errors import NoDataError
 
 NAN = float("nan")
@@ -109,13 +109,13 @@ def test_ndvi_change_needs_both_periods_clear(imagery):
 
 
 @pytest.mark.parametrize(
-    ("current", "message"), [(_raster(4), "bulutsuz"), (_raster(10, value=0.01), "bitki örtüsü")]
+    ("current", "message"), [(_raster(4), "bulutsuz"), (_raster(10, value=0.1), "bitki örtüsü")]
 )
-def test_yield_gap_is_not_perfect_without_data(imagery, current, message):
-    best = _raster(10, value=0.8)
+def test_peak_comparison_needs_clear_vegetation(imagery, current, message):
+    best = _raster(10, value=0.15)
     imagery.index = lambda query: best if query.index == "max_ndvi" else current
 
     with pytest.raises(NoDataError, match=message):
-        YieldForecastService(imagery).analyze(
+        PeakNdviService(imagery).analyze(
             BBOX, date(2025, 6, 15), date(2024, 4, 1), date(2024, 9, 30)
         )

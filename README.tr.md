@@ -23,7 +23,7 @@ TerraScope, Sentinel-2 L2A görüntülerini Sentinel Hub Process API üzerinden 
 | **Nem** | Bitki örtüsünün su içeriği ve tarlanın geri kalanından en çok ayrışan yerler | NDMI, Isolation Forest |
 | **Bitki stresi** | Klorofili veya suyu tarlanın en iyi bitkilerinin gerisinde kalan yerler | Tarlanın %95'lik dilimine göre NDRE ve MSI |
 | **Parsel analizi** | Buğday, mısır, ayçiçeği veya pamuk parselinin indeks ortalamaları ve gelişim dönemine göre nasıl okunacağı; istenirse aynı ürünün ekili olduğu önceki yıllarla yan yana | Bulut maskeli 10 m küp (SCL), fenoloji takvimi |
-| **Verim açığı** | Güncel bitki örtüsünü aynı tarlanın geçmişteki en iyi durumuyla karşılaştırır | NDVI ve geçmiş maksimum |
+| **Geçmiş zirveden fark** | Güncel NDVI'ın, geçmiş bir dönemin en yüksek NDVI değerinden ne kadar uzak olduğu. Verim tahmini değildir | NDVI eksi piksel bazında geçmiş maksimum |
 | **Yangın hasarı** | Yangın tarihinden sonra yanan alan ve şiddeti; 90 gün öncesi ile 15 gün sonrası | dNBR, USGS şiddet sınıfları |
 | **Arazi örtüsü değişimi** | Çıplak toprak, heyelan, ormansızlaşma ve kentsel yeşil alan | Özel evalscript'ler |
 

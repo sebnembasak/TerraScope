@@ -31,7 +31,7 @@ PAGES = [
     "/ndre_analysis",
     "/ndvi_anomaly",
     "/parcel_analysis",
-    "/yield_forecast_analysis",
+    "/peak_ndvi_analysis",
 ]
 
 

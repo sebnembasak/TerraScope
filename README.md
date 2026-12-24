@@ -23,7 +23,7 @@ vegetation, moisture, stress and change analyses for an area you draw on a map.
 | **Moisture** | Canopy water content and the places that differ most from the rest of the field | NDMI, Isolation Forest |
 | **Vegetation stress** | Places whose chlorophyll or water lags behind the field's best plants | NDRE and MSI relative to the field's 95th percentile |
 | **Parcel analysis** | Index means of a wheat, maize, sunflower or cotton parcel, with notes on reading them in its growth stage; optionally next to earlier years with the same crop | Cloud-masked 10 m cube (SCL), phenology calendar |
-| **Yield gap** | Current vegetation versus the best historical state of the same field | NDVI vs. historical maximum |
+| **Difference from peak** | How far current NDVI is from the highest NDVI of an earlier period. Not a yield estimate | NDVI minus the per-pixel historical maximum |
 | **Fire damage** | Burn extent and severity after a fire date, 90 days before vs 15 days after | dNBR, USGS severity classes |
 | **Land cover change** | Bare soil, landslide, deforestation and urban green space mapping | Dedicated evalscripts |
 
@@ -175,7 +175,7 @@ use `YYYY-MM-DD`.
 | `POST /moisture_analysis` | `bbox`, `start_date`, `end_date`, `contamination?` |
 | `POST /plant_stress` | `bbox`, `start_date`, `end_date` |
 | `POST /parcel_analysis` | `bbox`, `end_date`, `crop_type` (`bugday`, `misir`, `aycicegi`, `pamuk`), `same_crop_years?` (list of earlier years) |
-| `POST /yield_forecast_analysis` | `bbox`, `current_date`, `historical_start_date`, `historical_end_date` |
+| `POST /peak_ndvi_analysis` | `bbox`, `current_date`, `historical_start_date`, `historical_end_date` |
 | `POST /fire_analysis` | `bbox`, `fire_date` |
 | `POST /green_city_analysis` | `bbox`, `start_date`, `end_date`, `mode` |
 

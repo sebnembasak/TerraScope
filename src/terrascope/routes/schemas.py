@@ -180,7 +180,7 @@ class ParcelAnalysisRequest(AnalysisRequest):
         return self
 
 
-class YieldForecastRequest(AnalysisRequest):
+class PeakNdviRequest(AnalysisRequest):
     current_date: ObservationDate
     historical_start_date: ObservationDate
     historical_end_date: ObservationDate

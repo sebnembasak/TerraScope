@@ -1,7 +1,7 @@
 import { bindIndexForm, fieldValues } from './analysis_form.js';
 import { clearResults, showCommentary, showImage, showStats } from './results.js';
 
-const heatmap = document.getElementById('yield-gap-heatmap');
+const heatmap = document.getElementById('difference-heatmap');
 const placeholder = document.getElementById('map-placeholder');
 
 function hideHeatmap(message) {
@@ -11,8 +11,8 @@ function hideHeatmap(message) {
 }
 
 bindIndexForm({
-    url: '/yield_forecast_analysis',
-    progress: 'Verim açığı tahmini yürütülüyor, lütfen bekleyiniz...',
+    url: '/peak_ndvi_analysis',
+    progress: 'Karşılaştırma yapılıyor, lütfen bekleyiniz...',
     parameters: () => fieldValues('current_date', 'historical_start_date', 'historical_end_date'),
     onStart: () => {
         clearResults();
@@ -20,12 +20,13 @@ bindIndexForm({
     },
     onError: () => hideHeatmap('Harita oluşturulamadı.'),
     onResult: ({ stats, charts, commentary }) => {
-        showImage('yield-gap-heatmap', charts.yield_gap_heatmap);
+        showImage('difference-heatmap', charts.difference_heatmap);
         heatmap.style.display = 'block';
         placeholder.style.display = 'none';
-        showStats('📊 Nicel Tahminler', [
-            ['Tahmini Ortalama Verim Açığı:', `%${stats.mean_yield_gap_percent}`],
-            ['Durum:', stats.gap_label],
+        showStats('📊 Nicel İstatistikler', [
+            ['Güncel Ortalama NDVI:', stats.mean_current_ndvi],
+            ['Geçmiş Zirve Ortalaması:', stats.mean_peak_ndvi],
+            ['Ortalama Fark:', stats.mean_difference, 'var(--primary-color)'],
         ]);
         showCommentary(commentary);
     },

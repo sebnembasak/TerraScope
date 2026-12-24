@@ -66,12 +66,6 @@ NDVI_TREND = 0.01
 # shows the value and says that it is a choice of this application.
 NDVI_DECLINE = -0.15
 
-# Uncalibrated. NDVI outside this range is excluded from the yield gap.
-YIELD_NDVI_RANGE = (0.05, 0.95)
-YIELD_GAP_SMALL_PERCENT = 5
-YIELD_GAP_MILD_PERCENT = 15
-YIELD_GAP_MODERATE_PERCENT = 30
-
 # Holland & Schepers (2013, Precision Agriculture 14, doi:10.1007/s11119-012-9301-6) take the 95th
 # percentile of a vegetation index as the level of adequately fertilised plants in the field.
 STRESS_REFERENCE_PERCENTILE = 95

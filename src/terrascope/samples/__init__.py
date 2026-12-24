@@ -62,7 +62,7 @@ SAMPLE_REQUESTS: Mapping[str, dict[str, Any]] = {
         "start_date": "2025-07-01",
         "end_date": "2025-07-15",
     },
-    "yield_forecast_analysis": {
+    "peak_ndvi_analysis": {
         "geometry": _SUMMER_FIELDS,
         "current_date": "2025-07-15",
         "historical_start_date": "2024-06-01",

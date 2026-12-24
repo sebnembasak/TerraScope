@@ -8,8 +8,8 @@ from terrascope.services.moisture_analysis_service import (
 from terrascope.services.ndre_analysis_service import NdreStats, generate_ndre_commentary
 from terrascope.services.ndvi_anomaly_service import ChangeStats, generate_commentary
 from terrascope.services.notices import APPROXIMATE_NOTICE, MEASUREMENT_NOTICE
+from terrascope.services.peak_ndvi_service import PeakNdviStats, generate_peak_commentary
 from terrascope.services.plant_stress_service import PlantStressStats, generate_stress_commentary
-from terrascope.services.yield_forecast_service import _describe_gap, generate_yield_commentary
 
 CATEGORICAL_WORDS = ("KRİTİK", "ALARM", "UYARI", "Acil", "Ciddi", "Şiddetli", "Hemen")
 
@@ -45,10 +45,6 @@ def _change(value):
     return generate_commentary(stats, "threshold", "", "")
 
 
-def _yield(value):
-    return generate_yield_commentary(value * 100)
-
-
 @pytest.mark.parametrize("commentary", [_ndre, _moisture])
 def test_index_commentary_does_not_rate_the_value(commentary):
     low, high = commentary(0.05), commentary(0.75)
@@ -64,13 +60,12 @@ def test_change_commentary_states_the_limit_and_its_origin():
     assert MEASUREMENT_NOTICE in text
 
 
-@pytest.mark.parametrize("commentary", [_yield])
-@pytest.mark.parametrize("value", [0.0, 0.05, 0.1, 0.2, 0.4, 0.7])
-def test_commentary_is_tentative_and_carries_the_notice(commentary, value):
-    text = commentary(value)
+def test_peak_comparison_is_not_presented_as_yield():
+    text = generate_peak_commentary(PeakNdviStats(0.3, 0.8, -0.5))
 
-    assert APPROXIMATE_NOTICE in text
-    assert not any(word in text for word in CATEGORICAL_WORDS)
+    assert "Verim veya verim kaybı ölçmez" in text
+    assert "-0.50" in text
+    assert MEASUREMENT_NOTICE in text
 
 
 @pytest.mark.parametrize("behind", [0, 10, 80])
@@ -97,12 +92,3 @@ def test_stage_notes_are_tentative(guide):
     text = " ".join(guide.stage_notes.values())
 
     assert not any(word in text for word in CATEGORICAL_WORDS)
-
-
-@pytest.mark.parametrize(
-    ("gap", "label"),
-    [(4.9, "Düşük açık"), (5, "Hafif açık"), (15, "Orta düzey açık"), (30, "Yüksek açık")],
-)
-def test_gap_label_matches_its_description(gap, label):
-    assert _describe_gap(gap)[0] == label
-    assert _describe_gap(gap)[1].startswith(label)

@@ -43,14 +43,6 @@ def test_no_module_uses_the_shared_pyplot_state():
     assert [p.name for p in sources if "pyplot as" in p.read_text(encoding="utf-8")] == []
 
 
-def test_a_small_yield_gap_is_not_drawn_in_red():
-    red, green, _ = _map_color(
-        charts.heatmap(np.tile(np.linspace(0, 3, 30), (30, 1)), "", charts.PERCENT_GAP)
-    )
-
-    assert green > red
-
-
 @pytest.mark.parametrize(("change", "warm"), [(-0.05, True), (0.05, False)])
 def test_difference_colors_follow_the_sign(change, warm):
     # The rest of the field declines or improves much more, which must not shift the midpoint.

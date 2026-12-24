@@ -1,18 +1,18 @@
 {% extends "base.html" %}
 
-{% block title %}Potansiyel Verim Açığı Tahmini{% endblock %}
+{% block title %}Geçmiş Zirveyle Karşılaştırma{% endblock %}
 
 {% block styles %}
     <link rel="stylesheet" href="{{ url_for('static', filename='styles/analysis.css') }}">
 {% endblock %}
 
-{% block theme %}theme-yield{% endblock %}
+{% block theme %}theme-peak{% endblock %}
 
 {% block content %}
     <div class="analysis-container">
         <header class="page-header">
-            <h1>Potansiyel Verim Açığı Tahmini 💰</h1>
-            <p class="subtitle">Mevcut bitki sağlığını (NDVI) geçmişteki en iyi performansla (Max NDVI) karşılaştırarak olası verim kaybını tahmin eder.</p>
+            <h1>Geçmiş Zirveyle Karşılaştırma 📈</h1>
+            <p class="subtitle">Güncel NDVI değerini, seçtiğiniz geçmiş dönemin en yüksek NDVI değeriyle karşılaştırır.</p>
         </header>
 
         <div id="map"></div>
@@ -27,13 +27,13 @@
                         <div class="form-group">
                             <label for="current_date">Güncel Durum Tarihi:</label>
                             <input type="date" id="current_date" name="current_date" required />
-                            <small class="help-text">Bu tarihteki performansı analiz eder.</small>
+                            <small class="help-text">Bu tarihten önceki en güncel bulutsuz görüntü kullanılır.</small>
                         </div>
                     </div>
                 </div>
 
                 <div class="date-period-group">
-                    <h3><i class="fas fa-history"></i> Geçmişteki En İyi Performans Aralığı (Max NDVI)</h3>
+                    <h3><i class="fas fa-history"></i> Karşılaştırılacak Geçmiş Dönem</h3>
                     <div class="control-row">
                         <div class="form-group">
                             <label for="historical_start_date">Geçmiş Başlangıç Tarihi:</label>
@@ -44,33 +44,33 @@
                             <input type="date" id="historical_end_date" name="historical_end_date" required />
                         </div>
                     </div>
-                    <small class="help-text">Seçilen aralıktaki en yüksek NDVI değeri, Potansiyel Verim'i temsil eder.</small>
+                    <small class="help-text">Her noktanın bu dönemdeki en yüksek NDVI değeri alınır. Tarlada aynı ürünün ekili olduğu bir dönem seçin.</small>
                 </div>
 
                 <input type="hidden" id="bbox" name="bbox" />
 
                 <button type="submit" class="primary-action">
-                    <i class="fas fa-balance-scale"></i> Verim Açığını Hesapla ve Tahmin Et
+                    <i class="fas fa-balance-scale"></i> Karşılaştır
                 </button>
                 {% include 'sample_button.html' %}
             </form>
         </section>
 
         <section id="analysis-results" class="results-section">
-            <h2>Analiz Sonuçları ve Tahminler 📈</h2>
+            <h2>Analiz Sonuçları 📈</h2>
 
             <div id="commentary" class="commentary">
-                Lütfen tarihleri ve analiz alanını seçip Verim Açığını Hesapla butonuna tıklayın.
+                Lütfen tarihleri ve analiz alanını seçip Karşılaştır butonuna tıklayın.
             </div>
 
             <div id="stats" class="stats-area"></div>
 
-            <h3>Potansiyel Verim Açığı Haritası (Kırmızı = Yüksek Açık)</h3>
-            <img id="yield-gap-heatmap" class="heatmap-img" alt="Potansiyel Verim Açığı Haritası" style="display: none;" />
+            <h3>Geçmiş Zirveden NDVI Farkı (Kırmızı = Zirvenin Altında)</h3>
+            <img id="difference-heatmap" class="heatmap-img" alt="Geçmiş zirveden NDVI farkı haritası" style="display: none;" />
             <p id="map-placeholder" class="empty-state">Harita sonuçları analiz çalıştırıldıktan sonra burada görünecektir.</p>
 
         </section>
     </div>
 
-    <script type="module" src="{{ url_for('static', filename='scripts/yield_forecast_analysis.js') }}"></script>
+    <script type="module" src="{{ url_for('static', filename='scripts/peak_ndvi_analysis.js') }}"></script>
 {% endblock %}

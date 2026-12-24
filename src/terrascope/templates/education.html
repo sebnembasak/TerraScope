@@ -43,7 +43,7 @@
             </div>
 
             <div class="tip-box">
-                <i class="fas fa-lightbulb"></i> İpucu: Değişim ve verim açığı analizleri, tek bir tarih aralığı yerine "Geçmiş Performans" ile "Mevcut Durum" kıyaslaması gerektirir.
+                <i class="fas fa-lightbulb"></i> İpucu: Değişim ve geçmiş zirve analizlerinde tek bir tarih aralığı yerine iki dönem seçilir.
             </div>
         </div>
 
@@ -97,12 +97,12 @@
                     <li><strong>Çıktı:</strong> Stres haritası ile klorofil ve su düzeyi haritaları.</li>
                 </ul>
             </div>
-            <div class="module-card module-yield">
-                <h3>3. Verim Tahmini ve Açık Analizi</h3>
+            <div class="module-card module-peak">
+                <h3>3. Geçmiş Zirveyle Karşılaştırma</h3>
                 <ul>
-                    <li><strong>İşlev:</strong> Mevcut NDVI'ı (Güncel Tarih) geçmişteki en iyi performansla (Max NDVI) karşılaştırır.</li>
-                    <li><strong>Kullanım Amacı:</strong> Arazinin potansiyel verimine göre ne kadar geride olduğunu (% yüzdesel açık) tahmin eder.</li>
-                    <li><strong>Çıktı:</strong> Verim Açığı Haritası (Kırmızı=Yüksek Açık) ve saha kontrolü önerileri.</li>
+                    <li><strong>İşlev:</strong> Güncel NDVI değerini, seçilen geçmiş dönemin en yüksek NDVI değeriyle karşılaştırır.</li>
+                    <li><strong>Kullanım Amacı:</strong> Bitki örtüsünün geçmişteki en yüksek düzeyinden ne kadar uzak olduğunu gösterir. Verim tahmini yapmaz.</li>
+                    <li><strong>Çıktı:</strong> NDVI farkı haritası (kırmızı, zirvenin altında kalan yerler) ve ortalama değerler.</li>
                 </ul>
             </div>
         </div>

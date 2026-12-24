@@ -10,7 +10,7 @@ from terrascope.services.agricultural_analysis_service import (
     AgriculturalAnalysisService,
     _clear_mean,
 )
-from terrascope.services.yield_forecast_service import YieldForecastService
+from terrascope.services.peak_ndvi_service import PeakNdviService, PeakNdviStats
 
 
 def _assert_contiguous(windows, start, end):
@@ -92,7 +92,7 @@ def test_time_series_requests_windows_instead_of_single_days(imagery):
     assert len(requests) == 13
 
 
-def test_yield_gap_uses_lookback_and_historical_maximum(imagery):
+def test_peak_comparison_uses_lookback_and_historical_maximum(imagery):
     requests = []
 
     def raster(query):
@@ -101,7 +101,7 @@ def test_yield_gap_uses_lookback_and_historical_maximum(imagery):
 
     imagery.index = raster
 
-    result = YieldForecastService(imagery).analyze(
+    result = PeakNdviService(imagery).analyze(
         [32.45, 37.85, 32.50, 37.89], date(2025, 6, 15), date(2024, 4, 1), date(2024, 9, 30)
     )
 
@@ -109,4 +109,20 @@ def test_yield_gap_uses_lookback_and_historical_maximum(imagery):
         IndexQuery(date(2025, 6, 1), date(2025, 6, 15), "ndvi"),
         IndexQuery(date(2024, 4, 1), date(2024, 9, 30), "max_ndvi"),
     ]
-    assert result.stats.mean_yield_gap_percent == pytest.approx(25.0)
+    assert result.stats == PeakNdviStats(0.6, 0.8, -0.2)
+
+
+def test_harvested_field_counts_and_a_new_high_is_positive(imagery):
+    current = np.array([[0.1, 0.9], [0.1, 0.1]])
+    peak = np.array([[0.8, 0.7], [0.1, 0.15]])
+    imagery.index = lambda query: peak if query.index == "max_ndvi" else current
+
+    stats = (
+        PeakNdviService(imagery)
+        .analyze(
+            [32.45, 37.85, 32.50, 37.89], date(2025, 6, 15), date(2024, 4, 1), date(2024, 9, 30)
+        )
+        .stats
+    )
+
+    assert stats == PeakNdviStats(0.5, 0.75, -0.25)

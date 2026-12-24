@@ -8,8 +8,8 @@ import terrascope
 from terrascope.services.moisture_analysis_service import MoistureStats
 from terrascope.services.ndre_analysis_service import NdreStats
 from terrascope.services.ndvi_anomaly_service import ChangeStats
+from terrascope.services.peak_ndvi_service import PeakNdviStats
 from terrascope.services.plant_stress_service import PlantStressStats
-from terrascope.services.yield_forecast_service import YieldGapStats
 
 ROOT = Path(terrascope.__file__).parent
 SCRIPTS = ROOT / "static" / "scripts"
@@ -63,7 +63,7 @@ def test_cdn_files_have_integrity_hashes():
         ("moisture_analysis.js", MoistureStats),
         ("ndre_analysis.js", NdreStats),
         ("ndvi_anomaly.js", ChangeStats),
-        ("yield_forecast_analysis.js", YieldGapStats),
+        ("peak_ndvi_analysis.js", PeakNdviStats),
     ],
 )
 def test_scripts_only_read_existing_statistics(script, stats_type):
