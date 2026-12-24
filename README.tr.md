@@ -17,7 +17,7 @@ TerraScope, Sentinel-2 L2A görüntülerini Sentinel Hub Process API üzerinden 
 | Analiz | Ne yapar | İndeks / yöntem |
 |---|---|---|
 | **Görüntü görüntüleyici** | Gerçek renk, sahte renk, SWIR ve indeks görselleri | Moda özel evalscript |
-| **Bitki sağlığı** | Bitki canlılığının zaman serisi, dağılımı ve eğilimi | NDVI, EVI, max NDVI, belirgin düşüş tespiti, sezonun zirvesinden veya dibinden bu yana eğilim |
+| **Sezon gelişimi** | Bitki örtüsünün zaman serisi, dağılımı ve eğilimi | NDVI, EVI, max NDVI, belirgin düşüş tespiti, sezonun zirvesinden veya dibinden bu yana eğilim |
 | **Değişim tespiti** | İki dönemi karşılaştırır, en çok düşen yerleri işaretler | Raporda belirtilen sabit sınırla ΔNDVI (K-Means / Isolation Forest opsiyonel) |
 | **Klorofil** | Tarla içindeki klorofil farkları | NDRE |
 | **Nem** | Bitki örtüsünün su içeriği ve tarlanın geri kalanından en çok ayrışan yerler | NDMI, Isolation Forest |

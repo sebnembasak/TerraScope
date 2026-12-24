@@ -1,4 +1,4 @@
-"""Seasonal crop health analysis from NDVI and EVI time series."""
+"""Seasonal development of the plant cover from NDVI and EVI time series."""
 
 from __future__ import annotations
 
@@ -12,11 +12,8 @@ from terrascope.analyses.charts import INDEX_SCALES, MapImage, heatmap, histogra
 from terrascope.analyses.time_series import detect_declines, detect_trend
 from terrascope.analyses.time_windows import series_windows
 from terrascope.config.thresholds import (
-    BARE_GROUND_ALERT_PERCENT,
-    EVI_CLASSES,
-    MAX_NDVI_CLASSES,
     NDVI_CLASSES,
-    NDVI_GRADES,
+    VEGETATION_NDVI,
     IndexClass,
 )
 from terrascope.core.area import AreaLike, as_area
@@ -48,12 +45,6 @@ class IndexSummary:
     min: float
     max: float
     classes: tuple[ClassShare, ...]
-
-
-@dataclass(frozen=True)
-class Grade:
-    letter: str
-    label: str
 
 
 @dataclass(frozen=True)
@@ -92,11 +83,11 @@ class AgriculturalStats:
     latest_clear_end: date
     ndvi_trend: NdviTrend | None
     declines: tuple[Decline, ...]
-    ndvi_grade: Grade
     ndvi: IndexSummary
     evi: IndexSummary
     max_ndvi: IndexSummary
-    recommendations: tuple[str, ...]
+    unvegetated_percent: float
+    findings: tuple[str, ...]
 
 
 def _clear_mean(index_2d: np.ndarray, inside_fraction: float = 1.0) -> float:
@@ -111,8 +102,8 @@ def _clear_mean(index_2d: np.ndarray, inside_fraction: float = 1.0) -> float:
     return float(np.nanmean(index_2d))
 
 
-def summarize_index(index_2d: np.ndarray, classes: Sequence[IndexClass]) -> IndexSummary:
-    """Summarise the clear pixels of a raster and their distribution over ``classes``.
+def summarize_index(index_2d: np.ndarray, classes: Sequence[IndexClass] = ()) -> IndexSummary:
+    """Summarise the clear pixels of a raster and, if given, their shares of ``classes``.
 
     Raises:
         NoDataError: If no pixel is clear.
@@ -128,18 +119,12 @@ def summarize_index(index_2d: np.ndarray, classes: Sequence[IndexClass]) -> Inde
     shares = tuple(
         ClassShare(label, lower, upper, float(percent))
         for (label, upper), lower, percent in zip(
-            classes, [None, *bounds[:-1]], percents, strict=True
+            classes, [None, *bounds][: len(classes)], percents[: len(classes)], strict=True
         )
     )
     return IndexSummary(
         float(valid.mean()), float(valid.std()), float(valid.min()), float(valid.max()), shares
     )
-
-
-def health_grade(mean_ndvi: float) -> Grade:
-    """Map a mean NDVI to a letter grade."""
-    bound = next(b for b in NDVI_GRADES if mean_ndvi >= b.lowest)
-    return Grade(bound.letter, bound.label)
 
 
 def _describe_trend(trend: NdviTrend | None, clear_periods: int) -> str:
@@ -151,32 +136,28 @@ def _describe_trend(trend: NdviTrend | None, clear_periods: int) -> str:
     since = f"{trend.start:%d.%m.%Y} tarihinde biten dönemde"
     if trend.end_ndvi < trend.start_ndvi:
         return (
-            f"📉 NDVI, {since} en yüksek değerindeydi ({trend.start_ndvi:.2f}); sonra "
-            f"{trend.end_ndvi:.2f} değerine düştü. Olgunlaşma ve hasat döneminde beklenir; "
-            "değilse sahada kontrol edin."
+            f"📉 NDVI, {since} en yüksek değerindeydi ({trend.start_ndvi:.2f}). Sonra "
+            f"{trend.end_ndvi:.2f} değerine düştü. Olgunlaşma ve hasat döneminde beklenir. Bu "
+            "dönemde değilseniz sahada kontrol edin."
         )
     rise = (
-        f"📈 NDVI, {since} en düşük değerindeydi ({trend.start_ndvi:.2f}); sonra "
+        f"📈 NDVI, {since} en düşük değerindeydi ({trend.start_ndvi:.2f}). Sonra "
         f"{trend.end_ndvi:.2f} değerine yükseldi."
     )
     # Bare soil and water also fluctuate, which says nothing about plants.
-    if trend.end_ndvi <= NDVI_CLASSES[0].upper:
+    if trend.end_ndvi <= VEGETATION_NDVI:
         return rise
     return f"{rise} Bitki örtüsü gelişiyor olabilir."
 
 
-def build_recommendations(
-    bare_percent: float, trend: NdviTrend | None, clear_periods: int
+def build_findings(
+    unvegetated_percent: float, trend: NdviTrend | None, clear_periods: int
 ) -> tuple[str, ...]:
-    """Build recommendations from the NDVI trend and the share of bare or barely covered area."""
-    trend_text = _describe_trend(trend, clear_periods)
-    if bare_percent <= BARE_GROUND_ALERT_PERCENT:
-        return (trend_text,)
+    """Describe the NDVI trend and the area without vegetation, without rating either."""
     return (
-        trend_text,
-        f"🔎 Düşük Bitki Örtüsü: Alanın %{bare_percent:.1f} kadarı çıplak toprak veya çok seyrek "
-        "bitki örtüsü. Hasat edilmiş veya nadasa bırakılmış olabilir; ekili alansa sahada "
-        "kontrol edin.",
+        _describe_trend(trend, clear_periods),
+        f"🔎 Alanın %{unvegetated_percent:.1f} kadarında NDVI {VEGETATION_NDVI:.1f} veya altında, "
+        "yani belirgin bir bitki örtüsü yok. Ekim öncesinde, hasattan sonra ve nadasta beklenir.",
     )
 
 
@@ -186,7 +167,7 @@ def _none_if_nan(value: float) -> float | None:
 
 class AgriculturalAnalysisService(BaseAnalysisService):
     def analyze(self, area: AreaLike, start: date, end: date) -> AnalysisResult[AgriculturalStats]:
-        """Summarise crop health over the season and its latest clear state.
+        """Summarise the plant cover over the season and its latest clear state.
 
         Raises:
             NoDataError: If clouds hide most of the area in every window.
@@ -220,7 +201,8 @@ class AgriculturalAnalysisService(BaseAnalysisService):
         # Each window holds its most recent clear observation per pixel, so the current-state
         # statistics reuse the latest clear one instead of rescanning the whole range.
         ndvi = summarize_index(ndvi_rasters[latest], NDVI_CLASSES)
-        evi = summarize_index(evi_rasters[latest], EVI_CLASSES)
+        evi = summarize_index(evi_rasters[latest])
+        unvegetated = sum(share.percent for share in ndvi.classes if share.upper <= VEGETATION_NDVI)
 
         stats = AgriculturalStats(
             periods=tuple(
@@ -230,13 +212,11 @@ class AgriculturalAnalysisService(BaseAnalysisService):
             latest_clear_end=dates[latest],
             ndvi_trend=ndvi_trend,
             declines=tuple(Decline(dates[i], change) for i, change in declines),
-            ndvi_grade=health_grade(ndvi.mean),
             ndvi=ndvi,
             evi=evi,
-            max_ndvi=summarize_index(max_ndvi_raster, MAX_NDVI_CLASSES),
-            recommendations=build_recommendations(
-                ndvi.classes[0].percent, ndvi_trend, clear_periods
-            ),
+            max_ndvi=summarize_index(max_ndvi_raster, NDVI_CLASSES),
+            unvegetated_percent=unvegetated,
+            findings=build_findings(unvegetated, ndvi_trend, clear_periods),
         )
 
         charts: dict[str, str | MapImage] = {}

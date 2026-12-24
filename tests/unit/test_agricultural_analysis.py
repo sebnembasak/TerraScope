@@ -6,8 +6,7 @@ import pytest
 from terrascope.config.thresholds import NDVI_CLASSES
 from terrascope.services import agricultural_analysis_service as service
 from terrascope.services.agricultural_analysis_service import (
-    build_recommendations,
-    health_grade,
+    build_findings,
     summarize_index,
 )
 from terrascope.utils.errors import NoDataError
@@ -49,25 +48,21 @@ def analyse(monkeypatch, client, imagery):
 
 @pytest.mark.parametrize("dtype", [np.float32, np.float64])
 def test_class_shares_follow_upper_bounds_and_skip_clouds(dtype):
-    raster = np.array([[0.2, 0.21, 0.5], [0.9, 1.0, NAN]], dtype=dtype)
+    raster = np.array([[0.1, 0.2, 0.5], [0.9, 1.0, NAN]], dtype=dtype)
 
     summary = summarize_index(raster, NDVI_CLASSES)
 
-    assert [item.percent for item in summary.classes] == pytest.approx([20, 20, 20, 40])
+    assert [item.percent for item in summary.classes] == pytest.approx([20, 20, 20, 0, 40])
     assert summary.classes[0].lower is None
     assert summary.max == 1.0
 
 
-@pytest.mark.parametrize(
-    ("mean", "letter"), [(0.6, "A+"), (0.45, "A"), (0.3, "B"), (0.15, "C"), (0.14, "D")]
-)
-def test_grade_bounds(mean, letter):
-    assert health_grade(mean).letter == letter
+def test_index_without_published_ranges_has_no_classes():
+    assert summarize_index(np.array([[0.2, 0.6]])).classes == ()
 
 
-def test_large_bare_share_asks_for_a_field_check():
-    assert len(build_recommendations(20, None, 3)) == 1
-    assert "%20.1" in build_recommendations(20.1, None, 3)[1]
+def test_area_without_vegetation_is_reported_without_an_alarm_limit():
+    assert "%0.4 kadarında NDVI 0.2 veya altında" in build_findings(0.4, None, 3)[1]
 
 
 @pytest.mark.parametrize(
@@ -79,13 +74,13 @@ def test_large_bare_share_asks_for_a_field_check():
         ((NAN, NAN, 0.5), "en az iki bulutsuz dönem gerekir"),
     ],
 )
-def test_first_recommendation_describes_where_the_season_is_heading(analyse, means, expected):
-    assert expected in analyse(*means)["stats"]["recommendations"][0]
+def test_first_finding_describes_where_the_season_is_heading(analyse, means, expected):
+    assert expected in analyse(*means)["stats"]["findings"][0]
 
 
 @pytest.mark.parametrize(("latest", "growing"), [(-0.03, False), (0.5, True)])
 def test_rise_over_water_or_bare_soil_is_not_called_growth(analyse, latest, growing):
-    text = analyse(-0.14, -0.1, latest)["stats"]["recommendations"][0]
+    text = analyse(-0.14, -0.1, latest)["stats"]["findings"][0]
 
     assert "yükseldi" in text
     assert ("gelişiyor" in text) is growing
@@ -99,7 +94,7 @@ def test_report_shows_series_and_decline(analyse):
     assert [p["ndvi"] for p in stats["periods"]] == pytest.approx([0.6, 0.7, 0.3])
     assert [p["evi"] for p in stats["periods"]] == pytest.approx([0.5, 0.6, 0.2])
     assert stats["declines"] == [{"end": "2025-06-30", "change": pytest.approx(-0.4)}]
-    assert stats["ndvi_grade"]["letter"] == "B"
+    assert stats["unvegetated_percent"] == 0
     assert "30.06.2025 tarihinde biten dönemde NDVI 0.40 düştü" in body["report_html"]
     assert body["report_html"].count("data:image/png;base64,") == 7
 
@@ -115,7 +110,7 @@ def test_cloudy_last_period_falls_back_to_the_latest_clear_one(analyse):
     body = analyse(0.5, 0.7, NAN)
 
     assert body["stats"]["latest_clear_end"] == "2025-05-31"
-    assert body["stats"]["ndvi_grade"]["letter"] == "A+"
+    assert body["stats"]["ndvi"]["mean"] == pytest.approx(0.7)
     assert "31.05.2025 tarihinde biten döneme aittir" in body["report_html"]
     assert "güncel durum farklı olabilir" in body["report_html"]
 
@@ -127,7 +122,7 @@ def test_clear_last_period_has_no_staleness_warning(analyse):
     assert "güncel durum farklı olabilir" not in body["report_html"]
 
 
-def test_fully_cloudy_range_is_an_error_instead_of_a_grade(analyse):
+def test_fully_cloudy_range_is_an_error(analyse):
     body = analyse(NAN, NAN, NAN, status=NoDataError.status_code)
 
     assert "bulutsuz" in body["error"]
@@ -140,8 +135,8 @@ def test_single_clear_period_has_no_series_chart(analyse):
     assert html.count("data:image/png;base64,") == 6
 
 
-def test_evi_is_not_graded_on_the_ndvi_scale(analyse):
-    body = analyse(0.6, 0.6, 0.6)
+def test_report_does_not_rate_the_field(analyse):
+    html = analyse(0.6, 0.6, 0.6)["report_html"]
 
-    assert "evi_grade" not in body["stats"]
-    assert body["report_html"].count('class="grade-box') == 1
+    assert "USGS" in html
+    assert not any(word in html for word in ("Mükemmel", "Sağlık Notu", "Potansiyel", "Canlılık"))

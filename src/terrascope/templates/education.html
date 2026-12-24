@@ -49,13 +49,13 @@
 
         <div id="Indeksler" class="tab-content" style="display:none;">
             <h2 class="content-header"><i class="fas fa-seedling"></i> Temel Tarımsal İndeksler</h2>
-            <p>Uygulamanın temelini oluşturan, bitki sağlığı ve nem durumunu gösteren kritik indeksler:</p>
+            <p>Analizlerde en çok kullanılan üç indeks:</p>
 
             <div class="index-grid">
                 <div class="index-card ndvi-card">
                     <h4>1. NDVI (Normalized Difference Vegetation Index)</h4>
-                    <p><strong>Ne İşe Yarar:</strong> Bitki sağlığını ve yeşillik yoğunluğunu ölçer. Genel büyüme ve stresin ilk göstergesidir.</p>
-                    <p><strong>Değer Aralığı:</strong> -1.0 (Su/Kar) ile 1.0 (Yoğun Bitki Örtüsü). Tipik sağlıklı tarım alanı: 0.40 - 0.85 arasıdır.</p>
+                    <p><strong>Ne İşe Yarar:</strong> Bitki örtüsünün ne kadar yeşil ve sık olduğunu gösterir.</p>
+                    <p><strong>Değer Aralığı:</strong> -1 ile 1 arasındadır. USGS'e göre 0.1 ve altı çıplak kaya, kum veya kar, 0.2 ile 0.5 arası seyrek, 0.6 ile 0.9 arası yoğun bitki örtüsüdür.</p>
                     <p><strong>Hesaplama:</strong> NIR - Red / NIR + Red</p>
                 </div>
                 <div class="index-card ndre-card">
@@ -73,7 +73,7 @@
             </div>
 
             <div class="visual-demo">
-                <p class="demo-caption">Görselleştirme Örneği: NDVI Değerlerinin Uzamsal Dağılımı (Kırmızı = Düşük Sağlık, Yeşil = Yüksek Sağlık)</p>
+                <p class="demo-caption">Görselleştirme Örneği: NDVI Değerlerinin Uzamsal Dağılımı (Kırmızı = Seyrek Örtü, Yeşil = Yoğun Örtü)</p>
                 <img src="{{ url_for('static', filename='images/ndvi.png') }}" alt="NDVI Demo Haritası" />
             </div>
         </div>
@@ -85,8 +85,8 @@
                 <h3>1. Zaman Serisi ve İstatistiksel Analiz</h3>
                 <ul>
                     <li><strong>İşlev:</strong> Belirli bir dönemdeki NDVI/EVI değişimlerini izler ve son eğilimi çıkarır.</li>
-                    <li><strong>Kullanım Amacı:</strong> Arazinin mevsimsel gelişim hızını ve genel sağlık notunu belirler.</li>
-                    <li><strong>Çıktı:</strong> Zaman Serisi Grafiği, Alanın Stres Oranları, Histogram ve Isı Haritası.</li>
+                    <li><strong>Kullanım Amacı:</strong> Bitki örtüsünün sezon içinde nasıl geliştiğini gösterir.</li>
+                    <li><strong>Çıktı:</strong> Zaman serisi grafiği, bitki örtüsü aralıklarının payı, histogram ve ısı haritası.</li>
                 </ul>
             </div>
             <div class="module-card module-risk">
@@ -131,7 +131,7 @@
             <div class="module-card module-trend">
                 <h3>Eğilim Analizi</h3>
                 <p><strong>Ne İşe Yarar:</strong> NDVI zaman serisinde sezonun en yüksek veya en düşük değerinden bu yana süren artışı ya da düşüşü belirler.</p>
-                <p><strong>Önemi:</strong> Bitki sağlığının hızla kötüleşip kötüleşmediğini veya istikrarlı bir şekilde iyileşip iyileşmediğini gösteren kritik bir göstergedir.</p>
+                <p><strong>Sınırı:</strong> NDVI olgunlaşma ve hasatta da düşer. Düşüş tek başına sorun olduğunu göstermez.</p>
             </div>
         </div>
     </div>

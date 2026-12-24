@@ -355,20 +355,6 @@
     color: var(--primary-color);
 }
 
-.grade-box {
-    display: inline-block;
-    padding: 6px 12px;
-    border-radius: 6px;
-    background-color: var(--info-color);
-    color: var(--white);
-    font-size: 1.1em;
-    font-weight: bold;
-}
-
-.grade-A { background-color: var(--success-color); }
-.grade-C { background-color: #fd7e14; }
-.grade-D { background-color: var(--danger-color); }
-
 .index-report {
     padding: var(--spacing);
     margin-bottom: calc(var(--spacing) * 2);
@@ -415,11 +401,6 @@
 
 .share-low {
     color: var(--secondary-color);
-}
-
-.share-alarm {
-    color: var(--danger-color);
-    font-weight: bold;
 }
 
 .color-swatch {

@@ -14,48 +14,18 @@ class IndexClass(NamedTuple):
     upper: float
 
 
-class GradeBound(NamedTuple):
-    """A letter grade given to means of at least ``lowest``."""
-
-    lowest: float
-    letter: str
-    label: str
-
-
 # USGS, "NDVI, the Foundation for Remote Sensing Phenology": sparse vegetation starts at about
 # 0.2; 0.1 or less is barren rock, sand or snow.
 VEGETATION_NDVI = 0.20
 
-# Uncalibrated. USGS only separates sparse (0.2-0.5) from dense or peak-stage vegetation
-# (0.6-0.9); the finer steps are assumptions, so the labels describe cover rather than stress.
+# USGS (see above): barren up to 0.1, sparse 0.2-0.5, dense or peak-stage 0.6-0.9. The source leaves
+# two gaps, so they are shown as transitions instead of being given to a neighbour.
 NDVI_CLASSES = (
-    IndexClass("Çıplak Toprak veya Çok Seyrek Örtü", 0.2),
-    IndexClass("Seyrek Örtü", 0.3),
-    IndexClass("Orta Yoğunlukta Örtü", 0.5),
-    IndexClass("Yoğun Örtü", 1.0),
-)
-MAX_NDVI_CLASSES = (
-    IndexClass("Düşük Potansiyel", 0.3),
-    IndexClass("Orta Potansiyel", 0.5),
-    IndexClass("Yüksek Potansiyel", 0.7),
-    IndexClass("Mükemmel Potansiyel", 1.0),
-)
-NDVI_GRADES = (
-    GradeBound(0.6, "A+", "Mükemmel"),
-    GradeBound(0.45, "A", "Çok İyi"),
-    GradeBound(0.3, "B", "İyi"),
-    GradeBound(0.15, "C", "Düşük"),
-    GradeBound(float("-inf"), "D", "Çok Düşük veya Çıplak Toprak"),
-)
-BARE_GROUND_ALERT_PERCENT = 20
-
-# Uncalibrated. EVI must not reuse NDVI bounds: the two diverge wherever red reflectance is low
-# (Jiang et al., 2008, Remote Sensing of Environment 112).
-EVI_CLASSES = (
-    IndexClass("Düşük Biokütle", 0.1),
-    IndexClass("Orta Gelişim", 0.25),
-    IndexClass("Yüksek Canlılık", 0.45),
-    IndexClass("Çok Yüksek Gelişim", 1.0),
+    IndexClass("Çıplak alan (kaya, kum veya kar)", 0.1),
+    IndexClass("Çıplak ile seyrek arası", 0.2),
+    IndexClass("Seyrek bitki örtüsü", 0.5),
+    IndexClass("Seyrek ile yoğun arası", 0.6),
+    IndexClass("Yoğun bitki örtüsü", 1.0),
 )
 
 # Uncalibrated. Mean NDVI change per composite window, since the last peak or low, that counts as a

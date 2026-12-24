@@ -17,7 +17,7 @@ vegetation, moisture, stress and change analyses for an area you draw on a map.
 | Analysis | What it does | Indices / method |
 |---|---|---|
 | **Imagery viewer** | True colour, false colour, SWIR and index visualisations for any date range | Evalscript per mode |
-| **Vegetation health** | Time series, distribution and trend of vegetation vigour | NDVI, EVI, max NDVI, decline detection, trend since the seasonal peak or low |
+| **Seasonal development** | Time series, distribution and trend of the plant cover | NDVI, EVI, max NDVI, decline detection, trend since the seasonal peak or low |
 | **Change detection** | Compares two periods and marks the largest declines | ΔNDVI with a fixed limit stated in the report (K-Means / Isolation Forest optional) |
 | **Chlorophyll** | Differences in canopy chlorophyll within a field | NDRE |
 | **Moisture** | Canopy water content and the places that differ most from the rest of the field | NDMI, Isolation Forest |
@@ -34,7 +34,7 @@ The interface is in Turkish. Every image shows a live analysis of Sentinel-2 dat
 <table>
   <tr>
     <td width="50%" valign="top"><img src="docs/images/agricultural-map.jpg" alt="Area drawn on the map and its NDVI image"><br><sub>Fields in Konya drawn on the map, with their NDVI image</sub></td>
-    <td width="50%" valign="top"><img src="docs/images/agricultural-report.jpg" alt="Vegetation health report with a time series"><br><sub>Vegetation health of the same fields, April to September 2025</sub></td>
+    <td width="50%" valign="top"><img src="docs/images/agricultural-report.jpg" alt="Seasonal report with a time series"><br><sub>Plant cover of the same fields, April to September 2025</sub></td>
   </tr>
   <tr>
     <td width="50%" valign="top"><img src="docs/images/fire.jpg" alt="Burn severity map of the Manavgat fire"><br><sub>Burn severity after the Manavgat fire of 28 July 2021</sub></td>

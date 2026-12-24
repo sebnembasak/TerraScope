@@ -1,7 +1,7 @@
 {% from "reports/_macros.html" import day %}
 
-{% macro index_card(name, key, index, classes_title, digits=1, alarm=false) %}
-{% set number = "%." ~ digits ~ "f" %}
+{% macro index_card(name, key, index, classes_title) %}
+{% set number = "%.1f" %}
 <div class="index-report">
     <h4>{{ name }} Analizi</h4>
     <div class="data-grid">
@@ -18,6 +18,7 @@
             <img src="data:image/png;base64,{{ charts[key ~ '_heatmap'] }}" alt="{{ name }} Isı Haritası" title="{{ name }} Değerlerinin Uzamsal Dağılımı">
         </div>
     </div>
+    {% if index.classes %}
     <div class="class-shares">
     <h5>{{ classes_title }}</h5>
     <ul class="bullet-list">
@@ -25,20 +26,21 @@
         {% if loop.first %}
         <li class="share-high">{{ item.label }} (&gt; {{ number|format(item.lower) }}): <strong>{{ "%.2f"|format(item.percent) }}%</strong></li>
         {% elif loop.last %}
-        <li class="{{ 'share-alarm' if alarm else 'share-low' }}">{{ item.label }} (≤ {{ number|format(item.upper) }}): {{ "%.2f"|format(item.percent) }}%</li>
+        <li class="share-low">{{ item.label }} (≤ {{ number|format(item.upper) }}): {{ "%.2f"|format(item.percent) }}%</li>
         {% else %}
         <li>{{ item.label }} ({{ number|format(item.lower) }} - {{ number|format(item.upper) }}): {{ "%.2f"|format(item.percent) }}%</li>
         {% endif %}
         {% endfor %}
     </ul>
     </div>
+    {% endif %}
 </div>
 {% endmacro %}
 
 <div class="analysis-report">
-    <h2><i class="fas fa-seedling"></i> Gelişmiş Tarımsal Analiz Raporu</h2>
+    <h2><i class="fas fa-seedling"></i> Tarım Analizi Raporu</h2>
 
-    <h3 class="report-heading"><i class="fas fa-tachometer-alt"></i> Hızlı Yönlendirme Metrikleri</h3>
+    <h3 class="report-heading"><i class="fas fa-tachometer-alt"></i> Güncel Durum</h3>
     {% set last_end = stats.periods[-1].end %}
     <p>
         NDVI ve EVI değerleri {{ day(stats.latest_clear_end) }} tarihinde biten döneme aittir.
@@ -48,28 +50,25 @@
     </p>
     <div class="metric-grid">
         <div class="metric-card">
-            <p>Genel Sağlık Notu (NDVI)</p>
-            <span class="grade-box grade-{{ stats.ndvi_grade.letter|replace('+', '-plus') }}">
-                {{ stats.ndvi_grade.letter }} ({{ stats.ndvi_grade.label }})
-            </span>
+            <p>Bitki Örtüsü (NDVI)</p>
             <p>Ortalama: <span class="stat-value">{{ "%.3f"|format(stats.ndvi.mean) }}</span></p>
         </div>
         <div class="metric-card">
-            <p>Biokütle Gelişimi (EVI)</p>
+            <p>Bitki Örtüsü (EVI)</p>
             <p>Ortalama: <span class="stat-value">{{ "%.3f"|format(stats.evi.mean) }}</span></p>
-            <p class="report-note">EVI, NDVI'dan farklı bir ölçektedir; iki değer doğrudan karşılaştırılmaz ve EVI için not verilmez.</p>
+            <p class="report-note">EVI, NDVI'dan farklı bir ölçektedir. İki değer doğrudan karşılaştırılmaz.</p>
         </div>
         <div class="metric-card">
-            <strong><i class="fas fa-arrows-alt-h"></i> Homojenlik Analizi</strong>
+            <strong><i class="fas fa-arrows-alt-h"></i> Tarla İçi Fark (NDVI)</strong>
             <p>Standart Sapma: <span class="stat-value">{{ "%.3f"|format(stats.ndvi.stddev) }}</span></p>
-            <p class="report-note">Düşük sapma homojen (tek tip) büyümeyi işaret ederken, yüksek sapma heterojen büyümeyi gösterir.</p>
+            <p class="report-note">Düşük değer tarlanın her yerinde benzer bir örtü olduğunu, yüksek değer yerler arasında fark olduğunu gösterir.</p>
         </div>
     </div>
 
-    <h3 class="report-heading"><i class="fas fa-exclamation-triangle"></i> Otomatik Öneriler</h3>
+    <h3 class="report-heading"><i class="fas fa-clipboard-list"></i> Bulgular</h3>
     <ul class="bullet-list">
-        {% for recommendation in stats.recommendations %}
-        <li>{{ recommendation }}</li>
+        {% for finding in stats.findings %}
+        <li>{{ finding }}</li>
         {% endfor %}
     </ul>
     <p class="report-note"><i class="fas fa-info-circle"></i> {{ notice }}</p>
@@ -77,10 +76,10 @@
     <h3 class="report-heading"><i class="fas fa-chart-line"></i> Zaman İçinde Değişim</h3>
     {% if charts.series %}
     <img src="data:image/png;base64,{{ charts.series }}" alt="NDVI dönem ortalamaları: {% for period in stats.periods %}{{ day(period.end) }}: {{ 'veri yok' if period.ndvi is none else '%.2f'|format(period.ndvi) }}{{ '' if loop.last else ', ' }}{% endfor %}" class="series-chart">
-    <p class="report-note">Her nokta, o tarihte biten dönemin alan ortalamasıdır. Çizgideki boşluk, dönemde yeterli bulutsuz gözlem olmadığını gösterir.</p>
+    <p class="report-note">Her nokta, o tarihte biten dönemin alan ortalamasıdır. Çizgideki boşluk, dönemde yeterli bulutsuz gözlem olmadığını gösterir. {{ "%.2f"|format(decline_limit) }} veya daha fazla düşen dönemler işaretlenir. Bu sınır uygulamanın seçimidir, saha verisiyle kalibre edilmemiştir.</p>
     <ul class="bullet-list">
         {% for decline in stats.declines %}
-        <li>{{ day(decline.end) }} tarihinde biten dönemde NDVI {{ "%.2f"|format(decline.change|abs) }} düştü. Hasat veya olgunlaşma dönemi değilse sahada kontrol edin.</li>
+        <li>{{ day(decline.end) }} tarihinde biten dönemde NDVI {{ "%.2f"|format(decline.change|abs) }} düştü. Olgunlaşma ve hasat döneminde beklenir. Bu dönemde değilseniz sahada kontrol edin.</li>
         {% endfor %}
     </ul>
     {% else %}
@@ -88,7 +87,8 @@
     {% endif %}
 
     <h3 class="report-heading"><i class="fas fa-chart-bar"></i> Genel İstatistikler ve Dağılımlar</h3>
-    {{ index_card("NDVI", "ndvi", stats.ndvi, "NDVI Kapsama Alanı Oranları", alarm=true) }}
-    {{ index_card("EVI", "evi", stats.evi, "EVI Büyüme Aşamaları", digits=2) }}
-    {{ index_card("MAX NDVI", "max_ndvi", stats.max_ndvi, "MAX NDVI Potansiyel Alanları") }}
+    <p class="report-note">NDVI aralıkları ABD Jeoloji Araştırmaları Kurumu'nun (USGS) verdiği genel aralıklardır. Bitki örtüsünün sıklığını anlatır, bitkinin sağlıklı olup olmadığını söylemez. Su yüzeyleri de en düşük aralıkta görünür.</p>
+    {{ index_card("NDVI", "ndvi", stats.ndvi, "NDVI Aralıklarının Alandaki Payı") }}
+    {{ index_card("EVI", "evi", stats.evi, "") }}
+    {{ index_card("En Yüksek NDVI", "max_ndvi", stats.max_ndvi, "Dönemin En Yüksek NDVI Değerlerinin Alandaki Payı") }}
 </div>

@@ -10,7 +10,7 @@
     <div class="analysis-container">
         <header class="page-header">
             <h1><i class="fas fa-map-marked-alt"></i> Tarım Analizi: Uydu Verisi</h1>
-            <p class="subtitle">Tarlalarınızın sağlık durumunu, arazi kullanımını ve çevresel risklerini analiz edin. Lütfen haritada bir alan çizerek başlayın.</p>
+            <p class="subtitle">Tarlanızdaki bitki örtüsünün sezon boyunca nasıl değiştiğini görün. Haritada bir alan çizerek başlayın.</p>
         </header>
 
         <div class="analysis-layout">
@@ -32,11 +32,11 @@
                         <div class="form-group">
                             <label for="mode"><i class="fas fa-layer-group"></i> Analiz Modu:</label>
                             <select id="mode" name="mode">
-                                <optgroup label="Bitki Sağlığı Endeksleri">
+                                <optgroup label="Bitki Örtüsü İndeksleri">
                                     <option value="ndvi">NDVI (Normalleştirilmiş Bitki Örtüsü)</option>
                                     <option value="evi">EVI (Gelişmiş Bitki Örtüsü)</option>
                                     <option value="ndre">NDRE (Kırmızı Kenar)</option>
-                                    <option value="max_ndvi">Max NDVI (Maksimum Sağlık)</option>
+                                    <option value="max_ndvi">Max NDVI (Dönemin En Yüksek Değeri)</option>
                                 </optgroup>
                                 <optgroup label="Su ve Nem Analizi">
                                     <option value="ndmi">NDMI (Normalleştirilmiş Fark Nem İndeksi)</option>
@@ -48,7 +48,7 @@
                                     <option value="truecoloroptimizedl2a">Optimized Gerçek Renk</option>
                                     <option value="swir">SWIR (Kısa Dalga Kızılötesi)</option>
                                 </optgroup>
-                                <optgroup label="Arazi Risk ve Kullanım Analizi">
+                                <optgroup label="Arazi Analizi">
                                     <option value="nbr">NBR (Yanmış Alan İndeksi)</option>
                                     <option value="barren_soil">Çorak Toprak Analizi</option>
                                     <option value="landslide">Heyelan Bölgesi</option>

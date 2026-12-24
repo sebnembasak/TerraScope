@@ -8,7 +8,8 @@ from flask import render_template
 from pydantic_core import to_jsonable_python
 
 from terrascope.analyses.charts import MapImage
-from terrascope.services.notices import APPROXIMATE_NOTICE
+from terrascope.config.thresholds import NDVI_DECLINE
+from terrascope.services.notices import MEASUREMENT_NOTICE
 from terrascope.services.results import AnalysisResult, CommentedResult
 
 
@@ -34,13 +35,15 @@ def report_payload(template: str, result: AnalysisResult[Any]) -> dict[str, Any]
     Args:
         template: File name under ``templates/reports``.
         result: Analysis result, available to the template as ``stats`` and ``charts``;
-            ``notice`` holds the caveat about uncalibrated thresholds.
+            ``notice`` holds the caveat about reading measurements as a diagnosis and
+            ``decline_limit`` the NDVI drop that is marked.
     """
     html = render_template(
         f"reports/{template}",
         stats=result.stats,
         charts=_images(result),
-        notice=APPROXIMATE_NOTICE,
+        decline_limit=-NDVI_DECLINE,
+        notice=MEASUREMENT_NOTICE,
     )
     return {
         "report_html": html,
