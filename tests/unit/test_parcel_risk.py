@@ -58,8 +58,10 @@ def test_every_crop_shows_two_maps(client, cube, crop_type):
 @pytest.mark.parametrize(
     ("crop_type", "end_date", "reason"),
     [
-        ("aycicegi", "2025-05-10", "tanımlı risk kuralı yok"),
-        ("pamuk", "2025-06-15", "tanımlı risk kuralı yok"),
+        ("aycicegi", "2025-05-10", "toprağı henüz tam örtmez"),
+        ("pamuk", "2025-06-15", "toprağı henüz tam örtmez"),
+        ("aycicegi", "2025-08-10", "doğal olarak kurur"),
+        ("pamuk", "2025-10-01", "yaprak döktürücü"),
         ("bugday", "2025-06-15", "doğal olarak kurur"),
         ("misir", "2025-09-01", "doğal olarak kurur"),
         ("bugday", "2025-01-15", "gelişim dönemlerinin dışında"),
@@ -124,7 +126,8 @@ def test_every_crop_has_a_calendar_rules_and_a_request_option():
     assert set(requested) == set(CROP_RULES) == set(CROP_CALENDAR_TR)
     for crop_type, crop in CROP_RULES.items():
         stages = set(CROP_CALENDAR_TR[crop_type]["phenology"])
-        assert set(crop.rules) | set(crop.unscored) <= stages
+        assert set(crop.rules) | set(crop.unscored) == stages
+        assert not set(crop.rules) & set(crop.unscored)
 
 
 def test_unknown_crop_is_not_treated_as_wheat():

@@ -103,7 +103,8 @@ MEDIUM_RISK_SCORE = 40
 
 # Uncalibrated. Winter wheat yield does correlate more strongly with NDVI at flowering than at
 # tillering in Konya (Turk J Agr Eng Res, 2020, doi:10.46592/turkager.2020.v01i02.013), but the
-# study gives no limits.
+# study gives no limits. In Catalonia, early May NDVI separated cereals lost to drought best, again
+# without a limit (Descals et al., 2025, Remote Sensing 17, 340).
 WHEAT_NDVI_TILLERING_MIN = 0.40
 WHEAT_NDVI_FLOWERING_MIN = 0.65
 WHEAT_NDVI_FLOWERING_OPTIMAL = 0.80

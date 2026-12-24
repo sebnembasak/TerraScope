@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import date
 
 import numpy as np
@@ -15,6 +15,22 @@ from terrascope.utils.errors import InvalidRequestError
 _NATURAL_DRYING = (
     "Bitki bu dönemde doğal olarak kurur ve NDVI düşer; risk skoru hesaplanmadı. "
     "Beklenenden erken kuruma görürseniz sahada kontrol edin."
+)
+
+# Published limits for these stages compare a field with a well-fertilised strip in it: sunflower
+# (2021, Agronomy Journal 113, doi:10.1002/agj2.20685) and cotton (Bronson et al., 2020,
+# doi:10.1002/agj2.20120). A parcel mean has no such reference.
+_EARLY_CANOPY = (
+    "Bitkiler bu dönemde toprağı henüz tam örtmez; indeksler bitki sağlığı kadar ekim tarihine "
+    "ve sıra aralığına da bağlıdır. Güvenilir bir sınır değer olmadığı için risk skoru "
+    "hesaplanmadı. Bitki örtüsü yeterince geliştiyse Bitki Stresi analizi, tarlanın geride kalan "
+    "yerlerini gösterir."
+)
+
+# Leaves age and fall while bolls open (Ren et al., 2020, Remote Sensing 12, 1712).
+_LEAF_FALL = (
+    "Kozalar açılırken yapraklar yaşlanıp dökülür, yaprak döktürücü uygulaması da bunu "
+    "hızlandırır. İndekslerdeki düşüş bu dönemde beklenir; risk skoru hesaplanmadı."
 )
 
 
@@ -38,13 +54,13 @@ class CropRules:
         name: Display name.
         indices: Indices whose parcel means the rules read.
         rules: Rule of each growth stage that can be assessed.
-        unscored: Explanations for stages in which the indices say nothing about risk.
+        unscored: Why each remaining stage gets no score.
     """
 
     name: str
     indices: tuple[str, ...]
     rules: Mapping[str, Rule]
-    unscored: Mapping[str, str] = field(default_factory=dict)
+    unscored: Mapping[str, str]
 
 
 @dataclass(frozen=True)
@@ -176,8 +192,18 @@ CROP_RULES: Mapping[str, CropRules] = {
         {"tillering": _wheat_tillering, "flowering": _wheat_flowering},
         unscored={"ripening": _NATURAL_DRYING},
     ),
-    "aycicegi": CropRules("Ayçiçeği", ("ndmi", "ndvi"), {"flowering": _sunflower_flowering}),
-    "pamuk": CropRules("Pamuk", ("ndre",), {"boll_filling": _cotton_boll_filling}),
+    "aycicegi": CropRules(
+        "Ayçiçeği",
+        ("ndmi", "ndvi"),
+        {"flowering": _sunflower_flowering},
+        unscored={"vegetative": _EARLY_CANOPY, "maturation": _NATURAL_DRYING},
+    ),
+    "pamuk": CropRules(
+        "Pamuk",
+        ("ndre",),
+        {"boll_filling": _cotton_boll_filling},
+        unscored={"squaring": _EARLY_CANOPY, "opening": _LEAF_FALL},
+    ),
     "misir": CropRules(
         "Mısır",
         ("ndvi", "ndre", "ndmi"),
@@ -228,11 +254,7 @@ def assess_crop(crop_type: str, rasters: Mapping[str, np.ndarray], day: date) ->
             "Analiz tarihi bu ürünün gelişim dönemlerinin dışında, risk skoru hesaplanmadı."
         )
     if rule is None:
-        return unassessed(
-            crop.unscored.get(
-                stage, "Bu gelişim dönemi için tanımlı risk kuralı yok, risk skoru hesaplanmadı."
-            )
-        )
+        return unassessed(crop.unscored[stage])
     if missing := [index.upper() for index in crop.indices if index not in means]:
         return unassessed(f"Bu alan için {', '.join(missing)} verisi yok, risk skoru hesaplanmadı.")
 
