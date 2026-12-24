@@ -102,7 +102,8 @@ def generate_stress_commentary(stats: PlantStressStats, date_range: str) -> str:
         + " ".join(
             f"Sınır %{level} olsaydı alanın %{percent:.0f} kadarı işaretlenirdi."
             for level, percent in stats.below_alternative_percents.items()
-        ),
+        )
+        + " Bu yüzden orana değil, haritada nerelerin geride kaldığına bakın.",
         "",
         f"Not: {APPROXIMATE_NOTICE}",
     ]

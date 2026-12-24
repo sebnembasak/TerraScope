@@ -1,3 +1,4 @@
+import { translateDrawTools } from './draw_texts.js';
 import { ResultLayers } from './result_layers.js';
 
 const CDN = 'https://cdnjs.cloudflare.com/ajax/libs';
@@ -107,6 +108,7 @@ function createMap() {
 
     results = new ResultLayers(map);
     drawnItems = new L.FeatureGroup().addTo(map);
+    translateDrawTools();
     map.addControl(new L.Control.Draw({
         draw: {
             polygon: true,
