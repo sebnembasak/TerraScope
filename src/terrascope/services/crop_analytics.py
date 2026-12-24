@@ -116,6 +116,14 @@ def growth_stage(crop_type: str, day: date) -> str:
     return OFF_SEASON_STAGE
 
 
+def index_means(rasters: Mapping[str, np.ndarray]) -> dict[str, float | None]:
+    """Average each of :data:`INDICES`; the mean is ``None`` when the index has no clear pixel."""
+    return {
+        index: float(np.nanmean(rasters[index])) if np.isfinite(rasters[index]).any() else None
+        for index in INDICES
+    }
+
+
 def observe_crop(crop_type: str, rasters: Mapping[str, np.ndarray], day: date) -> CropObservation:
     """Average the indices over the parcel and add the note for the growth stage.
 
@@ -134,8 +142,4 @@ def observe_crop(crop_type: str, rasters: Mapping[str, np.ndarray], day: date) -
     guide = CROP_GUIDES[crop_type]
     stage = growth_stage(crop_type, day)
     note = _OFF_SEASON if stage == OFF_SEASON_STAGE else guide.stage_notes[stage]
-    means = {
-        index: float(np.nanmean(rasters[index])) if np.isfinite(rasters[index]).any() else None
-        for index in INDICES
-    }
-    return CropObservation(guide.name, stage, note, means)
+    return CropObservation(guide.name, stage, note, index_means(rasters))

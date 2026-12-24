@@ -32,6 +32,11 @@ class ImagerySource(Protocol):
         """Return one cleaned 2D index raster per query, in query order."""
         ...
 
-    def fetch_cube(self, area: AreaLike, target: date) -> dict[str, np.ndarray] | None:
-        """Return cloud-free index rasters before a date, or ``None`` when all pixels are cloudy."""
+    def fetch_cubes(
+        self, area: AreaLike, targets: Sequence[date]
+    ) -> list[dict[str, np.ndarray] | None]:
+        """Return the cloud-free index rasters before each date, in the order of ``targets``.
+
+        An entry is ``None`` when all of its pixels are cloudy.
+        """
         ...

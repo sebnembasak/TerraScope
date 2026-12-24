@@ -141,7 +141,7 @@ def _green_city(
 def _parcel_analysis(
     service: ParcelAnalysisService, params: ParcelAnalysisRequest
 ) -> AnalysisResult[ParcelAnalysisStats]:
-    return service.analyze(params.area, params.crop_type, params.end_date)
+    return service.analyze(params.area, params.crop_type, params.end_date, params.same_crop_years)
 
 
 @_analysis(

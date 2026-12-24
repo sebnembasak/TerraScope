@@ -2,6 +2,9 @@
 {% macro map(image, alt) -%}
 {% if image %}{{ chart(image, alt) }}{% else %}<p>Görüntü Yok</p>{% endif %}
 {%- endmacro %}
+{% macro number(value) -%}
+{{ "%.2f"|format(value) if value is not none else "veri yok" }}
+{%- endmacro %}
 <div class="analysis-report">
     <h2>Parsel Analizi: {{ stats.crop }}</h2>
 
@@ -14,13 +17,30 @@
                     ("ndre_mean", "NDRE (klorofil göstergesi)"),
                     ("ndmi_mean", "NDMI (su içeriği göstergesi)"),
                 ] %}
-                {% set mean = stats.index_means[key] %}
-                <li>{{ label }}: <span class="stat-value">{{ "%.2f"|format(mean) if mean is not none else "veri yok" }}</span></li>
+                <li>{{ label }}: <span class="stat-value">{{ number(stats.index_means[key]) }}</span></li>
                 {% endfor %}
             </ul>
 
             <h4><i class="fas fa-seedling"></i> {{ stats.stage_label }}</h4>
             <p>{{ stats.stage_note }}</p>
+
+            <h4><i class="fas fa-calendar-alt"></i> Aynı Ürünün Ekili Olduğu Yıllar</h4>
+            {% if stats.same_crop_years %}
+            <table>
+                <thead>
+                    <tr><th scope="col">Yıl</th><th scope="col">NDVI</th><th scope="col">NDRE</th><th scope="col">NDMI</th></tr>
+                </thead>
+                <tbody>
+                    {% for past in stats.same_crop_years %}
+                    <tr><td>{{ past.year }}</td><td>{{ number(past.ndvi) }}</td><td>{{ number(past.ndre) }}</td><td>{{ number(past.ndmi) }}</td></tr>
+                    {% endfor %}
+                    <tr><th scope="row">{{ stats.analysis_date.year }}</th><td>{{ number(stats.index_means.ndvi_mean) }}</td><td>{{ number(stats.index_means.ndre_mean) }}</td><td>{{ number(stats.index_means.ndmi_mean) }}</td></tr>
+                </tbody>
+            </table>
+            <p class="report-note">Her satır, o yıl {{ stats.analysis_date.strftime("%d.%m") }} gününden önceki haftalardaki en güncel bulutsuz görüntülerin ortalamasıdır. Yılları siz seçtiniz; o yıllarda bu ürünün ekili olduğu uydudan doğrulanmadı. Ekim tarihi, çeşit, sulama ve hava farkı da değerleri değiştirir; bu yüzden tablo iyi veya kötü diye bir sonuç vermez.</p>
+            {% else %}
+            <p>Karşılaştırma yapılmadı. Tarlada aynı ürünün ekili olduğu önceki yılları formda seçerseniz, o yılların aynı tarihteki değerleri burada yan yana gösterilir.</p>
+            {% endif %}
 
             <div class="report-note">
                 <p><i class="fas fa-info-circle"></i> Değerler parselin ortalamasıdır; risk puanı veya teşhis değildir. Gelişim dönemi, tarladan değil, genel ürün takviminden alınır.</p>

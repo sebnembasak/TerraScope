@@ -122,3 +122,58 @@ def test_every_crop_has_a_calendar_notes_and_a_request_option():
 def test_unknown_crop_is_not_treated_as_wheat():
     with pytest.raises(InvalidRequestError, match="arpa"):
         observe_crop("arpa", {}, date(2025, 5, 10))
+
+
+def _post_years(client, years, end_date="2025-05-10"):
+    return client.post(
+        "/parcel_analysis",
+        json={
+            "bbox": BBOX,
+            "crop_type": "bugday",
+            "end_date": end_date,
+            "same_crop_years": years,
+        },
+    )
+
+
+def test_selected_years_are_measured_on_the_same_day(client, cube, imagery):
+    imagery.cubes_by_year[2021] = {name: np.full((4, 4), 0.61) for name in cube}
+    imagery.cubes_by_year[2023] = None
+
+    body = _post_years(client, [2023, 2021]).get_json()
+
+    assert imagery.cube_targets == [date(2025, 5, 10), date(2021, 5, 10), date(2023, 5, 10)]
+    first, second = body["stats"]["same_crop_years"]
+    assert first == {"year": 2021, **dict.fromkeys(("ndvi", "ndre", "ndmi"), pytest.approx(0.61))}
+    assert second == {"year": 2023, "ndvi": None, "ndre": None, "ndmi": None}
+    assert "<td>2021</td><td>0.61</td>" in body["report_html"]
+    assert "<td>2023</td><td>veri yok</td>" in body["report_html"]
+
+
+def test_mostly_cloudy_year_has_no_values(client, cube, imagery):
+    cloudy = {name: raster.copy() for name, raster in cube.items()}
+    for raster in cloudy.values():
+        raster[1:] = np.nan
+    imagery.cubes_by_year[2021] = cloudy
+
+    (past,) = _post_years(client, [2021]).get_json()["stats"]["same_crop_years"]
+
+    assert past["ndvi"] is None
+
+
+def test_no_year_is_compared_unless_selected(client, cube, imagery):
+    body = _post(client, "bugday").get_json()
+
+    assert imagery.cube_targets == [date(2025, 5, 10)]
+    assert body["stats"]["same_crop_years"] == []
+    assert "Karşılaştırma yapılmadı" in body["report_html"]
+
+
+def test_leap_day_is_compared_with_february_28(client, cube, imagery):
+    assert _post_years(client, [2020, 2023], "2024-02-29").status_code == 200
+    assert imagery.cube_targets[1:] == [date(2020, 2, 29), date(2023, 2, 28)]
+
+
+@pytest.mark.parametrize("years", [[2016], [2025], [2026], [2021, 2021], ["x"]])
+def test_invalid_comparison_years_are_rejected(client, cube, years):
+    assert _post_years(client, years).status_code == 400

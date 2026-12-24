@@ -37,6 +37,9 @@ NATIVE_RESOLUTION_M = 10
 # units, rendering time and memory for large areas.
 MAX_OUTPUT_PX = 1024
 
+CUBE_LOOKBACK_DAYS = 20
+CUBE_LAYERS = ("ndvi", "ndre", "ndmi", "ccci", "nir", "red")
+
 
 _COPERNICUS_URL = PROVIDERS["copernicus"].base_url
 # A collection carries the address that requests go to, which overrides the configured one.
@@ -90,6 +93,12 @@ def _as_index_2d(raw: np.ndarray, index: str) -> np.ndarray:
         return raw
     data = normalize(raw, index)
     return data[..., 0] if data.ndim == 3 else data
+
+
+def _as_cube(image: np.ndarray) -> dict[str, np.ndarray] | None:
+    if np.all(np.isnan(image[..., 0])):
+        return None
+    return {name: image[..., band] for band, name in enumerate(CUBE_LAYERS)}
 
 
 class SentinelClient:
@@ -217,31 +226,18 @@ class SentinelClient:
             geometry=geometry,
         )
 
-    def fetch_cube(
-        self,
-        area: AreaLike,
-        target: date,
-        lookback_days: int = 20,
-    ) -> dict[str, np.ndarray] | None:
-        """Fetch a cloud-masked multi-index cube.
+    def fetch_cubes(
+        self, area: AreaLike, targets: Sequence[date]
+    ) -> list[dict[str, np.ndarray] | None]:
+        """Fetch one cloud-masked multi-index cube per target date concurrently.
 
-        Each pixel takes its most recent clear observation within ``lookback_days`` before
-        ``target``; pixels without one are NaN.
+        Each pixel takes its most recent clear observation within :data:`CUBE_LOOKBACK_DAYS`
+        before the target; pixels without one are NaN.
 
         Returns:
-            Arrays keyed by ``ndvi``, ``ndre``, ``ndmi``, ``ccci``, ``nir`` and ``red``, or
-            ``None`` when no pixel has a clear observation.
+            Arrays keyed by :data:`CUBE_LAYERS` for each target, or ``None`` where no pixel has a
+            clear observation.
         """
-        start = target - timedelta(days=lookback_days)
-        (img,) = self._download(area, [(start, target, CUBE_EVALSCRIPT)])
-        if np.all(np.isnan(img[..., 0])):
-            return None
-
-        return {
-            "ndvi": img[..., 0],
-            "ndre": img[..., 1],
-            "ndmi": img[..., 2],
-            "ccci": img[..., 3],
-            "nir": img[..., 4],
-            "red": img[..., 5],
-        }
+        lookback = timedelta(days=CUBE_LOOKBACK_DAYS)
+        jobs = [(target - lookback, target, CUBE_EVALSCRIPT) for target in targets]
+        return [_as_cube(image) for image in self._download(area, jobs)]

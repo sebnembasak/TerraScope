@@ -15,6 +15,9 @@ from terrascope.utils.errors import InvalidRequestError
 # Sentinel-2A launch date; earlier requests can never return imagery.
 SENTINEL2_FIRST_DATE = date(2015, 6, 23)
 
+# Sentinel Hub serves the L2A product worldwide from January 2017.
+FIRST_COMPARISON_YEAR = 2017
+
 # Keeps capped outputs at a meaningful ground resolution (~50 m/px for a square at the limit).
 MAX_AREA_KM2 = 2_500.0
 
@@ -162,6 +165,19 @@ class GreenCityRequest(DateRangeRequest):
 class ParcelAnalysisRequest(AnalysisRequest):
     crop_type: Literal["bugday", "aycicegi", "pamuk", "misir"] = "bugday"
     end_date: ObservationDate
+    same_crop_years: tuple[int, ...] = ()
+
+    @model_validator(mode="after")
+    def _validate_years(self) -> Self:
+        years = self.same_crop_years
+        if len(set(years)) != len(years):
+            raise ValueError("karşılaştırma yılları: her yıl bir kez seçilebilir")
+        if any(not FIRST_COMPARISON_YEAR <= year < self.end_date.year for year in years):
+            raise ValueError(
+                f"karşılaştırma yılları: {FIRST_COMPARISON_YEAR} ile analiz tarihinden önceki yıl "
+                "arasında olmalı"
+            )
+        return self
 
 
 class YieldForecastRequest(AnalysisRequest):

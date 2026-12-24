@@ -42,11 +42,14 @@ class ImageryRecorder:
             self._rasters[_index_key(query)] = raster
         return rasters
 
-    def fetch_cube(self, area: AreaLike, target: date) -> dict[str, np.ndarray] | None:
-        cube = self._source.fetch_cube(area, target)
-        for index, raster in (cube or {}).items():
-            self._rasters[_cube_key(target, index)] = raster
-        return cube
+    def fetch_cubes(
+        self, area: AreaLike, targets: Sequence[date]
+    ) -> list[dict[str, np.ndarray] | None]:
+        cubes = self._source.fetch_cubes(area, targets)
+        for target, cube in zip(targets, cubes, strict=True):
+            for index, raster in (cube or {}).items():
+                self._rasters[_cube_key(target, index)] = raster
+        return cubes
 
     def save(self, path: Path) -> None:
         """Write the rasters; half precision keeps three decimals of an index."""
@@ -76,10 +79,16 @@ class RecordedImagery:
     def fetch_indices(self, area: AreaLike, queries: Sequence[IndexQuery]) -> list[np.ndarray]:
         return [self._rasters[_index_key(query)] for query in queries]
 
-    def fetch_cube(self, area: AreaLike, target: date) -> dict[str, np.ndarray] | None:
+    def fetch_cubes(
+        self, area: AreaLike, targets: Sequence[date]
+    ) -> list[dict[str, np.ndarray] | None]:
+        return [self._cube(target) for target in targets]
+
+    def _cube(self, target: date) -> dict[str, np.ndarray] | None:
         prefix = _cube_key(target, "")
-        return {
+        cube = {
             key.removeprefix(prefix): raster
             for key, raster in self._rasters.items()
             if key.startswith(prefix)
         }
+        return cube or None

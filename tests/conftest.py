@@ -20,6 +20,8 @@ class FakeImagery:
         self.index: Callable[[IndexQuery], np.ndarray] | None = None
         self.image: np.ndarray | None = None
         self.cube: dict[str, np.ndarray] | None = None
+        self.cubes_by_year: dict[int, dict[str, np.ndarray] | None] = {}
+        self.cube_targets: list[date] = []
         self.areas: list[AreaLike] = []
         self.modes: list[str] = []
 
@@ -34,9 +36,12 @@ class FakeImagery:
         self.areas.append(area)
         return [self.index(query) for query in queries]
 
-    def fetch_cube(self, area: AreaLike, target: date) -> dict[str, np.ndarray] | None:
+    def fetch_cubes(
+        self, area: AreaLike, targets: Sequence[date]
+    ) -> list[dict[str, np.ndarray] | None]:
         self.areas.append(area)
-        return self.cube
+        self.cube_targets = list(targets)
+        return [self.cubes_by_year.get(target.year, self.cube) for target in targets]
 
 
 @pytest.fixture

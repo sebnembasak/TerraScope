@@ -22,7 +22,7 @@ vegetation, moisture, stress and change analyses for an area you draw on a map.
 | **Chlorophyll & nitrogen** | Canopy chlorophyll status | NDRE |
 | **Moisture** | Water content and moisture anomalies | NDMI, Isolation Forest |
 | **Vegetation stress** | Places whose chlorophyll or water lags behind the field's best plants | NDRE and MSI relative to the field's 95th percentile |
-| **Parcel analysis** | Index means of a wheat, maize, sunflower or cotton parcel, with notes on reading them in its growth stage | Cloud-masked 10 m cube (SCL), phenology calendar |
+| **Parcel analysis** | Index means of a wheat, maize, sunflower or cotton parcel, with notes on reading them in its growth stage; optionally next to earlier years with the same crop | Cloud-masked 10 m cube (SCL), phenology calendar |
 | **Yield gap** | Current vegetation versus the best historical state of the same field | NDVI vs. historical maximum |
 | **Fire damage** | Burn extent and severity after a fire date, 90 days before vs 15 days after | dNBR, USGS severity classes |
 | **Land cover change** | Bare soil, landslide, deforestation and urban green space mapping | Dedicated evalscripts |
@@ -174,7 +174,7 @@ use `YYYY-MM-DD`.
 | `POST /ndre_analysis` | `bbox`, `start_date`, `end_date` |
 | `POST /moisture_analysis` | `bbox`, `start_date`, `end_date`, `contamination?` |
 | `POST /plant_stress` | `bbox`, `start_date`, `end_date` |
-| `POST /parcel_analysis` | `bbox`, `end_date`, `crop_type` (`bugday`, `misir`, `aycicegi`, `pamuk`) |
+| `POST /parcel_analysis` | `bbox`, `end_date`, `crop_type` (`bugday`, `misir`, `aycicegi`, `pamuk`), `same_crop_years?` (list of earlier years) |
 | `POST /yield_forecast_analysis` | `bbox`, `current_date`, `historical_start_date`, `historical_end_date` |
 | `POST /fire_analysis` | `bbox`, `fire_date` |
 | `POST /green_city_analysis` | `bbox`, `start_date`, `end_date`, `mode` |
@@ -239,6 +239,8 @@ agronomic advice:
   season takes about 10 seconds for a single field and about a minute at the area limit.
 - Parcel analysis reports measured values, not a risk score: no suitable published limits were found.
   Growth stages come from a general crop calendar, not from the field.
+- Earlier years are compared only when the user says the field held the same crop. The values are listed
+  without a rating: at most a few years are comparable, and weather and sowing dates differ.
 - Rasters are sampled at 10 m up to 1,024 px per side; larger areas are sampled more coarsely.
 
 ## Roadmap
