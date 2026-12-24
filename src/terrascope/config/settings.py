@@ -25,13 +25,19 @@ _COMMON: dict[str, Any] = {
     "RATE_LIMIT": "",
     "DAILY_UNITS": 0,
     "PROXY_COUNT": 0,
+    "MAX_ANALYSES": 0,
+    "ANALYSIS_WAIT_SECONDS": 30,
 }
 
 _PROFILES: dict[str, dict[str, Any]] = {
     "development": {"DEBUG": True, "LOG_LEVEL": "DEBUG", "SECRET_KEY": _DEV_ONLY_SECRET},
     "testing": {"TESTING": True, "LOG_LEVEL": "WARNING", "SECRET_KEY": "testing-key"},
     # Not derived from measured traffic. Adjust to the Sentinel Hub plan.
-    "production": {"RATE_LIMIT": "10 per minute; 60 per hour", "DAILY_UNITS": 1000},
+    "production": {
+        "RATE_LIMIT": "10 per minute; 60 per hour",
+        "DAILY_UNITS": 1000,
+        "MAX_ANALYSES": 2,
+    },
 }
 
 
@@ -86,6 +92,7 @@ def load_config(name: str | None = None) -> dict[str, Any]:
     settings["RATE_LIMIT"] = _read_rate_limit(settings["RATE_LIMIT"])
     settings["DAILY_UNITS"] = _read_count("TERRASCOPE_DAILY_UNITS", settings["DAILY_UNITS"])
     settings["PROXY_COUNT"] = _read_count("TERRASCOPE_PROXY_COUNT", settings["PROXY_COUNT"])
+    settings["MAX_ANALYSES"] = _read_count("TERRASCOPE_MAX_ANALYSES", settings["MAX_ANALYSES"])
 
     if profile_name == "production" and not settings.get("SECRET_KEY"):
         raise ConfigurationError("Üretim ortamında TERRASCOPE_SECRET_KEY tanımlanmalıdır.")

@@ -6,6 +6,7 @@ from pydantic_core import to_jsonable_python
 
 from terrascope.analyses.charts import index_legend
 from terrascope.core.area import as_area
+from terrascope.routes.concurrency import uses_analysis_slot
 from terrascope.routes.imagery import current_imagery
 from terrascope.routes.schemas import SatelliteImageRequest, parse_body
 from terrascope.services.image_fetcher import ImageFetcher
@@ -15,6 +16,7 @@ bp = Blueprint("satellite_image", __name__)
 
 
 @bp.post("/get_satellite_image")
+@uses_analysis_slot
 def get_image() -> ResponseReturnValue:
     params = parse_body(SatelliteImageRequest)
     try:

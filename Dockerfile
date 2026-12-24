@@ -3,6 +3,7 @@ FROM python:3.12-slim
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     MPLCONFIGDIR=/tmp/matplotlib \
+    MALLOC_ARENA_MAX=2 \
     TERRASCOPE_ENV=production \
     TERRASCOPE_CACHE_DIR=/var/cache/terrascope \
     PORT=8080

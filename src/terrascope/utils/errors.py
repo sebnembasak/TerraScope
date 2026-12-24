@@ -78,6 +78,12 @@ class UpstreamServiceError(TerraScopeError):
     default_message = "Uydu veri servisine şu anda ulaşılamıyor. Lütfen daha sonra tekrar deneyin."
 
 
+class ServerBusyError(TerraScopeError):
+    status_code = 503
+    code = "SERVER_BUSY"
+    default_message = "Şu anda başka analizler çalışıyor. Biraz bekleyip tekrar deneyin."
+
+
 class ConfigurationError(TerraScopeError):
     status_code = 500
     code = "CONFIGURATION_ERROR"

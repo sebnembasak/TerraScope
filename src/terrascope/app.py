@@ -12,6 +12,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 from terrascope.config.settings import load_config
 from terrascope.core.imagery import ImagerySource
 from terrascope.routes import register_blueprints
+from terrascope.routes.concurrency import init_concurrency
 from terrascope.routes.error_handlers import register_error_handlers
 from terrascope.routes.imagery import EXTENSION_KEY
 from terrascope.routes.rate_limit import init_rate_limit
@@ -55,6 +56,7 @@ def create_app(
 
     init_security_headers(app)
     init_rate_limit(app)
+    init_concurrency(app)
     register_blueprints(app)
     register_error_handlers(app)
     return app

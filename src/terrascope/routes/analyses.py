@@ -13,6 +13,7 @@ from flask import Blueprint, jsonify, render_template
 from flask.typing import ResponseReturnValue
 
 from terrascope.core.recorded_imagery import RecordedImagery
+from terrascope.routes.concurrency import uses_analysis_slot
 from terrascope.routes.exports import export_response
 from terrascope.routes.imagery import current_imagery
 from terrascope.routes.reports import commented_payload, report_payload
@@ -79,21 +80,25 @@ def _analysis[
         def show_page() -> ResponseReturnValue:
             return render_template(page)
 
+        @uses_analysis_slot
         def analyse() -> ResponseReturnValue:
             params = parse_body(schema)
             return jsonify(respond(run(service(current_imagery()), params)))
 
+        @uses_analysis_slot
         def show_sample() -> ResponseReturnValue:
             sample = SAMPLE_REQUESTS[name]
             imagery = RecordedImagery(recording_path(name))
             result = run(service(imagery), schema.model_validate(sample))
             return jsonify({**respond(result), "request": sample})
 
+        @uses_analysis_slot
         def export(kind: str) -> ResponseReturnValue:
             params = parse_body(schema)
             result = run(service(current_imagery()), params)
             return export_response(kind, name, params, result, respond(result))
 
+        @uses_analysis_slot
         def export_sample(kind: str) -> ResponseReturnValue:
             params = schema.model_validate(SAMPLE_REQUESTS[name])
             result = run(service(RecordedImagery(recording_path(name))), params)

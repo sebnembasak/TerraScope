@@ -2,6 +2,9 @@
 
 All detectors return an integer mask with the input's shape: ``1`` marks an anomalous
 pixel, ``0`` a normal or invalid (NaN/inf) pixel.
+
+scikit-learn is imported where it is used, because it takes about half of the start-up time and
+most analyses do not need it.
 """
 
 from __future__ import annotations
@@ -9,8 +12,6 @@ from __future__ import annotations
 from typing import Literal
 
 import numpy as np
-from sklearn.cluster import KMeans
-from sklearn.ensemble import IsolationForest
 
 from terrascope.config.thresholds import NDVI_DECLINE
 
@@ -96,6 +97,8 @@ def detect_anomalies_kmeans(
     Returns:
         Anomaly mask with the shape of ``diff_map``.
     """
+    from sklearn.cluster import KMeans
+
     flat, valid = _flatten_valid(diff_map)
     values = flat[valid].reshape(-1, 1)
     if len(values) < n_clusters:
@@ -131,6 +134,8 @@ def detect_anomalies_isoforest(
     Returns:
         Anomaly mask with the shape of ``data``.
     """
+    from sklearn.ensemble import IsolationForest
+
     flat, valid = _flatten_valid(data)
     values = flat[valid]
     if values.size == 0:

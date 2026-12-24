@@ -1,0 +1,16 @@
+# Blueprint of the free Render service.
+services:
+  - type: web
+    name: terrascope
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: main
+    autoDeployTrigger: checksPass
+    healthCheckPath: /health
+    envVars:
+      - key: TERRASCOPE_SECRET_KEY
+        generateValue: true
+      # The free plan has 512 MB of memory.
+      - key: TERRASCOPE_MAX_ANALYSES
+        value: "1"
