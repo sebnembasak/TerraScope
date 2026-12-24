@@ -1,11 +1,10 @@
-"""Rendering of analysis results into JSON responses."""
+"""Rendering of analysis results into JSON-ready payloads."""
 
 from __future__ import annotations
 
 from typing import Any
 
-from flask import jsonify, render_template
-from flask.typing import ResponseReturnValue
+from flask import render_template
 from pydantic_core import to_jsonable_python
 
 from terrascope.analyses.charts import MapImage
@@ -29,7 +28,7 @@ def _layers(result: AnalysisResult[Any]) -> list[dict[str, Any]]:
     ]
 
 
-def report_response(template: str, result: AnalysisResult[Any]) -> ResponseReturnValue:
+def report_payload(template: str, result: AnalysisResult[Any]) -> dict[str, Any]:
     """Return the rendered report with its statistics and map layers.
 
     Args:
@@ -43,22 +42,18 @@ def report_response(template: str, result: AnalysisResult[Any]) -> ResponseRetur
         charts=_images(result),
         notice=APPROXIMATE_NOTICE,
     )
-    return jsonify(
-        {
-            "report_html": html,
-            "stats": to_jsonable_python(result.stats),
-            "layers": _layers(result),
-        }
-    )
+    return {
+        "report_html": html,
+        "stats": to_jsonable_python(result.stats),
+        "layers": _layers(result),
+    }
 
 
-def commented_response(result: CommentedResult[Any]) -> ResponseReturnValue:
+def commented_payload(result: CommentedResult[Any]) -> dict[str, Any]:
     """Return the statistics, images, map layers and commentary for the page to lay out."""
-    return jsonify(
-        {
-            "stats": to_jsonable_python(result.stats),
-            "charts": _images(result),
-            "layers": _layers(result),
-            "commentary": result.commentary,
-        }
-    )
+    return {
+        "stats": to_jsonable_python(result.stats),
+        "charts": _images(result),
+        "layers": _layers(result),
+        "commentary": result.commentary,
+    }

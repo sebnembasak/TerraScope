@@ -15,12 +15,13 @@ from sentinelhub import (
     MimeType,
     SentinelHubDownloadClient,
     SentinelHubRequest,
+    SentinelHubSession,
     SHConfig,
     bbox_to_dimensions,
 )
 
 from terrascope.core.area import AreaLike, as_area
-from terrascope.core.credentials import get_sentinel_hub_config
+from terrascope.core.credentials import PROVIDERS, Credentials, get_sentinel_hub_config
 from terrascope.core.imagery import IndexQuery
 from terrascope.core.raster_cache import RasterCache, cache_key
 from terrascope.core.unit_budget import UnitBudget, estimate_units
@@ -35,6 +36,16 @@ NATIVE_RESOLUTION_M = 10
 # Sentinel Hub rejects outputs above 2500 px per side; the lower cap also bounds processing
 # units, rendering time and memory for large areas.
 MAX_OUTPUT_PX = 1024
+
+
+_COPERNICUS_URL = PROVIDERS["copernicus"].base_url
+# A collection carries the address that requests go to, which overrides the configured one.
+_COLLECTIONS = {
+    PROVIDERS["sentinelhub"].base_url: DataCollection.SENTINEL2_L2A,
+    _COPERNICUS_URL: DataCollection.SENTINEL2_L2A.define_from(
+        "SENTINEL2_L2A_COPERNICUS", service_url=_COPERNICUS_URL
+    ),
+}
 
 
 def _spatial_args(area: AreaLike) -> tuple[BBox, Geometry | None]:
@@ -93,6 +104,7 @@ class SentinelClient:
         self._config = config
         self._cache = cache
         self._budget = budget
+        self._session: SentinelHubSession | None = None
 
     @classmethod
     def from_env(cls, budget: UnitBudget | None = None) -> SentinelClient:
@@ -104,6 +116,26 @@ class SentinelClient:
         # Loads the .env file, which may also hold the cache settings.
         config = get_sentinel_hub_config()
         return cls(config, RasterCache.from_env(), budget)
+
+    @classmethod
+    def for_credentials(cls, credentials: Credentials) -> SentinelClient:
+        """Build a client that spends the units of the given account."""
+        return cls(credentials.to_config(), RasterCache.from_env())
+
+    def verify(self) -> None:
+        """Request a token to check the credentials.
+
+        Raises:
+            oauthlib.oauth2.OAuth2Error: If the provider rejects them.
+        """
+        self._authenticate()
+
+    def _authenticate(self) -> SentinelHubSession:
+        # sentinelhub shares sessions between clients by client id alone, without comparing the
+        # secret, so relying on it would let a visitor use another account's session.
+        if self._session is None:
+            self._session = SentinelHubSession(self._config)
+        return self._session
 
     def fetch_image(self, area: AreaLike, start: date, end: date, mode: str) -> np.ndarray:
         """Run the evalscript registered for ``mode``.
@@ -152,7 +184,7 @@ class SentinelClient:
                 self._budget.spend(
                     sum(estimate_units(jobs[i][2], size, *jobs[i][:2]) for i in missing)
                 )
-            client = SentinelHubDownloadClient(config=self._config)
+            client = SentinelHubDownloadClient(session=self._authenticate(), config=self._config)
             results = client.download(
                 [downloads[i] for i in missing], max_threads=MAX_PARALLEL_REQUESTS
             )
@@ -174,7 +206,7 @@ class SentinelClient:
             evalscript=evalscript,
             input_data=[
                 SentinelHubRequest.input_data(
-                    data_collection=DataCollection.SENTINEL2_L2A,
+                    data_collection=_COLLECTIONS[self._config.sh_base_url],
                     time_interval=(start.isoformat(), end.isoformat()),
                 )
             ],

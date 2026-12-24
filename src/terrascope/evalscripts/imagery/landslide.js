@@ -9,7 +9,7 @@
 
 function setup() {
   return {
-    input: ["B02", "B03", "B04", "B08", "B11", "CLM"],
+    input: ["B02", "B03", "B04", "B08", "B11", "SCL"],
     output: { bands: 3 },
 
   };
@@ -21,7 +21,7 @@ function evaluatePixel(sample) {
   var bsi = ((sample.B11 + sample.B04) - (sample.B08 + sample.B02)) / ((sample.B11 + sample.B04) + (sample.B08 + sample.B02));
   var NDVI = index(sample.B08, sample.B04);
   var NDWI = index(sample.B03, sample.B08);
-  if (sample.CLM == 1) {
+  if (sample.SCL == 8 || sample.SCL == 9) {
     return [sample.B04,
     sample.B03,
     3 * sample.B02]

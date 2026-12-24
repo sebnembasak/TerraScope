@@ -43,6 +43,17 @@ export function selectedArea() {
     };
 }
 
+/** Replace the drawn area with a GeoJSON polygon. */
+export function drawArea(geometry) {
+    if (!drawnItems) {
+        return;
+    }
+    const [layer] = L.geoJSON(geometry).getLayers();
+    drawnItems.clearLayers();
+    drawnItems.addLayer(layer);
+    setArea(layer);
+}
+
 /** Show the maps of an analysis at the place they describe. */
 export function showLayers(bbox, layers) {
     results?.show(bbox, layers);

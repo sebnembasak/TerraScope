@@ -34,7 +34,7 @@ dev = [
 where = ["src"]
 
 [tool.setuptools.package-data]
-terrascope = ["evalscripts/**/*.js", "static/**/*", "templates/**/*"]
+terrascope = ["evalscripts/**/*.js", "samples/*.npz", "static/**/*", "templates/**/*"]
 
 [tool.ruff]
 line-length = 100

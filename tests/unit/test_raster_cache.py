@@ -111,7 +111,7 @@ def batches(monkeypatch):
     batches = []
 
     class FakeDownloadClient:
-        def __init__(self, config):
+        def __init__(self, session, config):
             pass
 
         def download(self, downloads, max_threads):
@@ -126,6 +126,7 @@ def batches(monkeypatch):
 
     monkeypatch.setattr(sentinel_client, "SentinelHubDownloadClient", FakeDownloadClient)
     monkeypatch.setattr(SentinelClient, "_request", fake_request)
+    monkeypatch.setattr(SentinelClient, "_authenticate", lambda self: None)
     return batches
 
 

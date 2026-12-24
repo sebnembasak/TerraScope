@@ -122,7 +122,8 @@ flask --app terrascope.wsgi run --debug
 
 | Değişken | Zorunlu | Açıklama |
 |---|---|---|
-| `SH_CLIENT_ID`, `SH_CLIENT_SECRET` | evet | Sentinel Hub OAuth client'ı |
+| `SH_CLIENT_ID`, `SH_CLIENT_SECRET` | hayır | Kendi anahtarı olmayan ziyaretçiler için kullanılan OAuth istemcisi; her ziyaretçiden anahtar istemek için ikisini de boş bırakın |
+| `SH_PROVIDER` | hayır | Bu istemcinin sağlayıcısı: `sentinelhub` (varsayılan) veya `copernicus` |
 | `SH_INSTANCE_ID` | hayır | Yalnızca OGC servisleri için |
 | `TERRASCOPE_ENV` | hayır | `development` (varsayılan), `testing` veya `production` |
 | `TERRASCOPE_SECRET_KEY` | üretimde | Flask gizli anahtarı |
@@ -137,13 +138,23 @@ flask --app terrascope.wsgi run --debug
 Görüntüler diskte önbelleğe alınır; aynı analiz tekrarlandığında Sentinel Hub'a yeni istek gitmez.
 Son 10 gün içinde biten pencerelerin sonuçları, yeni görüntü gelebileceği için 6 saat sonra yenilenir.
 
+### Anahtar ve hazır örnekler
+
+Ziyaretçiler anahtar düğmesiyle kendi Sentinel Hub veya Copernicus Data Space OAuth istemcilerini
+girebilir. Tarayıcı anahtarı sekme kapanana kadar tutar ve her analizle gönderir; sunucu onu yalnızca o
+istek için kullanır, saklamaz ve loglamaz. Her analiz sayfasında anahtar gerektirmeyen bir hazır örnek de
+vardır: aynı kod, kaydedilmiş görüntüler üzerinde çalışır. `python tools/record_samples.py` örnekleri yeniden kaydeder.
+
 ### Üretim
 
 ```bash
 docker build -t terrascope .
-docker run --rm -p 8080:8080 --env-file .env -e TERRASCOPE_ENV=production \
-  -e TERRASCOPE_SECRET_KEY=... terrascope
+docker run --rm -p 8080:8080 -e TERRASCOPE_SECRET_KEY=... terrascope
 ```
+
+Bu şekilde başlatıldığında ziyaretçiler kendi anahtarlarını girmelidir. Analizleri kendi hesabınızdan
+karşılamak için `SH_CLIENT_ID` ve `SH_CLIENT_SECRET` ekleyin; harcama `TERRASCOPE_DAILY_UNITS` ile sınırlanır.
+Uygulamayı yalnızca HTTPS üzerinden sunun.
 
 Konteyner sekiz iş parçacıklı tek bir gunicorn işçisi çalıştırır. İki sınır da bellekte sayılır:
 konteynerle birlikte sıfırlanır ve her kopyada ayrı işler, bu yüzden tek kopya çalıştırın. Ters vekil
@@ -160,6 +171,10 @@ yerini alır ve her analiz yalnızca poligonun içindeki piksellerle yapılır. 
 2.500 km² olabilir. Tarihler `YYYY-AA-GG` biçimindedir. Endpoint listesi ve örnek
 istek için [İngilizce README](README.md#api) bölümüne bakın.
 
+Anahtar isteğe bağlı başlıklarla gönderilir: `X-Sentinel-Provider` (`sentinelhub` veya `copernicus`),
+`X-Sentinel-Client-Id` ve `X-Sentinel-Client-Secret`. `POST /<analiz>/sample` hazır örneği döner,
+`POST /credentials/check` anahtarı dener.
+
 Yanıttaki her harita `layers` içinde `title`, `legend` ve `image` alanlarıyla da yer alır. `image`, alanın
 sınırlayıcı kutusunu tam kaplayan ve veri olmayan yerleri saydam bırakan bir PNG'dir.
 
@@ -168,6 +183,8 @@ Hata yanıtları:
 | Durum | `code` | Ne zaman |
 |---|---|---|
 | 400 | `INVALID_REQUEST` | Eksik veya geçersiz alan (`details` içinde) |
+| 401 | `CREDENTIALS_REQUIRED`, `CREDENTIALS_REJECTED` | Anahtar yok veya sağlayıcı kabul etmiyor |
+| 403 | `ACCOUNT_REFUSED` | Hesabın süresi veya kotası dolmuş |
 | 422 | `NO_DATA` | Alan ve tarihler için kullanılabilir görüntü yok |
 | 429 | `RATE_LIMITED` | Bir adresten çok fazla analiz istendi (`Retry-After` başlığına bakın) |
 | 429 | `QUOTA_EXCEEDED` | Analiz günlük birim bütçesine sığmıyor |
@@ -187,7 +204,8 @@ kontrolleri her push ve pull request'te çalıştırır.
 
 ## Veri
 
-Depoda veri seti veya eğitilmiş model yoktur. Görüntüler Sentinel Hub'dan istek üzerine alınır; anomali
+Hazır örneklerin küçük kayıtları (değiştirilmiş Copernicus Sentinel verisi, yaklaşık 0,5 MB) dışında
+depoda veri seti veya eğitilmiş model yoktur. Görüntüler Sentinel Hub'dan istek üzerine alınır; anomali
 tespiti scikit-learn modellerini her seferinde istenen alan üzerinde kurar.
 
 ## Sınırlamalar

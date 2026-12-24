@@ -1,6 +1,6 @@
-import { bindAnalysisForm, fieldValues, requireArea } from './analysis_form.js';
+import { bindAnalysisForm, fieldValues, fillRequest, requireArea } from './analysis_form.js';
 import { postJSON } from './api.js';
-import { showLayers } from './map.js';
+import { selectedArea, showLayers } from './map.js';
 import { showImage, showMessage, showReport, withBusyButton } from './results.js';
 
 const analyzeButton = document.getElementById('analyze-button');
@@ -10,6 +10,24 @@ const imageStatus = document.getElementById('image-placeholder');
 const areaSize = document.getElementById('area-size');
 const analysisResults = document.getElementById('analysis-results');
 
+/** Request the advanced analysis and show its report and maps. */
+function analyze(button, request) {
+    return withBusyButton(button, 'Analiz Ediliyor...', async () => {
+        showMessage(analysisResults, 'Gelişmiş analiz yürütülüyor, lütfen bekleyiniz...', { busy: true });
+        try {
+            const data = await request();
+            if (data.request) {
+                fillRequest(data.request);
+            }
+            showReport(analysisResults, data.report_html);
+            showLayers(selectedArea().bbox, data.layers);
+        } catch (error) {
+            console.error(error);
+            showMessage(analysisResults, `Hata: ${error.message}`, { error: true });
+        }
+    });
+}
+
 const parameters = () => fieldValues('start_date', 'end_date', 'mode');
 
 bindAnalysisForm(document.getElementById('image-form'), {
@@ -17,6 +35,9 @@ bindAnalysisForm(document.getElementById('image-form'), {
     status: imageStatus,
     progress: 'Uydu görüntüsü alınıyor, lütfen bekleyiniz...',
     parameters,
+    onSample: ({ currentTarget }) => {
+        analyze(currentTarget, () => postJSON('/agricultural_analysis/sample', {}));
+    },
     onStart: () => {
         satelliteImage.style.display = 'none';
         imageStatus.style.display = 'block';
@@ -43,15 +64,5 @@ analyzeButton.addEventListener('click', () => {
         alert('Lütfen önce uydu görüntüsünü alın.');
         return;
     }
-    withBusyButton(analyzeButton, 'Analiz Ediliyor...', async () => {
-        showMessage(analysisResults, 'Gelişmiş analiz yürütülüyor, lütfen bekleyiniz...', { busy: true });
-        try {
-            const data = await postJSON('/agricultural_analysis', { ...area, ...parameters() });
-            showReport(analysisResults, data.report_html);
-            showLayers(area.bbox, data.layers);
-        } catch (error) {
-            console.error(error);
-            showMessage(analysisResults, `Hata: ${error.message}`, { error: true });
-        }
-    });
+    analyze(analyzeButton, () => postJSON('/agricultural_analysis', { ...area, ...parameters() }));
 });

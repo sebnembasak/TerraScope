@@ -35,6 +35,8 @@
     </div>
 </footer>
 
+    {% include 'credentials_dialog.html' %}
+    <script type="module" src="{{ url_for('static', filename='scripts/credentials.js') }}"></script>
     {% block scripts %}{% endblock %}
 </body>
 </html>

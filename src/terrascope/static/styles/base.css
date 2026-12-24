@@ -116,6 +116,17 @@ h1, h2, h3 {
     margin-bottom: 4px;
 }
 
+button.nav-link {
+    border: none;
+    background: none;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.nav-link.active {
+    color: var(--brand-dark);
+}
+
 .nav-link:hover,
 .nav-link:focus-visible {
     color: var(--brand-dark);
@@ -250,6 +261,62 @@ h1, h2, h3 {
 .primary-action:disabled {
     cursor: progress;
     opacity: 0.7;
+}
+
+.secondary-action {
+    padding: 10px 20px;
+    border: 1px solid var(--primary-color);
+    border-radius: var(--border-radius);
+    background-color: var(--white);
+    color: var(--primary-color);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.secondary-action:hover {
+    background-color: var(--primary-soft);
+}
+
+.secondary-action:disabled {
+    cursor: progress;
+    opacity: 0.7;
+}
+
+.sample-button + .help-text {
+    margin-top: -8px;
+}
+
+.credentials-dialog {
+    width: min(480px, calc(100vw - 32px));
+    padding: 24px;
+    border: none;
+    border-radius: var(--border-radius);
+    color: var(--text-color);
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+}
+
+.credentials-dialog::backdrop {
+    background-color: rgba(0, 0, 0, 0.45);
+}
+
+.credentials-dialog h2,
+.credentials-dialog p {
+    margin: 0;
+}
+
+.credentials-message {
+    font-weight: 600;
+}
+
+.credentials-message:empty {
+    display: none;
+}
+
+.dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--spacing);
 }
 
 .btn {

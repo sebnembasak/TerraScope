@@ -12,12 +12,15 @@ from typing import Any
 from flask import Flask, Response, jsonify, request
 from flask.typing import ResponseReturnValue
 from flask_limiter import RateLimitExceeded
+from oauthlib.oauth2 import OAuth2Error
 from pydantic import ValidationError
 from pydantic_core import ErrorDetails
 from sentinelhub.exceptions import DownloadFailedException
 from werkzeug.exceptions import HTTPException
 
 from terrascope.utils.errors import (
+    AccountRefusedError,
+    CredentialsRejectedError,
     InvalidRequestError,
     RateLimitError,
     TerraScopeError,
@@ -33,6 +36,9 @@ _HTTP_MESSAGES: dict[int, str] = {
     413: "İstek gövdesi çok büyük.",
     415: "İstek JSON formatında olmalıdır.",
 }
+
+# The provider accepted the credentials but not the request: expired account or no units left.
+_REFUSED_STATUSES = frozenset({401, 402, 403})
 
 _PYDANTIC_MESSAGES: dict[str, str] = {
     "missing": "zorunlu alan eksik",
@@ -94,7 +100,15 @@ def _handle_validation_error(error: ValidationError) -> tuple[Response, int]:
 
 def _handle_upstream_error(error: DownloadFailedException) -> tuple[Response, int]:
     logger.error("Sentinel Hub request failed: %s", error)
+    response = getattr(error.request_exception, "response", None)
+    if response is not None and response.status_code in _REFUSED_STATUSES:
+        return _json_error(AccountRefusedError())
     return _json_error(UpstreamServiceError())
+
+
+def _handle_rejected_credentials(error: OAuth2Error) -> tuple[Response, int]:
+    logger.info("Sentinel Hub rejected the credentials: %s", error.error)
+    return _json_error(CredentialsRejectedError())
 
 
 def _handle_rate_limit(_: RateLimitExceeded) -> tuple[Response, int]:
@@ -119,6 +133,7 @@ def register_error_handlers(app: Flask) -> None:
     app.register_error_handler(TerraScopeError, _handle_domain_error)
     app.register_error_handler(ValidationError, _handle_validation_error)
     app.register_error_handler(DownloadFailedException, _handle_upstream_error)
+    app.register_error_handler(OAuth2Error, _handle_rejected_credentials)
     app.register_error_handler(RateLimitExceeded, _handle_rate_limit)
     app.register_error_handler(HTTPException, _handle_http_error)
     app.register_error_handler(Exception, _handle_unexpected_error)

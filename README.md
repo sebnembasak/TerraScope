@@ -94,7 +94,7 @@ without a clear observation are returned as missing rather than as zero.
 ### Requirements
 
 - Python 3.12
-- A Sentinel Hub account with an OAuth client
+- To analyse your own areas, a Sentinel Hub account with an OAuth client
   ([Sentinel Hub](https://www.sentinel-hub.com/) or the free
   [Copernicus Data Space Ecosystem](https://dataspace.copernicus.eu/))
 
@@ -121,7 +121,8 @@ flask --app terrascope.wsgi run --debug
 
 | Variable | Required | Description |
 |---|---|---|
-| `SH_CLIENT_ID`, `SH_CLIENT_SECRET` | yes | Sentinel Hub OAuth client |
+| `SH_CLIENT_ID`, `SH_CLIENT_SECRET` | no | OAuth client used for visitors without their own; leave both out to require one from each visitor |
+| `SH_PROVIDER` | no | Provider of that client: `sentinelhub` (default) or `copernicus` |
 | `SH_INSTANCE_ID` | no | Only needed for OGC services |
 | `TERRASCOPE_ENV` | no | `development` (default), `testing` or `production` |
 | `TERRASCOPE_SECRET_KEY` | in production | Flask secret key |
@@ -136,13 +137,22 @@ flask --app terrascope.wsgi run --debug
 Rasters are cached on disk, so repeating an analysis sends no new Sentinel Hub request. Results for
 windows that ended within the last 10 days expire after 6 hours, because new scenes may still arrive.
 
+### Credentials and examples
+
+Visitors can enter their own Sentinel Hub or Copernicus Data Space OAuth client with the key button. The
+browser keeps it until the tab is closed and sends it with each analysis; the server uses it for that
+request only and neither stores nor logs it. Every analysis page also has a ready-made example that runs
+the same code on recorded imagery and needs no credentials. `python tools/record_samples.py` records it again.
+
 ### Production
 
 ```bash
 docker build -t terrascope .
-docker run --rm -p 8080:8080 --env-file .env -e TERRASCOPE_ENV=production \
-  -e TERRASCOPE_SECRET_KEY=... terrascope
+docker run --rm -p 8080:8080 -e TERRASCOPE_SECRET_KEY=... terrascope
 ```
+
+Started like this, visitors need their own credentials. Add `SH_CLIENT_ID` and `SH_CLIENT_SECRET` to pay for
+their analyses from your account, up to `TERRASCOPE_DAILY_UNITS`. Serve the application over HTTPS only.
 
 The container runs a single gunicorn worker with eight threads. Both limits are counted in its memory:
 they restart with the container and apply to each instance separately, so run only one. Behind a reverse
@@ -181,6 +191,10 @@ curl -X POST http://127.0.0.1:5000/ndvi_anomaly \
        "start_date_2": "2025-07-01", "end_date_2": "2025-07-20"}'
 ```
 
+Credentials are optional request headers: `X-Sentinel-Provider` (`sentinelhub` or `copernicus`),
+`X-Sentinel-Client-Id` and `X-Sentinel-Client-Secret`. `POST /<analysis>/sample` returns the ready-made
+example and `POST /credentials/check` tries the credentials.
+
 Every map in a response is also listed in `layers` with its `title`, `legend` and `image`: a PNG that
 covers the bounding box of the area exactly and is transparent where there is no data.
 
@@ -189,6 +203,8 @@ Error responses:
 | Status | `code` | When |
 |---|---|---|
 | 400 | `INVALID_REQUEST` | Missing or invalid fields (see `details`) |
+| 401 | `CREDENTIALS_REQUIRED`, `CREDENTIALS_REJECTED` | No credentials, or the provider does not accept them |
+| 403 | `ACCOUNT_REFUSED` | The account is expired or out of units |
 | 422 | `NO_DATA` | No usable imagery for the area and dates |
 | 429 | `RATE_LIMITED` | Too many analyses from one address (see `Retry-After`) |
 | 429 | `QUOTA_EXCEEDED` | The analysis does not fit in the daily unit budget |
@@ -208,7 +224,8 @@ checks on every push and pull request.
 
 ## Data
 
-The repository holds no datasets and no trained models. Imagery is fetched on demand from Sentinel Hub,
+Apart from the small recordings behind the examples (modified Copernicus Sentinel data, about 0.5 MB), the
+repository holds no datasets and no trained models. Imagery is fetched on demand from Sentinel Hub,
 and anomaly detection fits its scikit-learn estimators on the requested area.
 
 ## Limitations

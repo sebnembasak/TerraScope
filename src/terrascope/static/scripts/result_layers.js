@@ -78,7 +78,7 @@ export class ResultLayers {
         };
         this.panel.addTo(this.map);
         display();
-        this.map.fitBounds(bounds, { maxZoom: 17, ...this.roomForPanel() });
+        this.map.fitBounds(bounds, { maxZoom: 16, ...this.roomForPanel() });
     }
 
     /** Keep the area beside the panel, or below it on narrow screens. */

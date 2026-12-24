@@ -41,7 +41,7 @@ def test_pages_render(client: FlaskClient, path: str) -> None:
 
 
 def test_contact_page_collects_no_personal_data(client: FlaskClient) -> None:
-    page = client.get("/contact").get_data(as_text=True)
+    page = client.get("/contact").get_data(as_text=True).partition("<dialog")[0]
 
     assert "<form" not in page
     assert 'href="https://github.com/sebnembasak"' in page
@@ -234,7 +234,7 @@ def test_invalid_geometry_is_rejected(client: FlaskClient, geometry: dict[str, A
 
 
 def test_missing_credentials_only_affect_analyses(monkeypatch: pytest.MonkeyPatch) -> None:
-    def missing() -> None:
+    def missing(_budget: Any) -> None:
         raise ConfigurationError("Sentinel Hub kimlik bilgileri eksik.")
 
     monkeypatch.setattr(SentinelClient, "from_env", missing)

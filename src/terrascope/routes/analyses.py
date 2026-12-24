@@ -7,12 +7,14 @@ runs the service and returns the result.
 from __future__ import annotations
 
 from collections.abc import Callable
+from typing import Any
 
-from flask import Blueprint, render_template
+from flask import Blueprint, jsonify, render_template
 from flask.typing import ResponseReturnValue
 
+from terrascope.core.recorded_imagery import RecordedImagery
 from terrascope.routes.imagery import current_imagery
-from terrascope.routes.reports import commented_response, report_response
+from terrascope.routes.reports import commented_payload, report_payload
 from terrascope.routes.schemas import (
     AnalysisRequest,
     DateRangeRequest,
@@ -24,6 +26,7 @@ from terrascope.routes.schemas import (
     YieldForecastRequest,
     parse_body,
 )
+from terrascope.samples import SAMPLE_REQUESTS, recording_path
 from terrascope.services.agricultural_analysis_service import (
     AgriculturalAnalysisService,
     AgriculturalStats,
@@ -48,18 +51,19 @@ def _analysis[ServiceT: BaseAnalysisService, RequestT: AnalysisRequest, ResultT]
     *,
     page: str,
     schema: type[RequestT],
-    respond: Callable[[ResultT], ResponseReturnValue],
+    respond: Callable[[ResultT], dict[str, Any]],
 ) -> Callable[[Callable[[ServiceT, RequestT], ResultT]], Callable[[ServiceT, RequestT], ResultT]]:
     """Register the decorated function as the analysis served at ``/<name>``.
 
-    The endpoints are ``analyses.<name>_page`` for the page and ``analyses.<name>`` for the result.
+    The endpoints are ``analyses.<name>_page`` for the page, ``analyses.<name>`` for the result and
+    ``analyses.<name>_sample`` for the result of the ready-made example.
 
     Args:
         name: URL path and endpoint name.
         service: Analysis class; the decorated function receives an instance of it.
         page: Template of the page.
         schema: Request schema; the decorated function receives a validated instance.
-        respond: Turns the result into the response.
+        respond: Turns the result into the response body.
     """
 
     def register(
@@ -70,17 +74,24 @@ def _analysis[ServiceT: BaseAnalysisService, RequestT: AnalysisRequest, ResultT]
 
         def analyse() -> ResponseReturnValue:
             params = parse_body(schema)
-            return respond(run(service(current_imagery()), params))
+            return jsonify(respond(run(service(current_imagery()), params)))
+
+        def show_sample() -> ResponseReturnValue:
+            sample = SAMPLE_REQUESTS[name]
+            imagery = RecordedImagery(recording_path(name))
+            result = run(service(imagery), schema.model_validate(sample))
+            return jsonify({**respond(result), "request": sample})
 
         bp.add_url_rule(f"/{name}", f"{name}_page", show_page, methods=["GET"])
         bp.add_url_rule(f"/{name}", name, analyse, methods=["POST"])
+        bp.add_url_rule(f"/{name}/sample", f"{name}_sample", show_sample, methods=["POST"])
         return run
 
     return register
 
 
-def _report[StatsT](template: str) -> Callable[[AnalysisResult[StatsT]], ResponseReturnValue]:
-    return lambda result: report_response(template, result)
+def _report[StatsT](template: str) -> Callable[[AnalysisResult[StatsT]], dict[str, Any]]:
+    return lambda result: report_payload(template, result)
 
 
 @_analysis(
@@ -138,7 +149,7 @@ def _parcel_risk(
     PlantStressService,
     page="plant_stress.html",
     schema=DateRangeRequest,
-    respond=commented_response,
+    respond=commented_payload,
 )
 def _plant_stress(
     service: PlantStressService, params: DateRangeRequest
@@ -151,7 +162,7 @@ def _plant_stress(
     MoistureAnalysisService,
     page="moisture_analysis.html",
     schema=MoistureRequest,
-    respond=commented_response,
+    respond=commented_payload,
 )
 def _moisture(
     service: MoistureAnalysisService, params: MoistureRequest
@@ -164,7 +175,7 @@ def _moisture(
     NdreAnalysisService,
     page="ndre_analysis.html",
     schema=DateRangeRequest,
-    respond=commented_response,
+    respond=commented_payload,
 )
 def _ndre(service: NdreAnalysisService, params: DateRangeRequest) -> CommentedResult[NdreStats]:
     return service.analyze(params.area, params.start_date, params.end_date)
@@ -175,7 +186,7 @@ def _ndre(service: NdreAnalysisService, params: DateRangeRequest) -> CommentedRe
     NdviAnomalyService,
     page="ndvi_anomaly.html",
     schema=NdviAnomalyRequest,
-    respond=commented_response,
+    respond=commented_payload,
 )
 def _ndvi_anomaly(
     service: NdviAnomalyService, params: NdviAnomalyRequest
@@ -196,7 +207,7 @@ def _ndvi_anomaly(
     YieldForecastService,
     page="yield_forecast_analysis.html",
     schema=YieldForecastRequest,
-    respond=commented_response,
+    respond=commented_payload,
 )
 def _yield_forecast(
     service: YieldForecastService, params: YieldForecastRequest

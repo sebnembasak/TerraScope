@@ -38,6 +38,30 @@ class NoDataError(TerraScopeError):
     default_message = "Seçilen alan ve tarih aralığı için geçerli uydu verisi bulunamadı."
 
 
+class CredentialsRequiredError(TerraScopeError):
+    status_code = 401
+    code = "CREDENTIALS_REQUIRED"
+    default_message = (
+        "Analiz için kendi uydu verisi anahtarınızı girin veya hazır örneği görüntüleyin."
+    )
+
+
+class CredentialsRejectedError(TerraScopeError):
+    status_code = 401
+    code = "CREDENTIALS_REJECTED"
+    default_message = (
+        "Anahtar kabul edilmedi. İstemci kimliğini, parolayı ve sağlayıcıyı kontrol edin."
+    )
+
+
+class AccountRefusedError(TerraScopeError):
+    status_code = 403
+    code = "ACCOUNT_REFUSED"
+    default_message = (
+        "Uydu veri hesabı isteği reddetti. Hesabın süresi veya kotası dolmuş olabilir."
+    )
+
+
 class RateLimitError(TerraScopeError):
     status_code = 429
     code = "RATE_LIMITED"
