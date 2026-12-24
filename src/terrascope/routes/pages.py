@@ -13,9 +13,9 @@ def index() -> ResponseReturnValue:
     return render_template("index.html")
 
 
-@bp.get("/contact")
-def contact() -> ResponseReturnValue:
-    return render_template("contact.html")
+@bp.get("/api-key")
+def api_key() -> ResponseReturnValue:
+    return render_template("api_key.html")
 
 
 @bp.get("/education")

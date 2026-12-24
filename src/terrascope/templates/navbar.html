@@ -1,68 +1,26 @@
-<nav class="navbar">
-    <div class="logo">
-        <a href="{{ url_for('pages.index') }}">
-            <img src="{{ url_for('static', filename='images/logoNoBac.png') }}" alt="TerraScope Logo" class="logo-icon" />
-            <span class="logo-text">TerraScope</span>
-        </a>
+{% from "_analyses.html" import area_analyses, field_analyses %}
+{% macro item(url, label) %}
+<a class="nav-link" href="{{ url }}"{% if request.path == url %} aria-current="page"{% endif %}>{{ label }}</a>
+{% endmacro %}
+<nav class="navbar" aria-label="Ana menü">
+    <a class="logo" href="{{ url_for('pages.index') }}">
+        <img src="{{ url_for('static', filename='images/logo.svg') }}" alt="" width="34" height="34">
+        TerraScope
+    </a>
+    <div class="nav-links">
+        <details class="nav-menu">
+            <summary class="nav-link">Tarla</summary>
+            <div class="nav-menu-items">
+                {% for name, label, _ in field_analyses %}
+                {{ item(url_for("analyses." ~ name ~ "_page"), label) }}
+                {% endfor %}
+            </div>
+        </details>
+        {% for name, label, _ in area_analyses %}
+        {{ item(url_for("analyses." ~ name ~ "_page"), label) }}
+        {% endfor %}
+        {{ item(url_for("pages.education"), "Kılavuz") }}
+        {{ item(url_for("pages.api_key"), "Anahtar al") }}
     </div>
-
-    <ul class="nav-links">
-        <li>
-            <a class="nav-link" href="{{ url_for('analyses.agricultural_analysis_page') }}" aria-label="Tarım">
-                <i class="fas fa-leaf"></i> <span>Tarım</span>
-            </a>
-        </li>
-        <li>
-            <a class="nav-link" href="{{ url_for('analyses.fire_analysis_page') }}" aria-label="Yangın">
-                <i class="fas fa-fire-alt"></i> <span>Yangın</span>
-            </a>
-        </li>
-        <li>
-            <a class="nav-link" href="{{ url_for('analyses.plant_stress_page') }}" aria-label="Stres">
-                <i class="fas fa-seedling"></i> <span>Stres</span>
-            </a>
-        </li>
-        <li>
-            <a class="nav-link" href="{{ url_for('analyses.moisture_analysis_page') }}" aria-label="Nem">
-                <i class="fas fa-tint"></i> <span>Nem</span>
-            </a>
-        </li>
-        <li>
-            <a class="nav-link" href="{{ url_for('analyses.ndre_analysis_page') }}" aria-label="NDRE">
-                <i class="fas fa-chart-area"></i> <span>NDRE</span>
-            </a>
-        </li>
-        <li>
-            <a class="nav-link" href="{{ url_for('analyses.ndvi_anomaly_page') }}" aria-label="NDVI">
-                <i class="fas fa-exclamation-triangle"></i> <span>NDVI</span>
-            </a>
-        </li>
-        <li>
-            <a class="nav-link" href="{{ url_for('analyses.parcel_analysis_page') }}" aria-label="Parsel">
-                <i class="fas fa-map-marked-alt"></i> <span>Parsel</span>
-            </a>
-        </li>
-        <li>
-            <a class="nav-link" href="{{ url_for('analyses.peak_ndvi_analysis_page') }}" aria-label="Zirve">
-                <i class="fas fa-chart-line"></i> <span>Zirve</span>
-            </a>
-        </li>
-        <li>
-            <a class="nav-link" href="{{ url_for('analyses.green_city_analysis_page') }}" aria-label="Arazi">
-                <i class="fas fa-city"></i> <span>Arazi</span>
-            </a>
-        </li>
-    </ul>
-
-    <div class="nav-utility">
-        <button type="button" id="credentials-button" class="nav-link" aria-label="Uydu verisi anahtarı">
-            <i class="fas fa-key"></i>
-        </button>
-        <a class="nav-link" aria-label="Eğitim" href="{{ url_for('pages.education') }}">
-            <i class="fas fa-graduation-cap"></i>
-        </a>
-        <a class="nav-link" aria-label="İletişim" href="{{ url_for('pages.contact') }}">
-            <i class="fas fa-envelope"></i>
-        </a>
-    </div>
+    <button type="button" id="credentials-button" class="nav-key">Anahtarı gir</button>
 </nav>

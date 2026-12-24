@@ -1,80 +1,76 @@
 {% extends "base.html" %}
+{% from "_analyses.html" import area_analyses, field_analyses %}
 
 {% block title %}TerraScope - Uydu Verisiyle Tarla Analizi{% endblock %}
 
+{% block styles %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles/home.css') }}">
+{% endblock %}
+
+{% block header_class %} header-over-image{% endblock %}
+
+{% macro tile(name, label, question, wide) %}
+<a class="tile{% if wide %} tile-wide{% endif %}" href="{{ url_for('analyses.' ~ name ~ '_page') }}">
+    <img src="{{ url_for('static', filename='images/analyses/' ~ name ~ '.png') }}" alt="" loading="lazy">
+    <strong>{{ label }}</strong>
+    <span>{{ question }}</span>
+</a>
+{% endmacro %}
+
 {% block content %}
-    <section class="hero-section">
+    <section id="hero" class="hero">
+        <img class="hero-image" src="{{ url_for('static', filename='images/plain_ndvi.jpg') }}" alt="Çumra ovasındaki tarlaların NDVI haritası">
+        <img class="hero-image hero-colour" src="{{ url_for('static', filename='images/plain_true_colour.jpg') }}" alt="Aynı tarlaların gerçek renkli uydu görüntüsü">
+        <div class="hero-divider" aria-hidden="true"><span>Gerçek renk</span><span>NDVI</span></div>
+        <input id="hero-split" class="hero-split" type="range" min="0" max="100" value="58" aria-label="Gerçek renk ile NDVI arasındaki sınır">
+
         <div class="hero-content">
             <h1>Tarlanızı uydudan izleyin</h1>
-            <p class="lead-text">
-                Haritada bir alan çizin, bitki örtüsünün, klorofilin ve suyun tarla içinde nasıl değiştiğini Sentinel-2 uydu görüntüleriyle görün. Sonuçlar saha kontrolüne nereden başlayacağınızı gösterir.
-            </p>
+            <p>Haritada alanınızı çizin, bitki örtüsünün, klorofilin ve suyun tarla içinde nerede değiştiğini görün.</p>
             <div class="hero-actions">
-                <a href="{{ url_for('analyses.agricultural_analysis_page') }}" class="btn btn-primary">
-                    <i class="fas fa-seedling"></i> Analize Başla
-                </a>
-                <a href="{{ url_for('pages.education') }}" class="btn btn-secondary">
-                    <i class="fas fa-book-open"></i> Kılavuzu Oku
-                </a>
+                <a href="{{ url_for('analyses.agricultural_analysis_page') }}" class="button button-bright">Analize başla</a>
+                <a href="{{ url_for('pages.education') }}" class="button button-ghost">Kılavuzu oku</a>
             </div>
         </div>
-        <figure class="hero-figure">
-            <img src="{{ url_for('static', filename='images/cumra_ndvi.jpg') }}" alt="Çumra ovasındaki tarlaların gerçek renkli görüntüsü ve NDVI haritası" />
-            <figcaption>Çumra, Konya, Temmuz 2025. Solda gerçek renk, sağda NDVI. Değiştirilmiş Copernicus Sentinel verisi içerir.</figcaption>
-        </figure>
+        <p class="hero-caption">Çumra, Konya. 1-15 Temmuz 2025, Sentinel-2. Çizgiyi sürükleyerek karşılaştırın.</p>
     </section>
 
-    <hr>
-
-    <section class="features-section">
-        <h2>Temel Analizler</h2>
-        <p class="section-description">Bütün analizlerde kendi alanınızı çizebilir veya hazır örneği açabilirsiniz.</p>
-
-        <div class="feature-grid">
-            <div class="feature-card">
-                <i class="fas fa-chart-line feature-icon primary-color"></i>
-                <h3>Tarım Analizi</h3>
-                <p>Bitki örtüsünün sezon boyunca nasıl değiştiğini grafik ve haritalarla görün.</p>
-                <a href="{{ url_for('analyses.agricultural_analysis_page') }}" class="feature-link">Detaylı İncele <i class="fas fa-arrow-right"></i></a>
-            </div>
-
-            <div class="feature-card">
-                <i class="fas fa-fire-alt feature-icon accent-color"></i>
-                <h3>Yangın Hasarı Analizi</h3>
-                <p>Yangın öncesi ve sonrası uydu görüntülerini karşılaştırarak yanan alanı ve hasarın şiddetini görün.</p>
-                <a href="{{ url_for('analyses.fire_analysis_page') }}" class="feature-link">Detaylı İncele <i class="fas fa-arrow-right"></i></a>
-            </div>
-
-            <div class="feature-card">
-                <i class="fas fa-database feature-icon primary-color"></i>
-                <h3>Tarla İçi Farklar</h3>
-                <p>NDRE, nem ve NDVI değişimi haritalarında çevresinden ayrışan yerleri bulun.</p>
-                <a href="{{ url_for('analyses.ndre_analysis_page') }}" class="feature-link">Detaylı İncele <i class="fas fa-arrow-right"></i></a>
-            </div>
+    <section class="analyses">
+        <div class="section-intro">
+            <h2>Neye bakmak istiyorsunuz?</h2>
+            <p>Aşağıdaki haritalar hazır örneklerin gerçek sonuçlarıdır. Her analizde kendi alanınızı çizebilir veya anahtar girmeden örneği açabilirsiniz.</p>
+        </div>
+        <div class="tiles">
+            {% for name, label, question in field_analyses %}
+            {{ tile(name, label, question, loop.first) }}
+            {% endfor %}
+            {% for name, label, question in area_analyses %}
+            {{ tile(name, label, question, true) }}
+            {% endfor %}
         </div>
     </section>
 
-    <hr>
-
-    <section class="value-proposition-section">
-        <h2>Sonuçlara nasıl güvenebilirsiniz?</h2>
-        <div class="value-grid">
-            <div class="value-item">
-                <i class="fas fa-cloud value-icon"></i>
-                <h4>Bulut Sıfır Sayılmaz</h4>
-                <p>Tarla analizlerinde bulut, bulut gölgesi ve kar atılır. Alanın yarısından azı açıksa sonuç üretilmez.</p>
-            </div>
-            <div class="value-item">
-                <i class="fas fa-book value-icon"></i>
-                <h4>Kaynağı Olan Sınırlar</h4>
-                <p>Bitki örtüsü ve yangın şiddeti aralıkları USGS kaynaklıdır. Uygulamanın kendi seçtiği sınırlar ayrıca belirtilir.</p>
-            </div>
-            <div class="value-item">
-                <i class="fas fa-clipboard-check value-icon"></i>
-                <h4>Dayanağı Yoksa Yargı Yok</h4>
-                <p>Güvenilir bir sınır bulunamayan yerde risk puanı veya teşhis verilmez. Rapor ölçülen değeri gösterir ve nasıl okunacağını anlatır.</p>
-            </div>
+    <section class="principles">
+        <div class="principles-content">
+            <h2>Sonuçlara nasıl güvenebilirsiniz?</h2>
+            <dl>
+                <div>
+                    <dt>Bulut sıfır sayılmaz</dt>
+                    <dd>Tarla analizlerinde bulut, bulut gölgesi ve kar atılır. Alanın yarısından azı açıksa sonuç üretilmez.</dd>
+                </div>
+                <div>
+                    <dt>Sınırların kaynağı yazılır</dt>
+                    <dd>Bitki örtüsü ve yangın şiddeti aralıkları USGS kaynaklıdır. Uygulamanın kendi seçtiği sınırlar ayrıca belirtilir.</dd>
+                </div>
+                <div>
+                    <dt>Dayanağı yoksa yargı yok</dt>
+                    <dd>Güvenilir bir sınır bulunamayan yerde risk puanı veya teşhis verilmez. Rapor ölçülen değeri ve nasıl okunacağını gösterir.</dd>
+                </div>
+            </dl>
         </div>
     </section>
+{% endblock %}
 
+{% block scripts %}
+    <script type="module" src="{{ url_for('static', filename='scripts/home.js') }}"></script>
 {% endblock %}

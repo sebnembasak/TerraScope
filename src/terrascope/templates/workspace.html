@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block styles %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles/analysis.css') }}">
+{% endblock %}
+
+{% block content %}
+    <div class="workspace">
+        <section class="tool-panel" aria-labelledby="page-title">
+            <h1 id="page-title">{% block heading %}{% endblock %}</h1>
+            <p class="intro">{% block intro %}{% endblock %}</p>
+
+            <form id="analysis-form" class="form-stack">
+                {% block fields %}{% endblock %}
+                <input type="hidden" id="bbox" name="bbox">
+                <button type="submit" class="button button-primary">Analiz et</button>
+                <button type="button" class="button sample-button">Hazır örneği aç</button>
+                <small class="help-text">Örnek için anahtar gerekmez. Alan ve tarihler kendiliğinden dolar.</small>
+            </form>
+            {% block more_tools %}{% endblock %}
+        </section>
+
+        <div id="map"></div>
+
+        <section class="result-panel" aria-labelledby="result-title">
+            <h2 id="result-title">Sonuç</h2>
+            <div id="stats"></div>
+            <div id="commentary" class="commentary" aria-live="polite">
+                <ol class="steps">
+                    <li>Haritanın solundaki araçlarla alanınızı çizin.</li>
+                    <li>{% block second_step %}Tarih aralığını seçin.{% endblock %}</li>
+                    <li>Analiz et düğmesine basın.</li>
+                </ol>
+                <p>Önce nasıl göründüğüne bakmak isterseniz hazır örneği açın.</p>
+            </div>
+            <a id="report-link" class="report-link" href="#report" hidden>{% block report_link %}Raporun tamamı aşağıda{% endblock %}</a>
+        </section>
+    </div>
+
+    <section id="report" class="report" hidden>
+        {% block report %}<div id="report-content"></div>{% endblock %}
+    </section>
+{% endblock %}

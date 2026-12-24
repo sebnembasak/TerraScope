@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block title %}Anahtar alma{% endblock %}
+
+{% block styles %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles/education.css') }}">
+{% endblock %}
+
+{% block content %}
+    <div class="page">
+        <h1>Kendi anahtarınızı alın</h1>
+        <p class="lead">Kendi tarlanızı analiz etmek için bir Sentinel Hub anahtarı gerekir. 30 günlük deneme hesabı ücretsizdir ve kart bilgisi istemez. Hazır örnekler anahtarsız çalışır.</p>
+
+        <div class="key-layout">
+            <ol class="key-steps">
+                <li>
+                    <h2>Deneme hesabı açın</h2>
+                    <p>Kayıt sayfasında e-posta adresinizi yazın, formu doldurun ve gelen e-postadaki bağlantıyla hesabınızı doğrulayın. Sentinel Hub artık Planet şirketinin platformunda olduğu için sayfada Planet adını görürsünüz.</p>
+                    <a class="button button-primary" href="https://insights.planet.com/sign-up/" target="_blank" rel="noopener noreferrer">Kayıt sayfasını aç</a>
+                </li>
+                <li>
+                    <h2>Hesap sayfasında OAuth Clients bölümünü bulun</h2>
+                    <p>Giriş yaptıktan sonra hesap sayfasını açın. OAuth Clients bölümünün sağ üstündeki <strong>Create New</strong> düğmesine basın.</p>
+                    <a class="button" href="https://insights.planet.com/account/#/" target="_blank" rel="noopener noreferrer">Hesap sayfasını aç</a>
+                    <p class="note">Bölümü göremezseniz <a href="https://apps.sentinel-hub.com/dashboard/#/account/settings" target="_blank" rel="noopener noreferrer">Sentinel Hub panelindeki</a> User Settings sekmesine bakın. Aynı işlem orada da yapılır.</p>
+                </li>
+                <li>
+                    <h2>Formu doldurun</h2>
+                    <table class="key-fields">
+                        <thead>
+                            <tr><th scope="col">Alan</th><th scope="col">Ne yapmalı</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><th scope="row">Name</th><td>İstediğiniz bir ad yazın, örneğin <code>terrascope</code></td></tr>
+                            <tr><th scope="row">Expiration date</th><td>Anahtarın biteceği tarihi seçin. Süresiz seçerseniz onay istenir</td></tr>
+                            <tr><th scope="row">Single-page application</th><td>İşaretlemeyin</td></tr>
+                            <tr><th scope="row">Grant type</th><td>Sorulursa Client Credentials seçin</td></tr>
+                        </tbody>
+                    </table>
+                </li>
+                <li>
+                    <h2>İki değeri kopyalayın</h2>
+                    <p>Ekranda <strong>Client ID</strong> ve <strong>Client Secret</strong> görünür. Client Secret pencere kapandıktan sonra bir daha gösterilmez, bu yüzden pencereyi kapatmadan kopyalayıp güvenli bir yere kaydedin.</p>
+                </li>
+                <li>
+                    <h2>Değerleri buraya girin</h2>
+                    <p>Aşağıdaki düğmeye basın ve iki değeri yapıştırın. Anahtar önce denenir, çalışıyorsa bütün analizlerde kullanılır.</p>
+                    <button type="button" class="button button-primary" data-open-credentials>Anahtarı gir</button>
+                </li>
+            </ol>
+
+            <aside class="key-facts">
+                <h2>Bilmeniz gerekenler</h2>
+                <h3>Deneme bitince</h3>
+                <p>Kendiliğinden ücret alınmaz. Hesabınıza girebilirsiniz ama yeni uydu verisi istenemez. Hazır örnekler çalışmaya devam eder.</p>
+                <h3>Anahtarınız nerede durur</h3>
+                <p>Yalnızca tarayıcınızın bu sekmesinde tutulur ve sekme kapanınca silinir. Analiz isteğiyle birlikte gönderilir, sunucuda saklanmaz.</p>
+                <h3>Anahtar kabul edilmezse</h3>
+                <p>Client ID yerine e-posta adresinizi yazmadığınızdan ve değerleri boşluksuz kopyaladığınızdan emin olun. Süresi dolmuş anahtar da kabul edilmez.</p>
+                <h3>Client Secret kaybolursa</h3>
+                <p>Eski kaydı silip yenisini oluşturun. Deneme hesabında yalnızca bir anahtar oluşturulabilir.</p>
+                <p class="note">Adımlar Aralık 2026'da <a href="https://docs.planet.com/develop/authentication/" target="_blank" rel="noopener noreferrer">Planet belgelerine</a> göre yazıldı.</p>
+            </aside>
+        </div>
+    </div>
+{% endblock %}

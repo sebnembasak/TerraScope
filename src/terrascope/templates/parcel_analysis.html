@@ -1,73 +1,27 @@
-{% extends "base.html" %}
+{% extends "workspace.html" %}
+{% from "_fields.html" import date_field %}
 
 {% block title %}Parsel Analizi{% endblock %}
+{% block heading %}Parsel{% endblock %}
+{% block intro %}Parselin bitki örtüsü, klorofil ve su göstergelerini ölçer ve ürünün gelişim döneminde bu değerlerin nasıl okunacağını açıklar.{% endblock %}
+{% block second_step %}Ürünü ve tarihi seçin.{% endblock %}
 
-{% block styles %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='styles/analysis.css') }}">
-{% endblock %}
-
-{% block theme %}theme-parcel{% endblock %}
-
-{% block content %}
-    <div class="analysis-container">
-        <header class="page-header">
-            <h1>Parsel Analizi</h1>
-            <p class="subtitle">Parselin bitki örtüsü, klorofil ve su göstergelerini ölçer ve ürünün gelişim döneminde bu değerlerin nasıl okunacağını açıklar. Haritada parselinizi çizerek başlayın.</p>
-        </header>
-
-        <div class="analysis-layout">
-            <div class="map-section">
-                <div id="map"></div>
-            </div>
-
-            <div class="control-panel">
-                <div class="card">
-                    <h2><i class="fas fa-leaf"></i> Tarımsal Analiz</h2>
-                    <form id="analysis-form" class="form-stack">
-                        <div class="form-group">
-                            <label for="crop_type">Ürün Türü:</label>
-                            <select id="crop_type" name="crop_type">
-                                <option value="bugday">Buğday</option>
-                                <option value="aycicegi">Ayçiçeği</option>
-                                <option value="pamuk">Pamuk</option>
-                                <option value="misir">Mısır</option>
-                            </select>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="end_date">Analiz Tarihi:</label>
-                            <input type="date" id="end_date" name="end_date" required>
-                        </div>
-
-                        <fieldset class="year-options" aria-describedby="years-help">
-                            <legend>Aynı ürünün ekili olduğu yıllar (isteğe bağlı):</legend>
-                            <div id="same_crop_years"></div>
-                            <small id="years-help" class="help-text">Yalnız bu tarlada aynı ürünün ekili olduğunu bildiğiniz yılları seçin. Farklı ürünlerin değerleri karşılaştırılamaz.</small>
-                        </fieldset>
-
-                        <small class="help-text">
-                            <i class="fas fa-map-marker-alt"></i> Analiz için haritada bir alan seçmeyi unutmayın.
-                        </small>
-
-                        <input type="hidden" id="bbox" name="bbox">
-
-                        <button type="submit" class="primary-action">
-                            <i class="fas fa-satellite"></i> Analizi Başlat
-                        </button>
-                        {% include 'sample_button.html' %}
-                    </form>
-                </div>
-            </div>
-        </div>
-
-        <section class="results-section">
-            <h2><i class="fas fa-clipboard-list"></i> Analiz Sonuçları</h2>
-
-            <div id="report-area" class="results-box">
-                <p class="empty-state">Lütfen haritada bir parsel çizin, ürünü ve tarihi seçip analizi başlatın.</p>
-            </div>
-        </section>
+{% block fields %}
+    <div class="form-group">
+        <label for="crop_type">Ürün</label>
+        <select id="crop_type" name="crop_type">
+            <option value="bugday">Buğday</option>
+            <option value="aycicegi">Ayçiçeği</option>
+            <option value="pamuk">Pamuk</option>
+            <option value="misir">Mısır</option>
+        </select>
     </div>
+    {{ date_field("end_date", "Analiz tarihi") }}
+    <fieldset class="year-options" aria-describedby="years-help">
+        <legend>Aynı ürünün ekili olduğu yıllar (isteğe bağlı)</legend>
+        <div id="same_crop_years"></div>
+        <small id="years-help" class="help-text">Yalnız bu tarlada aynı ürünün ekili olduğunu bildiğiniz yılları seçin. Farklı ürünlerin değerleri karşılaştırılamaz.</small>
+    </fieldset>
 {% endblock %}
 
 {% block scripts %}

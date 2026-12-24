@@ -2,7 +2,8 @@ import { translateDrawTools } from './draw_texts.js';
 import { ResultLayers } from './result_layers.js';
 
 const CDN = 'https://cdnjs.cloudflare.com/ajax/libs';
-const ANKARA = [39.93, 32.85];
+const TURKEY = [39, 35];
+const OUTLINE = { color: '#0b231c', weight: 2 };
 
 const STYLESHEETS = [
     {
@@ -49,7 +50,7 @@ export function drawArea(geometry) {
     if (!drawnItems) {
         return;
     }
-    const [layer] = L.geoJSON(geometry).getLayers();
+    const [layer] = L.geoJSON(geometry, { style: OUTLINE }).getLayers();
     drawnItems.clearLayers();
     drawnItems.addLayer(layer);
     setArea(layer);
@@ -100,7 +101,7 @@ async function loadLeaflet() {
 }
 
 function createMap() {
-    const map = L.map('map').setView(ANKARA, 10);
+    const map = L.map('map').setView(TURKEY, 6);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 18,
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
@@ -111,9 +112,9 @@ function createMap() {
     translateDrawTools();
     map.addControl(new L.Control.Draw({
         draw: {
-            polygon: true,
+            polygon: { shapeOptions: OUTLINE },
             polyline: false,
-            rectangle: true,
+            rectangle: { shapeOptions: OUTLINE },
             circle: false,
             marker: false,
             circlemarker: false,

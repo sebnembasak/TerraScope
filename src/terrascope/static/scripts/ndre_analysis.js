@@ -1,18 +1,18 @@
-import { bindIndexForm, fieldValues } from './analysis_form.js';
-import { showCommentary, showImage, showStats } from './results.js';
+import { bindAnalysisForm, fieldValues } from './analysis_form.js';
+import { fixed, showCommentary, showImage, showStats } from './results.js';
 
-bindIndexForm({
+bindAnalysisForm({
     url: '/ndre_analysis',
-    progress: 'NDRE analizi yürütülüyor, lütfen bekleyiniz...',
+    progress: 'NDRE analizi yürütülüyor.',
     parameters: () => fieldValues('start_date', 'end_date'),
     onResult: ({ stats, charts, commentary }) => {
         showImage('ndre-heatmap', charts.ndre_heatmap);
-        showStats('Nicel İstatistikler', [
-            ['Ortalama NDRE:', stats.mean_ndre, 'var(--primary-color)'],
-            ['Maksimum NDRE:', stats.max_ndre],
-            ['Minimum NDRE:', stats.min_ndre],
-            ['Standart Sapma:', stats.std_ndre],
-            ['Bitkili Alan Oranı:', `%${stats.vegetated_percent}`],
+        showStats([
+            ['Ortalama NDRE', fixed(stats.mean_ndre)],
+            ['En yüksek NDRE', fixed(stats.max_ndre)],
+            ['En düşük NDRE', fixed(stats.min_ndre)],
+            ['Standart sapma', fixed(stats.std_ndre)],
+            ['Bitkili alan', `%${fixed(stats.vegetated_percent, 1)}`],
         ]);
         showCommentary(commentary);
     },

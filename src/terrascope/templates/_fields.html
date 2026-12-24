@@ -1,0 +1,21 @@
+{% macro date_field(id, label, help="") %}
+<div class="form-group">
+    <label for="{{ id }}">{{ label }}</label>
+    <input type="date" id="{{ id }}" name="{{ id }}" required>
+    {% if help %}<small class="help-text">{{ help }}</small>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro date_range() %}
+<div class="field-pair">
+    {{ date_field("start_date", "Başlangıç") }}
+    {{ date_field("end_date", "Bitiş") }}
+</div>
+{% endmacro %}
+
+{% macro figure(id, title) %}
+<figure class="result-figure">
+    <figcaption>{{ title }}</figcaption>
+    <img id="{{ id }}" class="heatmap-img" alt="{{ title }}">
+</figure>
+{% endmacro %}

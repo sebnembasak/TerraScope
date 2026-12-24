@@ -1,106 +1,51 @@
-{% extends "base.html" %}
+{% extends "workspace.html" %}
+{% from "_fields.html" import date_field, figure %}
 
 {% block title %}NDVI Değişim Analizi{% endblock %}
+{% block heading %}NDVI değişimi{% endblock %}
+{% block intro %}İki dönem arasındaki NDVI farkını haritalar ve en çok düşen yerleri işaretler.{% endblock %}
+{% block second_step %}İki dönemin tarihlerini seçin.{% endblock %}
 
-{% block styles %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='styles/analysis.css') }}">
+{% block fields %}
+    <fieldset>
+        <legend>1. dönem, karşılaştırılacak</legend>
+        <div class="field-pair">
+            {{ date_field("start_date_1", "Başlangıç") }}
+            {{ date_field("end_date_1", "Bitiş") }}
+        </div>
+    </fieldset>
+    <fieldset>
+        <legend>2. dönem, incelenen</legend>
+        <div class="field-pair">
+            {{ date_field("start_date_2", "Başlangıç") }}
+            {{ date_field("end_date_2", "Bitiş") }}
+        </div>
+    </fieldset>
+    <div class="form-group">
+        <label for="method">İşaretleme yöntemi</label>
+        <select id="method" name="method">
+            <option value="threshold" selected>Sabit düşüş sınırı (önerilen)</option>
+            <option value="kmeans">K-Means</option>
+            <option value="isoforest">Isolation Forest</option>
+        </select>
+    </div>
+    <div class="form-group" id="contamination-group">
+        <label for="contamination">İşaretlenecek uç değer oranı</label>
+        <input type="number" id="contamination" name="contamination" value="0.02" step="0.01" min="0.01" max="0.5">
+        <small class="help-text">0.02, en uçtaki %2 demektir.</small>
+    </div>
 {% endblock %}
 
-{% block theme %}theme-change{% endblock %}
+{% block report_link %}Haritalar ve grafikler aşağıda{% endblock %}
+{% block report %}
+    <h2>Haritalar ve grafikler</h2>
+    <div class="figure-grid">
+        {{ figure("diff-heatmap", "NDVI farkı, kırmızı azalan, yeşil artan") }}
+        {{ figure("anomaly-heatmap", "İşaretlenen düşüşler") }}
+        {{ figure("diff-histogram", "NDVI farkının dağılımı") }}
+    </div>
+{% endblock %}
 
-{% block content %}
-    <header class="page-header">
-        <h1>NDVI Değişim Analizi</h1>
-        <p class="subtitle">İki dönem arasındaki NDVI farkını haritalar ve en çok düşen yerleri işaretler.</p>
-    </header>
-
-    <main class="analysis-container">
-
-        <div id="map"></div>
-
-        <section class="analysis-controls card">
-            <h2>Analiz Kriterleri Seçimi</h2>
-            <form id="analysis-form" class="form-stack">
-
-                <div class="control-row">
-                    <div class="form-group">
-                        <label for="method">Analiz Metodu:</label>
-                        <select id="method" name="method">
-                            <option value="threshold" selected>Sabit Düşüş Sınırı (Önerilen)</option>
-                            <option value="kmeans">K-Means</option>
-                            <option value="isoforest">Isolation Forest</option>
-                        </select>
-                    </div>
-
-                    <div class="form-group" id="contamination-group">
-                        <label for="contamination">İşaretlenecek Uç Değer Oranı:</label>
-                        <input type="number" id="contamination" name="contamination" value="0.02" step="0.01" min="0.01" max="0.5" />
-                        <small class="help-text">Yalnızca Isolation Forest için geçerlidir (0.02 = %2).</small>
-                    </div>
-                </div>
-
-                <div class="date-period-group">
-                    <h3><i class="fas fa-calendar-alt"></i> Dönem 1 (Baz/Karşılaştırma)</h3>
-                    <div class="control-row">
-                        <div class="form-group">
-                            <label for="start_date_1">Başlangıç Tarihi 1:</label>
-                            <input type="date" id="start_date_1" name="start_date_1" required />
-                        </div>
-                        <div class="form-group">
-                            <label for="end_date_1">Bitiş Tarihi 1:</label>
-                            <input type="date" id="end_date_1" name="end_date_1" required />
-                        </div>
-                    </div>
-                </div>
-
-                <div class="date-period-group">
-                    <h3><i class="fas fa-calendar-check"></i> Dönem 2 (Mevcut/Analiz)</h3>
-                    <div class="control-row">
-                        <div class="form-group">
-                            <label for="start_date_2">Başlangıç Tarihi 2:</label>
-                            <input type="date" id="start_date_2" name="start_date_2" required />
-                        </div>
-                        <div class="form-group">
-                            <label for="end_date_2">Bitiş Tarihi 2:</label>
-                            <input type="date" id="end_date_2" name="end_date_2" required />
-                        </div>
-                    </div>
-                </div>
-
-                <input type="hidden" id="bbox" name="bbox" />
-
-                <button type="submit" class="primary-action">
-                    <i class="fas fa-chart-line"></i> Analiz Et ve Rapor Oluştur
-                </button>
-                {% include 'sample_button.html' %}
-            </form>
-        </section>
-
-        <section id="analysis-results" class="results-section">
-            <h2>Analiz Sonuçları ve Görselleştirmeler</h2>
-
-            <div id="commentary" class="commentary">
-                Analiz kriterlerini ve iki dönemi seçip Analiz Et butonuna tıklayın.
-            </div>
-
-            <div id="stats" class="stats-area"></div>
-
-            <div class="visualization-grid">
-                <div class="vis-item">
-                    <h3>NDVI Fark Haritası (Kırmızı = Azalan, Yeşil = Artan)</h3>
-                    <img id="diff-heatmap" class="heatmap-img" alt="NDVI Fark Haritası" />
-                </div>
-                <div class="vis-item">
-                    <h3>İşaretlenen Düşüşler (Kırmızı)</h3>
-                    <img id="anomaly-heatmap" class="heatmap-img" alt="İşaretlenen düşüşler" />
-                </div>
-                <div class="vis-item full-width">
-                    <h3>NDVI Fark Dağılımı (Histogram)</h3>
-                    <img id="diff-histogram" class="heatmap-img" alt="NDVI Fark Dağılımı" />
-                </div>
-            </div>
-        </section>
-    </main>
-
+{% block scripts %}
     <script type="module" src="{{ url_for('static', filename='scripts/ndvi_anomaly.js') }}"></script>
 {% endblock %}

@@ -1,54 +1,13 @@
-{% extends "base.html" %}
+{% extends "workspace.html" %}
+{% from "_fields.html" import date_field %}
 
 {% block title %}Doğal Afet Analizi (Yangın){% endblock %}
+{% block heading %}Yangın şiddeti{% endblock %}
+{% block intro %}Yangından önceki ve sonraki görüntüleri karşılaştırır, yanan alanı ve yangın şiddetini gösterir.{% endblock %}
+{% block second_step %}Yangın tarihini seçin.{% endblock %}
 
-{% block styles %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='styles/analysis.css') }}">
-{% endblock %}
-
-{% block theme %}theme-fire{% endblock %}
-
-{% block content %}
-    <div class="analysis-container">
-        <header class="page-header">
-            <h1>Doğal Afet Analizi (Yangın)</h1>
-            <p class="subtitle">Yangından önceki ve sonraki görüntüleri karşılaştırır, yanan alanı ve yangın şiddetini gösterir.</p>
-        </header>
-
-        <div class="analysis-layout">
-            <div class="map-section">
-                <div id="map"></div>
-            </div>
-
-            <div class="control-panel">
-                <div class="card">
-                    <h2><i class="fas fa-burn"></i> Yangın Analizi</h2>
-                    <form id="fire-analysis-form" class="form-stack">
-                        <input type="hidden" id="bbox" name="bbox">
-
-                        <div class="form-group">
-                            <label for="fire_date"><i class="fas fa-calendar-alt"></i> Yangın Tarihi:</label>
-                            <input type="date" id="fire_date" name="fire_date" required>
-                            <small class="help-text">Bu tarihten önceki 90 gün ile sonraki 15 gün karşılaştırılır.</small>
-                        </div>
-
-                        <button type="submit" class="primary-action">
-                            <i class="fas fa-chart-pie"></i> Yangın Hasarını Analiz Et
-                        </button>
-                        {% include 'sample_button.html' %}
-                    </form>
-                </div>
-            </div>
-        </div>
-
-        <section class="results-section">
-            <h2><i class="fas fa-clipboard-list"></i> Analiz Sonuçları</h2>
-
-            <div id="fire-analysis-results" class="results-box">
-                <p class="empty-state">Lütfen haritada bir alan seçin, tarihi girin ve analizi başlatın.</p>
-            </div>
-        </section>
-    </div>
+{% block fields %}
+    {{ date_field("fire_date", "Yangın tarihi", "Bu tarihten önceki 90 gün ile sonraki 15 gün karşılaştırılır.") }}
 {% endblock %}
 
 {% block scripts %}

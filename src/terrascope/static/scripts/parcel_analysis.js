@@ -1,9 +1,9 @@
 import { bindReportForm, fieldValues } from './analysis_form.js';
+import { fixed } from './results.js';
 
 // Matches the first year the server accepts.
 const FIRST_COMPARISON_YEAR = 2017;
 
-const reportArea = document.getElementById('report-area');
 const endDate = document.getElementById('end_date');
 const yearOptions = document.getElementById('same_crop_years');
 
@@ -30,19 +30,25 @@ function showYearOptions(selected) {
 endDate.addEventListener('change', () => showYearOptions(selectedYears()));
 showYearOptions([]);
 
-bindReportForm(document.getElementById('analysis-form'), {
+bindReportForm({
     url: '/parcel_analysis',
-    container: reportArea,
-    progress: 'Uydu verileri alınıyor ve parsel ölçülüyor, lütfen bekleyiniz...',
+    progress: 'Parselin uydu görüntüleri ölçülüyor.',
     parameters: () => ({
         ...fieldValues('crop_type', 'end_date'),
         same_crop_years: selectedYears(),
+    }),
+    summarise: stats => ({
+        rows: [
+            ['NDVI, bitki örtüsü', fixed(stats.index_means.ndvi_mean)],
+            ['NDRE, klorofil göstergesi', fixed(stats.index_means.ndre_mean)],
+            ['NDMI, su içeriği göstergesi', fixed(stats.index_means.ndmi_mean)],
+        ],
+        text: `${stats.crop}: ${stats.stage_label}\n\n${stats.stage_note}`,
     }),
     onResult: data => {
         // Only an example returns its request, and it compares no years.
         if (data.request) {
             showYearOptions([]);
         }
-        reportArea.scrollIntoView({ behavior: 'smooth' });
     },
 });

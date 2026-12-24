@@ -3,40 +3,34 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="icon" href="{{ url_for('static', filename='images/logoNoBac.png') }}" type="image/png">
+    <link rel="icon" href="{{ url_for('static', filename='images/logo.svg') }}" type="image/svg+xml">
     <title>{% block title %}TerraScope{% endblock %}</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA==" crossorigin="anonymous">
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..700&display=swap" rel="stylesheet">
 
     <link rel="stylesheet" href="{{ url_for('static', filename='styles/base.css') }}">
     {% block styles %}{% endblock %}
 </head>
-<body class="{% block theme %}{% endblock %}">
-
-    <header class="app-header">
+<body>
+    <a class="skip-link" href="#content">İçeriğe geç</a>
+    <header class="app-header{% block header_class %}{% endblock %}">
         {% include 'navbar.html' %}
     </header>
 
-    <div class="container">
-        {% block content %}
-        {% endblock %}
-    </div>
+    <main id="content">
+        {% block content %}{% endblock %}
+    </main>
 
-<footer class="app-footer">
-    <div class="footer-content">
-        <p><strong>&copy; 2026 TerraScope</strong> | Uydu verisiyle tarla analizi</p>
-        <div class="footer-links">
-            <a href="https://github.com/sebnembasak" target="_blank" rel="noopener noreferrer"><i class="fab fa-github"></i> Şebnem Başak</a>
-        </div>
-    </div>
-</footer>
+    <footer class="app-footer">
+        <p>TerraScope, 2026. Değiştirilmiş Copernicus Sentinel verisi içerir.</p>
+        <a href="https://github.com/sebnembasak" target="_blank" rel="noopener noreferrer">Şebnem Başak, GitHub</a>
+    </footer>
 
     {% include 'credentials_dialog.html' %}
     <script type="module" src="{{ url_for('static', filename='scripts/credentials.js') }}"></script>
+    <script type="module" src="{{ url_for('static', filename='scripts/menu.js') }}"></script>
     {% block scripts %}{% endblock %}
 </body>
 </html>

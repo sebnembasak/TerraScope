@@ -8,7 +8,7 @@ VALID_BODY = (
 PAGES = [
     "/",
     "/education",
-    "/contact",
+    "/api-key",
     "/ndre_analysis",
     "/plant_stress",
     "/fire_analysis",

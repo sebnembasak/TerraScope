@@ -1,72 +1,22 @@
-{% extends "base.html" %}
+{% extends "workspace.html" %}
+{% from "_fields.html" import date_range %}
 
 {% block title %}Yeşil Şehir ve Arazi Örtüsü Analizi{% endblock %}
+{% block heading %}Arazi örtüsü{% endblock %}
+{% block intro %}Kentsel yeşil alanları, çıplak toprağı ve heyelan izlerini uydu görüntüsünde gösterir, orman kaybını önceki yılla karşılaştırarak ölçer.{% endblock %}
+{% block second_step %}Aranacak örtüyü ve tarih aralığını seçin.{% endblock %}
 
-{% block styles %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='styles/analysis.css') }}">
-{% endblock %}
-
-{% block theme %}theme-land{% endblock %}
-
-{% block content %}
-    <div class="analysis-container">
-        <header class="page-header">
-            <h1>Yeşil Şehir ve Arazi Örtüsü Analizi</h1>
-            <p class="subtitle">Kentsel yeşil alanları, çıplak toprağı ve heyelan izlerini uydu görüntüsünde gösterir, orman kaybını önceki yılla karşılaştırarak ölçer.</p>
-        </header>
-
-        <div class="analysis-layout">
-            <div class="map-section">
-                <div id="map"></div>
-            </div>
-
-            <div class="control-panel">
-                <div class="card">
-                    <h2><i class="fas fa-city"></i> Analiz Kriterleri</h2>
-                    <form id="green-sentinel-form" class="form-stack">
-                        <div class="form-group">
-                            <label for="mode">Analiz Modu:</label>
-                            <select id="mode" name="mode">
-                                <option value="greencity">Yeşil Şehir</option>
-                                <option value="barren_soil">Çıplak Toprak</option>
-                                <option value="forest_cut">Orman Kaybı</option>
-                                <option value="landslide">Heyelan İzi</option>
-                            </select>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="start_date">Başlangıç Tarihi:</label>
-                            <input type="date" id="start_date" name="start_date" required>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="end_date">Bitiş Tarihi:</label>
-                            <input type="date" id="end_date" name="end_date" required>
-                        </div>
-
-                        <small class="help-text">
-                            <i class="fas fa-map-marker-alt"></i> Analiz için haritada bir alan seçmeyi unutmayın.
-                        </small>
-
-                        <input type="hidden" id="bbox" name="bbox">
-
-                        <button type="submit" class="primary-action">
-                            <i class="fas fa-chart-pie"></i> Analiz Et
-                        </button>
-                        {% include 'sample_button.html' %}
-                    </form>
-                </div>
-            </div>
-        </div>
-
-        <section class="results-section">
-            <h2><i class="fas fa-clipboard-list"></i> Analiz Sonuçları</h2>
-
-            <div id="green-city-analysis-results" class="results-box">
-                <p class="empty-state">Lütfen haritada bir alan seçin, tarihleri girin ve analizi başlatın.</p>
-            </div>
-        </section>
+{% block fields %}
+    <div class="form-group">
+        <label for="mode">Ne aranıyor?</label>
+        <select id="mode" name="mode">
+            <option value="greencity">Yeşil şehir</option>
+            <option value="barren_soil">Çıplak toprak</option>
+            <option value="forest_cut">Orman kaybı</option>
+            <option value="landslide">Heyelan izi</option>
+        </select>
     </div>
+    {{ date_range() }}
 {% endblock %}
 
 {% block scripts %}

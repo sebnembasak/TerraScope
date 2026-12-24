@@ -1,0 +1,14 @@
+{# Endpoint, name and question of every analysis, for the menu and the home page. #}
+{% set field_analyses = [
+    ("agricultural_analysis", "Sezon takibi", "Bitki örtüsü sezon boyunca nasıl değişti?"),
+    ("ndre_analysis", "Klorofil", "Klorofil göstergesi tarlanın neresinde düşük?"),
+    ("moisture_analysis", "Nem", "Su içeriği göstergesi nerede ayrışıyor?"),
+    ("plant_stress", "Bitki stresi", "Hangi yerler tarlanın en iyi bitkilerinin gerisinde?"),
+    ("ndvi_anomaly", "NDVI değişimi", "İki dönem arasında neresi arttı, neresi azaldı?"),
+    ("peak_ndvi_analysis", "Geçmiş zirve", "Örtü, geçmişteki en yüksek düzeyinden ne kadar uzak?"),
+    ("parcel_analysis", "Parsel", "Ölçülen değerler ürünün bu döneminde nasıl okunur?"),
+] %}
+{% set area_analyses = [
+    ("fire_analysis", "Yangın", "Ne kadar alan yandı ve yangın ne şiddetteydi?"),
+    ("green_city_analysis", "Arazi örtüsü", "Yeşil alan, çıplak toprak ve orman kaybı nerede?"),
+] %}

@@ -9,10 +9,10 @@ _CDN = "https://cdnjs.cloudflare.com/ajax/libs"
 _CONTENT_SECURITY_POLICY = {
     "default-src": "'self'",
     "script-src": f"'self' {_CDN}/leaflet/ {_CDN}/leaflet.draw/",
-    "style-src": f"'self' {_CDN}/ https://fonts.googleapis.com",
+    "style-src": f"'self' {_CDN}/leaflet/ {_CDN}/leaflet.draw/ https://fonts.googleapis.com",
     # Fire reports colour their legend with style attributes. Style elements stay blocked.
     "style-src-attr": "'unsafe-inline'",
-    "font-src": f"{_CDN}/ https://fonts.gstatic.com",
+    "font-src": "https://fonts.gstatic.com",
     "img-src": f"'self' data: {_CDN}/ https://*.tile.openstreetmap.org",
     "object-src": "'none'",
     "base-uri": "'none'",

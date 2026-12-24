@@ -5,9 +5,13 @@ from pathlib import Path
 import pytest
 
 import terrascope
+from terrascope.services.agricultural_analysis_service import AgriculturalStats
+from terrascope.services.fire_analysis_service import FireStats
+from terrascope.services.green_city_service import LandCoverStats
 from terrascope.services.moisture_analysis_service import MoistureStats
 from terrascope.services.ndre_analysis_service import NdreStats
 from terrascope.services.ndvi_anomaly_service import ChangeStats
+from terrascope.services.parcel_analysis_service import ParcelAnalysisStats
 from terrascope.services.peak_ndvi_service import PeakNdviStats
 from terrascope.services.plant_stress_service import PlantStressStats
 
@@ -64,6 +68,10 @@ def test_cdn_files_have_integrity_hashes():
         ("ndre_analysis.js", NdreStats),
         ("ndvi_anomaly.js", ChangeStats),
         ("peak_ndvi_analysis.js", PeakNdviStats),
+        ("analysis_agricultural.js", AgriculturalStats),
+        ("fire_analysis.js", FireStats),
+        ("green_city.js", LandCoverStats),
+        ("parcel_analysis.js", ParcelAnalysisStats),
     ],
 )
 def test_scripts_only_read_existing_statistics(script, stats_type):
@@ -107,13 +115,3 @@ def test_every_style_variable_is_defined():
     used = set(re.findall(r"var\((--[\w-]+)", stylesheets + scripts))
 
     assert used <= set(re.findall(r"^\s*(--[\w-]+):", stylesheets, re.MULTILINE))
-
-
-def test_page_themes_exist():
-    themes = {
-        name
-        for source in _templates().values()
-        for name in re.findall(r"block theme %\}(theme-\w+)", source)
-    }
-
-    assert themes == set(re.findall(r"\.(theme-\w+)", _stylesheets()))

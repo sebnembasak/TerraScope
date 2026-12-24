@@ -1,117 +1,219 @@
 {% extends "base.html" %}
+{% macro picture(name, caption, alt) %}
+<figure>
+    <img src="{{ url_for('static', filename='images/' ~ name) }}" alt="{{ alt }}" loading="lazy">
+    <figcaption>{{ caption }}</figcaption>
+</figure>
+{% endmacro %}
+{% macro analysis(endpoint, name, image) %}
+<div class="analysis" id="{{ endpoint }}">
+    <img src="{{ url_for('static', filename='images/analyses/' ~ (image or endpoint) ~ '.png') }}" alt="" loading="lazy">
+    <div>
+        <h3><a href="{{ url_for('analyses.' ~ endpoint ~ '_page') }}">{{ name }}</a></h3>
+        {{ caller() }}
+    </div>
+</div>
+{% endmacro %}
 
-{% block title %}TerraScope Kullanım Kılavuzu ve Eğitim{% endblock %}
+{% block title %}TerraScope Kılavuzu{% endblock %}
 
 {% block styles %}
     <link rel="stylesheet" href="{{ url_for('static', filename='styles/education.css') }}">
 {% endblock %}
 
 {% block content %}
-    <div class="guide-container">
-        <header class="page-header">
-            <h1><i class="fas fa-book-reader"></i> TerraScope Kullanım Kılavuzu ve Eğitim</h1>
-            <p class="subtitle">Analizlerin nasıl kullanılacağını, hangi yönteme dayandığını ve neyi göstermediğini burada bulabilirsiniz.</p>
+    <div class="page guide">
+        <header>
+            <h1>Kılavuz</h1>
+            <p class="lead">Uydunun tarlada neyi gördüğünü, haritaların nasıl okunacağını ve sonuçların neyi göstermediğini burada bulabilirsiniz. Buradaki bütün grafik ve haritalar gerçek uydu ölçümleridir.</p>
         </header>
-
-        <div class="tabs">
-            <button class="tab-button active" data-tab="Giris"><i class="fas fa-flag"></i> Başlangıç Kılavuzu</button>
-            <button class="tab-button" data-tab="Indeksler"><i class="fas fa-chart-area"></i> Temel İndeksler (NDVI, NDRE)</button>
-            <button class="tab-button" data-tab="Moduller"><i class="fas fa-cubes"></i> Analiz Modülleri</button>
-            <button class="tab-button" data-tab="Yontemler"><i class="fas fa-brain"></i> Yöntemler</button>
-        </div>
-
-        <div id="Giris" class="tab-content">
-            <h2 class="content-header"><i class="fas fa-compass"></i> TerraScope'a Başlarken</h2>
-            <p>Bir analiz üç adımda yapılır:</p>
-
-            <div class="index-grid">
-                <div class="index-card ndre-card">
-                    <h4>1. Haritada Alan Seçimi</h4>
-                    <p>Harita üzerinde tarlanızın sınırını çokgen veya dikdörtgen olarak çizin. Çizimin dışındaki pikseller hesaba katılmaz.</p>
-                    <i class="fas fa-map-marked-alt fa-3x step-icon step-area"></i>
+        <nav class="contents" aria-label="Kılavuzun bölümleri">
+            <a href="#baslarken">İlk analiz</a>
+            <a href="#isik">Uydu neyi görür</a>
+            <a href="#indeksler">İndeksler</a>
+            <a href="#bulut">Bulutlu günler</a>
+            <a href="#sezon">Sezonu okumak</a>
+            <a href="#analizler">Hangi analiz</a>
+            <a href="#yontemler">Yöntemler ve doğruluk</a>
+        </nav>
+        <div class="guide-body">
+        <section id="baslarken">
+            <h2>İlk analiz</h2>
+            <div class="steps-row">
+                <div>
+                    <svg class="step-picture" viewBox="0 0 150 100" role="img" aria-label="Uydu görüntüsünde çizilmiş bir tarla">
+                        <image href="{{ url_for('static', filename='images/guide/area.png') }}" width="150" height="100"/>
+                        <polygon points="78,11 96,13 96,53 79,53" class="drawn-area"/>
+                    </svg>
+                    <h3>Alanı çizin</h3>
+                    <p>Haritanın solundaki araçlarla tarlanızın sınırını çizin. Çizimin dışındaki pikseller hesaba katılmaz.</p>
                 </div>
-                <div class="index-card ndmi-card">
-                    <h4>2. Tarih ve Analiz Modu Seçimi</h4>
-                    <p>Tarih aralığını ve varsa analize özel seçenekleri formdan girin.</p>
-                    <i class="fas fa-calendar-alt fa-3x step-icon step-dates"></i>
+                <div>
+                    {% include "figures/calendar.html" %}
+                    <h3>Tarihleri seçin</h3>
+                    <p>Örnekte Mayıs 2025 var. Yeşil günlerde uydu Çumra üzerinden az bulutla geçti. Aralık ne kadar genişse bulutsuz bir gün bulma olasılığı o kadar artar.</p>
                 </div>
-                <div class="index-card ndvi-card">
-                    <h4>3. Analizi Başlatma</h4>
-                    <p>Analizi başlatın, raporu okuyun ve haritadaki katmanlara bakın. Sonucu PDF, GeoTIFF veya GeoJSON olarak indirebilirsiniz. Anahtarınız yoksa hazır örneği açabilirsiniz.</p>
-                    <i class="fas fa-chart-area fa-3x step-icon step-analyse"></i>
-                </div>
-            </div>
-
-            <div class="tip-box">
-                <i class="fas fa-lightbulb"></i> Değişim ve geçmiş zirve analizlerinde tek bir tarih aralığı yerine iki dönem seçilir.
-            </div>
-        </div>
-
-        <div id="Indeksler" class="tab-content" style="display:none;">
-            <h2 class="content-header"><i class="fas fa-seedling"></i> Temel Tarımsal İndeksler</h2>
-            <p>Analizlerde en çok kullanılan üç indeks:</p>
-
-            <div class="index-grid">
-                <div class="index-card ndvi-card">
-                    <h4>1. NDVI (Normalized Difference Vegetation Index)</h4>
-                    <p><strong>Ne İşe Yarar:</strong> Bitki örtüsünün ne kadar yeşil ve sık olduğunu gösterir.</p>
-                    <p><strong>Değer Aralığı:</strong> -1 ile 1 arasındadır. USGS'e göre 0.1 ve altı çıplak kaya, kum veya kar, 0.2 ile 0.5 arası seyrek, 0.6 ile 0.9 arası yoğun bitki örtüsüdür.</p>
-                    <p><strong>Hesaplama:</strong> (NIR - Red) / (NIR + Red)</p>
-                </div>
-                <div class="index-card ndre-card">
-                    <h4>2. NDRE (Normalized Difference Red Edge)</h4>
-                    <p><strong>Ne İşe Yarar:</strong> Yaprak klorofiliyle ilişkilidir. Bitki örtüsü sıklaşıp NDVI doygunluğa ulaştığında farkları daha iyi gösterir.</p>
-                    <p><strong>Sınırı:</strong> Değer ürüne ve döneme göre değişir. Azot eksikliği için yaprak veya toprak analizi gerekir.</p>
-                    <p><strong>Hesaplama:</strong> (NIR - Red Edge) / (NIR + Red Edge)</p>
-                </div>
-                <div class="index-card ndmi-card">
-                    <h4>3. NDMI (Normalized Difference Moisture Index)</h4>
-                    <p><strong>Ne İşe Yarar:</strong> Bitki örtüsündeki su miktarıyla ilişkilidir. Aynı tarlanın içindeki farkları görmeye yarar.</p>
-                    <p><strong>Sınırı:</strong> Seyrek bitki örtüsünde de düşük çıkar. Tek başına su stresini kanıtlamaz.</p>
-                    <p><strong>Hesaplama:</strong> (NIR - SWIR) / (NIR + SWIR)</p>
+                <div>
+                    <svg class="step-picture" viewBox="0 0 150 100" role="img" aria-label="Aynı tarlanın NDVI haritası">
+                        <defs><clipPath id="field"><polygon points="78,11 96,13 96,53 79,53"/></clipPath></defs>
+                        <image href="{{ url_for('static', filename='images/guide/area.png') }}" width="150" height="100"/>
+                        <image href="{{ url_for('static', filename='images/guide/result.png') }}" width="150" height="100" clip-path="url(#field)"/>
+                        <polygon points="78,11 96,13 96,53 79,53" class="drawn-area"/>
+                    </svg>
+                    <h3>Sonucu okuyun</h3>
+                    <p>Sonuç haritanın üstünde ve sağında çıkar. Uzun rapor aşağıda devam eder. PDF, GeoTIFF veya GeoJSON olarak indirebilirsiniz.</p>
                 </div>
             </div>
+            <p class="note">Kendi alanınız için <a href="{{ url_for('pages.api_key') }}">anahtar</a> gerekir. Hazır örnekler anahtarsız açılır.</p>
+        </section>
 
-            <div class="visual-demo">
-                <p class="demo-caption">Görselleştirme Örneği: NDVI Değerlerinin Uzamsal Dağılımı (Kırmızı = Seyrek Örtü, Yeşil = Yoğun Örtü)</p>
-                <img src="{{ url_for('static', filename='images/ndvi.png') }}" alt="NDVI Demo Haritası" />
+        <section id="isik">
+            <h2>Uydu neyi görür</h2>
+            <p>Sentinel-2 uyduları tarladan geri yansıyan güneş ışığını ölçer. Ölçtükleri renklerin bir bölümünü göz göremez. Bitkiyi topraktan ayıran asıl fark da buradadır. Yaprak kırmızı ışığın çoğunu fotosentez için tutar, sık bir örtü yakın kızılötesi ışığın yaklaşık yarısını geri yansıtır.</p>
+            <figure>
+                {% include "figures/light.html" %}
+                <figcaption>Çumra'da aynı tarla, ekin çıkmadan önce (22 Mayıs 2025) ve bitkiyle kaplıyken (14 Temmuz 2025). Soluk bant gelen ışık, koyu bant geri yansıyan paydır.</figcaption>
+            </figure>
+            <p>Aynı tarlayı uydunun ölçtüğü bütün bantlarda karşılaştırınca iki farklı iz çıkar. Toprağın çizgisi yavaşça yükselir. Bitkinin çizgisi kırmızıda düşük kalır, kırmızı kenarda hızla tırmanır, kısa dalga kızılötesinde yapraktaki su yüzünden yeniden iner.</p>
+            <figure>
+                {% include "figures/spectrum.html" %}
+                <figcaption>Tarladaki piksellerin ortanca değerleri. Noktaların üzerine gelince ölçüm görünür.</figcaption>
+            </figure>
+        </section>
+
+        <section id="indeksler">
+            <h2>İndeksler</h2>
+            <p>İndeks, iki bandın farkını toplamlarına bölerek tek bir sayı verir. Örneğin yukarıdaki tarlanın Temmuz ayındaki NDVI değeri şöyle hesaplanır:</p>
+            <p class="formula"><span>NDVI</span> = (NIR - Kırmızı) / (NIR + Kırmızı) = (0.514 - 0.023) / (0.514 + 0.023) = 0.91</p>
+            <p>Aynı tarla Mayıs ayında, toprak açıkken 0.17 değerindeydi. USGS aralıklarında iki değerin yeri:</p>
+            <figure>
+                {% include "figures/ruler.html" %}
+                <figcaption>0.1 ile 0.2 ve 0.5 ile 0.6 arası için USGS bir ad vermez. Raporlarda bu iki aralık geçiş olarak gösterilir.</figcaption>
+            </figure>
+            <h3 class="guide-subhead">Aynı tarlalar, üç farklı soru</h3>
+            <div class="picture-row">
+                <div>
+                    {{ picture("guide/field_ndvi.png", "0 kırmızı, 1 koyu yeşil", "Tarlaların NDVI haritası") }}
+                    <h4>NDVI, örtü ne kadar yeşil ve sık?</h4>
+                    <p>Kırmızı ve yakın kızılötesi bandı kullanır. Örtü çok sıklaşınca değer artık pek yükselmez ve sık yerler birbirine benzer.</p>
+                </div>
+                <div>
+                    {{ picture("analyses/ndre_analysis.png", "0 açık, 0.7 koyu yeşil", "Tarlaların NDRE haritası") }}
+                    <h4>NDRE, klorofil göstergesi nerede düşük?</h4>
+                    <p>Kırmızı yerine kırmızı kenar bandını kullanır, sık örtüde farkları daha iyi gösterir. Azot eksikliği için yine yaprak veya toprak analizi gerekir.</p>
+                </div>
+                <div>
+                    {{ picture("analyses/moisture_analysis.png", "-0.6 kahverengi, 0.6 koyu turkuaz", "Tarlaların NDMI haritası") }}
+                    <h4>NDMI, örtüdeki su nerede az?</h4>
+                    <p>Kısa dalga kızılötesi bandını kullanır. Seyrek örtüde de düşük çıkar, tek başına su stresini kanıtlamaz.</p>
+                </div>
             </div>
-        </div>
+        </section>
 
-        <div id="Moduller" class="tab-content" style="display:none;">
-            <h2 class="content-header"><i class="fas fa-cogs"></i> TerraScope Analiz Modülleri</h2>
-
-            <div class="module-card">
-                <h3>1. Zaman Serisi ve İstatistiksel Analiz</h3>
-                <ul>
-                    <li><strong>İşlev:</strong> Belirli bir dönemdeki NDVI/EVI değişimlerini izler ve son eğilimi çıkarır.</li>
-                    <li><strong>Kullanım Amacı:</strong> Bitki örtüsünün sezon içinde nasıl geliştiğini gösterir.</li>
-                    <li><strong>Çıktı:</strong> Zaman serisi grafiği, bitki örtüsü aralıklarının payı, histogram ve ısı haritası.</li>
-                </ul>
+        <section id="bulut">
+            <h2>Bulutlu günler</h2>
+            <p>Bulutun altı görünmez, bulutun gölgesi de değerleri bozar. Bu pikseller sıfır sayılmaz, atılır. Yerleri seçtiğiniz aralıktaki en son bulutsuz günün ölçümüyle doldurulur.</p>
+            <div class="picture-row">
+                {{ picture("guide/cloudy.jpg", "30 Mayıs 2025 geçişi", "Bulutlu uydu görüntüsü") }}
+                {{ picture("guide/masked.jpg", "Bulut ve gölge atıldı, alanın %31'i boş kaldı", "Bulutları çıkarılmış uydu görüntüsü") }}
+                {{ picture("guide/completed.jpg", "Boşluklar 27 Mayıs geçişiyle doldu", "Tamamlanmış uydu görüntüsü") }}
             </div>
-            <div class="module-card module-risk">
-                <h3>2. Bitki Stresi Analizi</h3>
-                <ul>
-                    <li><strong>İşlev:</strong> Her noktanın klorofil (NDRE) ve su (MSI) düzeyini, aynı tarlanın en iyi bitkileriyle karşılaştırır.</li>
-                    <li><strong>Kullanım Amacı:</strong> Tarla içinde geride kalan ve önce kontrol edilmesi gereken yerleri gösterir. Nedeni göstermez, hastalık teşhisi koymaz.</li>
-                    <li><strong>Çıktı:</strong> Stres haritası ile klorofil ve su düzeyi haritaları.</li>
-                </ul>
-            </div>
-            <div class="module-card module-peak">
-                <h3>3. Geçmiş Zirveyle Karşılaştırma</h3>
-                <ul>
-                    <li><strong>İşlev:</strong> Güncel NDVI değerini, seçilen geçmiş dönemin en yüksek NDVI değeriyle karşılaştırır.</li>
-                    <li><strong>Kullanım Amacı:</strong> Bitki örtüsünün geçmişteki en yüksek düzeyinden ne kadar uzak olduğunu gösterir. Verim tahmini yapmaz.</li>
-                    <li><strong>Çıktı:</strong> NDVI farkı haritası (kırmızı, zirvenin altında kalan yerler) ve ortalama değerler.</li>
-                </ul>
-            </div>
-        </div>
+            <p class="note">Bu yüzden bir haritadaki pikseller farklı günlere ait olabilir. Bulutu ayıran sınıflama da hatasız değildir, ince bulut veya gölge kenarları kalabilir.</p>
+        </section>
 
-        <div id="Yontemler" class="tab-content" style="display:none;">
-            <h2 class="content-header"><i class="fas fa-microscope"></i> Yöntemler ve Doğruluk</h2>
+        <section id="sezon">
+            <h2>Sezonu okumak</h2>
+            <p>Tek bir günün değeri az şey söyler. Aşağıdaki iki tarla aynı ovadadır. Haziran sonunda biri kururken öbürü yeni kapanıyor. O gün ikisini karşılaştıran biri yanlış sonuca varabilir.</p>
+            <figure>
+                {% include "figures/season.html" %}
+                <figcaption>Çumra, 8 Mart ile 4 Ekim 2025 arasında 15 günde bir ölçüm. Tarlalara değerlerin seyrine göre ad verildi, ekili ürün sahada doğrulanmadı.</figcaption>
+            </figure>
+            <div class="topic-row">
+                <div class="topic">
+                    <h3>Yükseliş</h3>
+                    <p>Bitki çıkar ve toprağı kapatır. Yavaş yükselen yerler geç çıkışı veya seyrek örtüyü gösterebilir.</p>
+                </div>
+                <div class="topic">
+                    <h3>Düzlük</h3>
+                    <p>Örtü kapanmıştır, NDVI pek değişmez. Bu dönemde tarla içi farklara NDRE ile bakmak daha yararlıdır.</p>
+                </div>
+                <div class="topic">
+                    <h3>Düşüş</h3>
+                    <p>Olgunlaşma ve hasatta düşüş beklenir. Beklemediğiniz bir dönemdeki hızlı düşüş sahada kontrol edilmelidir.</p>
+                </div>
+            </div>
+        </section>
 
-            <div class="module-card module-accuracy">
-                <h3>Doğruluk İçin Nelere Dikkat Ediyoruz</h3>
+        <section id="analizler">
+            <h2>Hangi analiz</h2>
+            <p>Her analiz tek bir soruya cevap verir. Başlığa basınca analiz açılır.</p>
+
+            {% call analysis("agricultural_analysis", "Sezon takibi") %}
+            <p>NDVI ve EVI değerlerinin seçtiğiniz dönemde nasıl değiştiğini gösterir. Zaman grafiği, dağılım ve harita verir.</p>
+            <p class="note">Tarlayı ilk kez inceliyorsanız buradan başlayın.</p>
+            {% endcall %}
+            {% call analysis("ndre_analysis", "Klorofil") %}
+            <p>Klorofil göstergesinin tarla içinde nerede düşük kaldığını gösterir. Örtü kapandıktan sonra kullanın.</p>
+            <p class="note">Değer ürüne ve döneme göre değişir, gübre miktarı vermez.</p>
+            {% endcall %}
+            {% call analysis("moisture_analysis", "Nem") %}
+            <p>Örtüdeki su göstergesini haritalar ve tarlanın geri kalanından en çok ayrışan yerleri işaretler.</p>
+            <p class="note">Toprak nemini ölçmez.</p>
+            {% endcall %}
+            {% call analysis("plant_stress", "Bitki stresi") %}
+            <p>Her yeri aynı tarlanın en iyi bitkileriyle karşılaştırır. Tarladaki değerlerin %95'lik dilimi referans olur, referansın %80'inin altı işaretlenir.</p>
+            <p class="note">Tek ürünlü tek bir tarla çizin. Nedeni göstermez, hastalık teşhisi koymaz.</p>
+            {% endcall %}
+            <figure>
+                {% include "figures/stress.html" %}
+                <figcaption>Hazır örnekteki tarlanın NDRE değerleri. Turuncu bölüm klorofil göstergesi düşük sayılan yerlerdir, alanın %45'i. Su göstergesi ayrıca aynı yolla karşılaştırılır.</figcaption>
+            </figure>
+            {% call analysis("ndvi_anomaly", "NDVI değişimi") %}
+            <p>İki dönemi karşılaştırır, artan ve azalan yerleri ayırır. Önerilen yöntemde NDVI değeri 0.15 veya daha fazla düşen yerler işaretlenir.</p>
+            <p class="note">Aralarında hasat olan iki dönem seçerseniz bütün tarla düşmüş görünür.</p>
+            {% endcall %}
+            <figure>
+                {% include "figures/change.html" %}
+                <figcaption>Hazır örnekte Mayıs ile Temmuz arasındaki NDVI farkı. Sağdaki küme yeni büyüyen tarlalar, soldaki işaretli küme değeri düşen tarlalardır, alanın %28,5'i.</figcaption>
+            </figure>
+            {% call analysis("peak_ndvi_analysis", "Geçmiş zirve") %}
+            <p>Bugünkü NDVI değerini seçtiğiniz geçmiş dönemin en yüksek değerinden çıkarır. Kırmızı yerler o düzeyin altındadır.</p>
+            <p class="note">Tarlada farklı bir ürün varsa karşılaştırma yanıltır. Verim tahmini yapmaz.</p>
+            {% endcall %}
+            {% call analysis("parcel_analysis", "Parsel") %}
+            <p>Üç indeksi ürünün gelişim dönemiyle birlikte gösterir. Aynı ürünün ekili olduğu yılları seçerseniz değerleri yan yana koyar.</p>
+            <p class="note">Gelişim dönemi tarladan değil, genel ürün takviminden alınır.</p>
+            {% endcall %}
+            {% call analysis("fire_analysis", "Yangın") %}
+            <p>Yangından önceki ve sonraki NBR değerlerinin farkına bakar. Bitki örtüsü yanınca yakın kızılötesi azalır, kısa dalga kızılötesi artar ve NBR düşer. Farkın büyüklüğü USGS sınıflarına ayrılır.</p>
+            <p class="note">Kesin şiddet için saha gözlemi gerekir.</p>
+            {% endcall %}
+            <div class="picture-row">
+                {{ picture("guide/fire_before.png", "NBR, yangından önce, yeşil yüksek ve kırmızı düşük", "Yangından önceki NBR haritası") }}
+                {{ picture("guide/fire_after.png", "NBR, yangından sonra, aynı renkler", "Yangından sonraki NBR haritası") }}
+                {{ picture("analyses/fire_analysis.png", "Farktan çıkan şiddet sınıfları", "Yangın şiddeti haritası") }}
+            </div>
+            <figure>
+                {% include "figures/fire.html" %}
+                <figcaption>Hazır örnekteki alanın şiddet sınıflarına dağılımı, Manavgat, 28 Temmuz 2021 yangını.</figcaption>
+            </figure>
+            {% call analysis("green_city_analysis", "Arazi örtüsü") %}
+            <p>Dört ayrı harita sunar: yeşil alan, çıplak toprak, orman kaybı ve heyelan izi. Her haritanın sınırı ve kaynağı sonucun yanında yazar.</p>
+            <p class="note">Hızlı bir ön bakış içindir, resmî arazi sınıflamasının yerini tutmaz.</p>
+            {% endcall %}
+        </section>
+
+        <section id="yontemler">
+            <h2>Yöntemler ve doğruluk</h2>
+
+            <div class="picture-row picture-pair">
+                {{ picture("guide/detail_10m.png", "Kırmızı bant, piksel kenarı 10 m", "10 metre çözünürlüklü uydu görüntüsü") }}
+                {{ picture("guide/detail_20m.png", "Kırmızı kenar bandı, piksel kenarı 20 m", "20 metre çözünürlüklü uydu görüntüsü") }}
+            </div>
+            <p class="note">Aynı 600 x 400 metrelik yer. İndeksler sağdaki gibi 20 m bantlar da kullandığı için bundan küçük ayrıntılar haritada seçilemez.</p>
+
+            <div class="topic">
+                <h3>Doğruluk için nelere dikkat ediyoruz</h3>
                 <ul>
                     <li><strong>Bulut:</strong> İndeks hesaplarında bulut, bulut gölgesi, sirrus ve kar olarak sınıflanan pikseller atılır. Atılan piksel sıfır değil, eksik veri sayılır.</li>
                     <li><strong>Yeterli görüntü:</strong> Tarla analizlerinde alanın en az yarısı açık değilse sonuç üretilmez, başka bir tarih istenir.</li>
@@ -124,33 +226,30 @@
                 </ul>
             </div>
 
-            <div class="module-card module-anomaly">
-                <h3>Isolation Forest ve K-Means (Anomali Tespiti)</h3>
-                <p><strong>Ne İşe Yarar:</strong> Alanın geri kalanından ayrışan pikselleri işaretler.</p>
+            <div class="topic">
+                <h3>Isolation Forest ve K-Means, anomali tespiti</h3>
+                <p><strong>Ne işe yarar:</strong> Alanın geri kalanından ayrışan pikselleri işaretler.</p>
                 <ul>
                     <li><strong>Isolation Forest:</strong> En uçtaki değerleri işaretler. Ne kadarının işaretleneceğini seçtiğiniz oran belirler.</li>
                     <li><strong>K-Means:</strong> NDVI değişimini iki gruba ayırır ve ortalaması yeterince düşmüşse en çok düşen grubu işaretler.</li>
                 </ul>
             </div>
 
-            <div class="module-card module-reference">
-                <h3>Tarla İçi Referans (Bitki Stresi)</h3>
-                <p><strong>Ne İşe Yarar:</strong> Ürüne ve döneme göre değişen sabit eşikler yerine tarlayı kendi içinde karşılaştırır.</p>
+            <div class="topic">
+                <h3>Tarla içi referans, bitki stresi</h3>
+                <p><strong>Ne işe yarar:</strong> Ürüne ve döneme göre değişen sabit eşikler yerine tarlayı kendi içinde karşılaştırır.</p>
                 <ul>
                     <li><strong>Referans:</strong> Tarladaki değerlerin %95'lik diliminde kalan, yani en iyi durumdaki bitkilerin düzeyidir.</li>
                     <li><strong>Karşılaştırma:</strong> Referansın %80'inin altında kalan yerler işaretlenir. Bu sınır saha verisiyle kalibre edilmemiştir.</li>
                 </ul>
             </div>
 
-            <div class="module-card module-trend">
-                <h3>Eğilim Analizi</h3>
-                <p><strong>Ne İşe Yarar:</strong> NDVI zaman serisinde sezonun en yüksek veya en düşük değerinden bu yana süren artışı ya da düşüşü belirler.</p>
+            <div class="topic">
+                <h3>Eğilim analizi</h3>
+                <p><strong>Ne işe yarar:</strong> NDVI zaman serisinde sezonun en yüksek veya en düşük değerinden bu yana süren artışı ya da düşüşü belirler.</p>
                 <p><strong>Sınırı:</strong> NDVI olgunlaşma ve hasatta da düşer. Düşüş tek başına sorun olduğunu göstermez. Dönem başına ortalama 0.01 ve altındaki değişim eğilim sayılmaz. Bu sınır uygulamanın seçimidir.</p>
             </div>
+        </section>
         </div>
     </div>
-{% endblock %}
-
-{% block scripts %}
-    <script type="module" src="{{ url_for('static', filename='scripts/education.js') }}"></script>
 {% endblock %}

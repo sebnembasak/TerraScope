@@ -7,10 +7,10 @@
     <div class="data-grid">
         <div class="stat-list">
             <ul>
-                <li><i class="fas fa-asterisk"></i> Ortalama: <span class="stat-value">{{ "%.3f"|format(index.mean) }}</span></li>
-                <li><i class="fas fa-wave-square"></i> Std. Sapma: {{ "%.3f"|format(index.stddev) }}</li>
-                <li><i class="fas fa-arrow-down"></i> Minimum: {{ "%.3f"|format(index.min) }}</li>
-                <li><i class="fas fa-arrow-up"></i> Maksimum: {{ "%.3f"|format(index.max) }}</li>
+                <li>Ortalama: <span class="stat-value">{{ "%.3f"|format(index.mean) }}</span></li>
+                <li>Std. Sapma: {{ "%.3f"|format(index.stddev) }}</li>
+                <li>Minimum: {{ "%.3f"|format(index.min) }}</li>
+                <li>Maksimum: {{ "%.3f"|format(index.max) }}</li>
             </ul>
         </div>
         <div class="visual-area">
@@ -37,10 +37,10 @@
 </div>
 {% endmacro %}
 
-<div class="analysis-report">
-    <h2><i class="fas fa-seedling"></i> Tarım Analizi Raporu</h2>
+<div>
+    <h2>Tarım Analizi Raporu</h2>
 
-    <h3 class="report-heading"><i class="fas fa-tachometer-alt"></i> Güncel Durum</h3>
+    <h3>Güncel Durum</h3>
     {% set last_end = stats.periods[-1].end %}
     <p>
         NDVI ve EVI değerleri {{ day(stats.latest_clear_end) }} tarihinde biten döneme aittir.
@@ -59,21 +59,21 @@
             <p class="report-note">EVI, NDVI'dan farklı bir ölçektedir. İki değer doğrudan karşılaştırılmaz.</p>
         </div>
         <div class="metric-card">
-            <strong><i class="fas fa-arrows-alt-h"></i> Tarla İçi Fark (NDVI)</strong>
+            <p>Tarla İçi Fark (NDVI)</p>
             <p>Standart Sapma: <span class="stat-value">{{ "%.3f"|format(stats.ndvi.stddev) }}</span></p>
             <p class="report-note">Düşük değer tarlanın her yerinde benzer bir örtü olduğunu, yüksek değer yerler arasında fark olduğunu gösterir.</p>
         </div>
     </div>
 
-    <h3 class="report-heading"><i class="fas fa-clipboard-list"></i> Bulgular</h3>
+    <h3>Bulgular</h3>
     <ul class="bullet-list">
         {% for finding in stats.findings %}
         <li>{{ finding }}</li>
         {% endfor %}
     </ul>
-    <p class="report-note"><i class="fas fa-info-circle"></i> {{ notice }}</p>
+    <p class="report-note">{{ notice }}</p>
 
-    <h3 class="report-heading"><i class="fas fa-chart-line"></i> Zaman İçinde Değişim</h3>
+    <h3>Zaman İçinde Değişim</h3>
     {% if charts.series %}
     <img src="data:image/png;base64,{{ charts.series }}" alt="NDVI dönem ortalamaları: {% for period in stats.periods %}{{ day(period.end) }}: {{ 'veri yok' if period.ndvi is none else '%.2f'|format(period.ndvi) }}{{ '' if loop.last else ', ' }}{% endfor %}" class="series-chart">
     <p class="report-note">Her nokta, o tarihte biten dönemin alan ortalamasıdır. Çizgideki boşluk, dönemde yeterli bulutsuz gözlem olmadığını gösterir. {{ "%.2f"|format(decline_limit) }} veya daha fazla düşen dönemler işaretlenir. Bu sınır uygulamanın seçimidir, saha verisiyle kalibre edilmemiştir.</p>
@@ -86,7 +86,7 @@
     <p>Zaman serisi için en az iki dönemde bulutsuz gözlem gerekir. Daha uzun bir tarih aralığı seçin.</p>
     {% endif %}
 
-    <h3 class="report-heading"><i class="fas fa-chart-bar"></i> Genel İstatistikler ve Dağılımlar</h3>
+    <h3>Genel İstatistikler ve Dağılımlar</h3>
     <p class="report-note">NDVI aralıkları ABD Jeoloji Araştırmaları Kurumu'nun (USGS) verdiği genel aralıklardır. Bitki örtüsünün sıklığını anlatır, bitkinin sağlıklı olup olmadığını söylemez. Su yüzeyleri de en düşük aralıkta görünür.</p>
     {{ index_card("NDVI", "ndvi", stats.ndvi, "NDVI Aralıklarının Alandaki Payı") }}
     {{ index_card("EVI", "evi", stats.evi, "") }}

@@ -49,7 +49,9 @@ async function check(credentials) {
     }
 }
 
-openButton.addEventListener('click', () => openCredentialsDialog());
+for (const button of document.querySelectorAll('#credentials-button, [data-open-credentials]')) {
+    button.addEventListener('click', () => openCredentialsDialog());
+}
 document.getElementById('credentials-close').addEventListener('click', () => dialog.close());
 
 removeButton.addEventListener('click', () => {

@@ -22,7 +22,7 @@ VALID_RANGE = {"bbox": VALID_BBOX, "start_date": "2025-06-01", "end_date": "2025
 PAGES = [
     "/",
     "/education",
-    "/contact",
+    "/api-key",
     "/agricultural_analysis",
     "/plant_stress",
     "/fire_analysis",
@@ -40,11 +40,11 @@ def test_pages_render(client: FlaskClient, path: str) -> None:
     assert client.get(path).status_code == 200
 
 
-def test_contact_page_collects_no_personal_data(client: FlaskClient) -> None:
-    page = client.get("/contact").get_data(as_text=True).partition("<dialog")[0]
+def test_api_key_page_collects_no_personal_data(client: FlaskClient) -> None:
+    page = client.get("/api-key").get_data(as_text=True).partition("<dialog")[0]
 
     assert "<form" not in page
-    assert 'href="https://github.com/sebnembasak"' in page
+    assert 'href="https://insights.planet.com/sign-up/"' in page
 
 
 def test_every_page_is_covered(app: Flask) -> None:

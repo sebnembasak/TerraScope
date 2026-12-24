@@ -13,13 +13,11 @@ function save(blob, name) {
     setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
 }
 
-function downloadButton(icon, label, task) {
+function downloadButton(label, task) {
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'secondary-action';
-    const symbol = document.createElement('i');
-    symbol.className = `fas ${icon}`;
-    button.append(symbol, ` ${label}`);
+    button.className = 'button';
+    button.textContent = label;
     button.addEventListener('click', async () => {
         bar.querySelector('.form-error')?.remove();
         try {
@@ -29,7 +27,7 @@ function downloadButton(icon, label, task) {
             const message = document.createElement('p');
             message.className = 'form-error';
             message.setAttribute('role', 'alert');
-            message.textContent = `Hata: ${error.message}`;
+            message.textContent = error.message;
             bar.append(message);
         }
     });
@@ -64,13 +62,13 @@ export function offerDownloads(result, { url, request, stats }) {
     bar = document.createElement('div');
     bar.className = 'download-bar';
     bar.append(
-        downloadButton('fa-file-pdf', 'PDF rapor', async () => {
+        downloadButton('PDF rapor', async () => {
             save(await postForFile(`${url}/pdf`, request), `terrascope_${name}.pdf`);
         }),
-        downloadButton('fa-map', 'Haritalar (GeoTIFF)', async () => {
+        downloadButton('GeoTIFF', async () => {
             save(await postForFile(`${url}/geotiff`, request), `terrascope_${name}.zip`);
         }),
-        downloadButton('fa-draw-polygon', 'Alan sınırı (GeoJSON)', () => {
+        downloadButton('GeoJSON', () => {
             const content = JSON.stringify(areaFeature(name, request, stats), null, 2);
             save(new Blob([content], { type: 'application/geo+json' }), `terrascope_${name}.geojson`);
         }),

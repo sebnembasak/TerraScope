@@ -1,5 +1,5 @@
-import { bindIndexForm, fieldValues } from './analysis_form.js';
-import { showCommentary, showImage, showStats } from './results.js';
+import { bindAnalysisForm, fieldValues } from './analysis_form.js';
+import { fixed, showCommentary, showImage, showStats } from './results.js';
 
 const method = document.getElementById('method');
 const contaminationGroup = document.getElementById('contamination-group');
@@ -11,9 +11,9 @@ function toggleContamination() {
 method.addEventListener('change', toggleContamination);
 toggleContamination();
 
-bindIndexForm({
+bindAnalysisForm({
     url: '/ndvi_anomaly',
-    progress: 'Analiz yürütülüyor, lütfen bekleyiniz...',
+    progress: 'Analiz yürütülüyor.',
     parameters: () => fieldValues(
         'start_date_1', 'end_date_1', 'start_date_2', 'end_date_2', 'method', 'contamination',
     ),
@@ -21,17 +21,17 @@ bindIndexForm({
         showImage('diff-heatmap', charts.difference_heatmap);
         showImage('anomaly-heatmap', charts.anomaly_heatmap);
         showImage('diff-histogram', charts.diff_histogram);
-        showStats('Nicel İstatistikler', [
-            ['Genel Ortalama Fark:', stats.mean_difference],
-            ['Standart Sapma:', stats.std_difference],
-            ['İşaretlenen Alan:', `%${stats.anomaly_ratio_percent}`],
+        showStats([
+            ['Ortalama fark', fixed(stats.mean_difference)],
+            ['Standart sapma', fixed(stats.std_difference)],
+            ['İşaretlenen alan', `%${fixed(stats.anomaly_ratio_percent, 1)}`],
             [
-                'NDVI Değeri Artan Alan:',
-                `%${stats.positive_change_percent} (Ort. Artış: +${stats.mean_positive_change})`,
+                'NDVI artan alan',
+                `%${fixed(stats.positive_change_percent, 1)} (ortalama +${fixed(stats.mean_positive_change)})`,
             ],
             [
-                'NDVI Değeri Azalan Alan:',
-                `%${stats.negative_change_percent} (Ort. Düşüş: ${stats.mean_negative_change})`,
+                'NDVI azalan alan',
+                `%${fixed(stats.negative_change_percent, 1)} (ortalama ${fixed(stats.mean_negative_change)})`,
             ],
         ]);
         showCommentary(commentary);

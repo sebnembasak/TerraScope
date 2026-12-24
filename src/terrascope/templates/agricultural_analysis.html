@@ -1,106 +1,56 @@
-{% extends "base.html" %}
+{% extends "workspace.html" %}
+{% from "_fields.html" import date_range %}
 
 {% block title %}Tarım Analizi{% endblock %}
+{% block heading %}Sezon takibi{% endblock %}
+{% block intro %}Bitki örtüsünün sezon boyunca nasıl değiştiğini grafik ve haritalarla gösterir.{% endblock %}
 
-{% block styles %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='styles/analysis.css') }}">
+{% block fields %}
+    {{ date_range() }}
 {% endblock %}
 
-{% block content %}
-    <div class="analysis-container">
-        <header class="page-header">
-            <h1><i class="fas fa-map-marked-alt"></i> Tarım Analizi: Uydu Verisi</h1>
-            <p class="subtitle">Tarlanızdaki bitki örtüsünün sezon boyunca nasıl değiştiğini görün. Haritada bir alan çizerek başlayın.</p>
-        </header>
-
-        <div class="analysis-layout">
-
-            <div class="map-section">
-                <div id="map"></div>
-
-                <div class="card">
-                    <h2><i class="fas fa-ruler-combined"></i> Seçili Bölge Bilgisi</h2>
-                    <p id="area-size" class="info-text">Henüz bir alan seçilmedi. Haritada bir alan çizin (Örn: Dikdörtgen).</p>
-                </div>
+{% block more_tools %}
+    <details class="more-tools">
+        <summary>Yalnızca uydu görüntüsüne bakın</summary>
+        <form id="image-form" class="form-stack">
+            <div class="form-group">
+            <label for="mode">Görüntü</label>
+            <select id="mode" name="mode">
+                <optgroup label="Bitki Örtüsü İndeksleri">
+                    <option value="ndvi">NDVI (Normalleştirilmiş Bitki Örtüsü)</option>
+                    <option value="evi">EVI (Gelişmiş Bitki Örtüsü)</option>
+                    <option value="ndre">NDRE (Kırmızı Kenar)</option>
+                    <option value="max_ndvi">Max NDVI (Dönemin En Yüksek Değeri)</option>
+                </optgroup>
+                <optgroup label="Su ve Nem Analizi">
+                    <option value="ndmi">NDMI (Normalleştirilmiş Fark Nem İndeksi)</option>
+                    <option value="msi">MSI (Nem Stresi İndeksi)</option>
+                </optgroup>
+                <optgroup label="Temel Görüntüleme">
+                    <option value="true_color">Gerçek Renk</option>
+                    <option value="false_color">Sahte Renk (Bitki Vurgusu)</option>
+                    <option value="truecoloroptimizedl2a">İyileştirilmiş Gerçek Renk</option>
+                    <option value="swir">SWIR (Kısa Dalga Kızılötesi)</option>
+                </optgroup>
+                <optgroup label="Arazi Analizi">
+                    <option value="nbr">NBR (Yanmış Alan İndeksi)</option>
+                    <option value="barren_soil">Çıplak Toprak</option>
+                    <option value="landslide">Heyelan İzi</option>
+                    <option value="lda">Arazi Kullanım</option>
+                </optgroup>
+                <optgroup label="Özel İşlemler">
+                    <option value="cloudless">Bulutsuz Kompozit</option>
+                    <option value="cloudlesssentinel">Bulutsuz Sentinel</option>
+                    <option value="greencity">Yeşil Şehir Analizi</option>
+                </optgroup>
+            </select>
             </div>
+            <button type="submit" class="button">Haritada göster</button>
+            <p id="image-status" class="help-text" role="status">Yukarıdaki tarih aralığı kullanılır.</p>
+        </form>
+    </details>
+{% endblock %}
 
-            <div class="control-panel">
-                <div class="card">
-                    <h2><i class="fas fa-satellite-dish"></i> Görüntü Alım Kontrolü</h2>
-                    <form id="image-form" class="form-stack">
-
-                        <div class="form-group">
-                            <label for="mode"><i class="fas fa-layer-group"></i> Analiz Modu:</label>
-                            <select id="mode" name="mode">
-                                <optgroup label="Bitki Örtüsü İndeksleri">
-                                    <option value="ndvi">NDVI (Normalleştirilmiş Bitki Örtüsü)</option>
-                                    <option value="evi">EVI (Gelişmiş Bitki Örtüsü)</option>
-                                    <option value="ndre">NDRE (Kırmızı Kenar)</option>
-                                    <option value="max_ndvi">Max NDVI (Dönemin En Yüksek Değeri)</option>
-                                </optgroup>
-                                <optgroup label="Su ve Nem Analizi">
-                                    <option value="ndmi">NDMI (Normalleştirilmiş Fark Nem İndeksi)</option>
-                                    <option value="msi">MSI (Nem Stresi İndeksi)</option>
-                                </optgroup>
-                                <optgroup label="Temel Görüntüleme">
-                                    <option value="true_color">Gerçek Renk</option>
-                                    <option value="false_color">Sahte Renk (Bitki Vurgusu)</option>
-                                    <option value="truecoloroptimizedl2a">İyileştirilmiş Gerçek Renk</option>
-                                    <option value="swir">SWIR (Kısa Dalga Kızılötesi)</option>
-                                </optgroup>
-                                <optgroup label="Arazi Analizi">
-                                    <option value="nbr">NBR (Yanmış Alan İndeksi)</option>
-                                    <option value="barren_soil">Çıplak Toprak</option>
-                                    <option value="landslide">Heyelan İzi</option>
-                                    <option value="lda">Arazi Kullanım</option>
-                                </optgroup>
-                                <optgroup label="Özel İşlemler">
-                                    <option value="cloudless">Bulutsuz Kompozit</option>
-                                    <option value="cloudlesssentinel">Bulutsuz Sentinel</option>
-                                    <option value="greencity">Yeşil Şehir Analizi</option>
-                                </optgroup>
-                            </select>
-                        </div>
-
-                        <div class="control-row">
-                            <div class="form-group">
-                                <label for="start_date">Başlangıç Tarihi:</label>
-                                <input type="date" id="start_date" name="start_date" required>
-                            </div>
-                            <div class="form-group">
-                                <label for="end_date">Bitiş Tarihi:</label>
-                                <input type="date" id="end_date" name="end_date" required>
-                            </div>
-                        </div>
-
-                        <input type="hidden" id="bbox" name="bbox">
-                        <button type="submit" class="primary-action">
-                            <i class="fas fa-download"></i> Görüntü Verisini Al ve Haritada Göster
-                        </button>
-                        {% include 'sample_button.html' %}
-                    </form>
-                </div>
-            </div>
-        </div>
-
-        <section class="results-section card">
-            <h2><i class="fas fa-image"></i> Uydu Görüntü ve Analiz Sonuçları</h2>
-
-            <div class="image-display">
-                <img id="satellite-image" src="" alt="Uydu Görüntüsü Yüklenecek" style="display: none;">
-                <div class="empty-state" id="image-placeholder">Lütfen haritada bir bölge seçin ve görüntü almak için butona tıklayın.</div>
-            </div>
-
-            <button type="button" id="analyze-button" class="primary-action">
-                <i class="fas fa-chart-area"></i> Analiz Yap (Seçili Alan ve Tarihler)
-            </button>
-
-            <div id="analysis-results" class="results-box">
-                <p class="empty-state">Analiz sonuçlarını görmek için yukarıdaki butona tıklayın.</p>
-            </div>
-        </section>
-    </div>
-
-<script type="module" src="{{ url_for('static', filename='scripts/analysis_agricultural.js') }}"></script>
-
+{% block scripts %}
+    <script type="module" src="{{ url_for('static', filename='scripts/analysis_agricultural.js') }}"></script>
 {% endblock %}

@@ -1,76 +1,31 @@
-{% extends "base.html" %}
+{% extends "workspace.html" %}
+{% from "_fields.html" import date_field, figure %}
 
 {% block title %}Geçmiş Zirveyle Karşılaştırma{% endblock %}
+{% block heading %}Geçmiş zirve{% endblock %}
+{% block intro %}Güncel NDVI değerini, seçtiğiniz geçmiş dönemin en yüksek NDVI değeriyle karşılaştırır.{% endblock %}
+{% block second_step %}Güncel tarihi ve geçmiş dönemi seçin.{% endblock %}
 
-{% block styles %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='styles/analysis.css') }}">
+{% block fields %}
+    {{ date_field("current_date", "Güncel durum tarihi", "Bu tarihten önceki en güncel bulutsuz görüntü kullanılır.") }}
+    <fieldset>
+        <legend>Karşılaştırılacak geçmiş dönem</legend>
+        <div class="field-pair">
+            {{ date_field("historical_start_date", "Başlangıç") }}
+            {{ date_field("historical_end_date", "Bitiş") }}
+        </div>
+        <small class="help-text">Her noktanın bu dönemdeki en yüksek NDVI değeri alınır. Tarlada aynı ürünün ekili olduğu bir dönem seçin.</small>
+    </fieldset>
 {% endblock %}
 
-{% block theme %}theme-peak{% endblock %}
-
-{% block content %}
-    <div class="analysis-container">
-        <header class="page-header">
-            <h1>Geçmiş Zirveyle Karşılaştırma</h1>
-            <p class="subtitle">Güncel NDVI değerini, seçtiğiniz geçmiş dönemin en yüksek NDVI değeriyle karşılaştırır.</p>
-        </header>
-
-        <div id="map"></div>
-
-        <section class="analysis-controls card">
-            <h2>Analiz Kriterleri Seçimi</h2>
-            <form id="analysis-form" class="form-stack">
-
-                <div class="date-period-group">
-                    <h3><i class="fas fa-calendar-check"></i> Güncel Analiz Tarihi</h3>
-                    <div class="control-row">
-                        <div class="form-group">
-                            <label for="current_date">Güncel Durum Tarihi:</label>
-                            <input type="date" id="current_date" name="current_date" required />
-                            <small class="help-text">Bu tarihten önceki en güncel bulutsuz görüntü kullanılır.</small>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="date-period-group">
-                    <h3><i class="fas fa-history"></i> Karşılaştırılacak Geçmiş Dönem</h3>
-                    <div class="control-row">
-                        <div class="form-group">
-                            <label for="historical_start_date">Geçmiş Başlangıç Tarihi:</label>
-                            <input type="date" id="historical_start_date" name="historical_start_date" required />
-                        </div>
-                        <div class="form-group">
-                            <label for="historical_end_date">Geçmiş Bitiş Tarihi:</label>
-                            <input type="date" id="historical_end_date" name="historical_end_date" required />
-                        </div>
-                    </div>
-                    <small class="help-text">Her noktanın bu dönemdeki en yüksek NDVI değeri alınır. Tarlada aynı ürünün ekili olduğu bir dönem seçin.</small>
-                </div>
-
-                <input type="hidden" id="bbox" name="bbox" />
-
-                <button type="submit" class="primary-action">
-                    <i class="fas fa-balance-scale"></i> Karşılaştır
-                </button>
-                {% include 'sample_button.html' %}
-            </form>
-        </section>
-
-        <section id="analysis-results" class="results-section">
-            <h2>Analiz Sonuçları</h2>
-
-            <div id="commentary" class="commentary">
-                Lütfen tarihleri ve analiz alanını seçip Karşılaştır butonuna tıklayın.
-            </div>
-
-            <div id="stats" class="stats-area"></div>
-
-            <h3>Geçmiş Zirveden NDVI Farkı (Kırmızı = Zirvenin Altında)</h3>
-            <img id="difference-heatmap" class="heatmap-img" alt="Geçmiş zirveden NDVI farkı haritası" style="display: none;" />
-            <p id="map-placeholder" class="empty-state">Harita sonuçları analiz çalıştırıldıktan sonra burada görünecektir.</p>
-
-        </section>
+{% block report_link %}Haritalar ve grafikler aşağıda{% endblock %}
+{% block report %}
+    <h2>Haritalar ve grafikler</h2>
+    <div class="figure-grid">
+        {{ figure("difference-heatmap", "Geçmiş zirveden NDVI farkı, kırmızı zirvenin altında") }}
     </div>
+{% endblock %}
 
+{% block scripts %}
     <script type="module" src="{{ url_for('static', filename='scripts/peak_ndvi_analysis.js') }}"></script>
 {% endblock %}

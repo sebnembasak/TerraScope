@@ -1,77 +1,24 @@
-{% extends "base.html" %}
+{% extends "workspace.html" %}
+{% from "_fields.html" import date_range, figure %}
 
 {% block title %}Bitki Stresi Analizi{% endblock %}
+{% block heading %}Bitki stresi{% endblock %}
+{% block intro %}Klorofil veya su düzeyi tarlanın en iyi bitkilerinin gerisinde kalan yerleri gösterir. Tek ürünlü tek bir tarla çizin.{% endblock %}
 
-{% block styles %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='styles/analysis.css') }}">
+{% block fields %}
+    {{ date_range() }}
 {% endblock %}
 
-{% block theme %}theme-stress{% endblock %}
+{% block report_link %}Haritalar ve grafikler aşağıda{% endblock %}
+{% block report %}
+    <h2>Haritalar ve grafikler</h2>
+    <div class="figure-grid">
+        {{ figure("stress-map", "Referansın gerisinde kalan yerler") }}
+        {{ figure("chlorophyll-map", "Klorofil düzeyi") }}
+        {{ figure("water-map", "Su düzeyi") }}
+    </div>
+{% endblock %}
 
-{% block content %}
-    <header class="page-header">
-        <h1>Bitki Stresi Analizi</h1>
-        <p class="subtitle">Klorofil veya su düzeyi tarlanın en iyi bitkilerinin gerisinde kalan yerleri gösterir. Tek ürünlü tek bir tarla çizin.</p>
-    </header>
-
-    <main class="analysis-container">
-
-        <div id="map"></div>
-
-        <section class="analysis-controls card">
-            <h2>Analiz Kriterleri Seçimi</h2>
-            <form id="analysis-form" class="form-stack">
-
-                <div class="control-row">
-                    <div class="form-group">
-                        <label for="start_date">Başlangıç Tarihi:</label>
-                        <input type="date" id="start_date" name="start_date" required />
-                    </div>
-
-                    <div class="form-group">
-                        <label for="end_date">Bitiş Tarihi:</label>
-                        <input type="date" id="end_date" name="end_date" required />
-                    </div>
-                </div>
-
-                <small class="help-text">
-                    <i class="fas fa-map-marker-alt"></i> Analiz için haritada bir alan seçmeyi unutmayın.
-                </small>
-
-                <input type="hidden" id="bbox" name="bbox" />
-
-                <button type="submit" class="primary-action">
-                    <i class="fas fa-microscope"></i> Stresi Analiz Et
-                </button>
-                {% include 'sample_button.html' %}
-            </form>
-        </section>
-
-        <section id="analysis-results" class="results-section">
-            <h2>Analiz Sonuçları ve Görselleştirmeler</h2>
-
-            <div id="commentary" class="commentary">
-                Lütfen tarih aralığını ve analiz alanını seçip Stresi Analiz Et butonuna tıklayın.
-            </div>
-
-            <div id="stats" class="stats-area"></div>
-
-            <div class="visualization-grid">
-                <div class="vis-item">
-                    <h3>Referansın Gerisinde Kalan Yerler</h3>
-                    <img id="stress-map" class="heatmap-img" alt="Bitki stresi haritası" />
-                </div>
-                <div class="vis-item">
-                    <h3>Klorofil Düzeyi</h3>
-                    <img id="chlorophyll-map" class="heatmap-img" alt="Referansa göre klorofil haritası" />
-                </div>
-                <div class="vis-item">
-                    <h3>Su Düzeyi</h3>
-                    <img id="water-map" class="heatmap-img" alt="Referansa göre su haritası" />
-                </div>
-            </div>
-        </section>
-    </main>
-
+{% block scripts %}
     <script type="module" src="{{ url_for('static', filename='scripts/plant_stress.js') }}"></script>
 {% endblock %}
