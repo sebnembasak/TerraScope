@@ -25,7 +25,7 @@ vegetation, moisture, stress and change analyses for an area you draw on a map.
 | **Parcel analysis** | Index means of a wheat, maize, sunflower or cotton parcel, with notes on reading them in its growth stage. Can be listed next to earlier years with the same crop | Cloud-masked 10 m cube (SCL), phenology calendar |
 | **Difference from peak** | How far current NDVI is from the highest NDVI of an earlier period. Not a yield estimate | NDVI minus the per-pixel historical maximum |
 | **Fire damage** | Burn extent and severity after a fire date, 90 days before vs 15 days after | dNBR, USGS severity classes |
-| **Land cover change** | Bare soil, landslide, deforestation and urban green space mapping | Dedicated evalscripts |
+| **Land cover change** | Views of bare soil, landslide scars and urban green space. Forest loss is measured against the same season of the previous year | Dedicated evalscripts, max NDVI difference |
 
 ## Screenshots
 

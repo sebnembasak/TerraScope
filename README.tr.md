@@ -25,7 +25,7 @@ TerraScope, Sentinel-2 L2A görüntülerini Sentinel Hub Process API üzerinden 
 | **Parsel analizi** | Buğday, mısır, ayçiçeği veya pamuk parselinin indeks ortalamaları ve gelişim dönemine göre nasıl okunacağı. İstenirse aynı ürünün ekili olduğu önceki yıllarla yan yana | Bulut maskeli 10 m küp (SCL), fenoloji takvimi |
 | **Geçmiş zirveden fark** | Güncel NDVI'ın, geçmiş bir dönemin en yüksek NDVI değerinden ne kadar uzak olduğu. Verim tahmini değildir | NDVI eksi piksel bazında geçmiş maksimum |
 | **Yangın hasarı** | Yangın tarihinden sonra yanan alan ve şiddeti, 90 gün öncesi ile 15 gün sonrası | dNBR, USGS şiddet sınıfları |
-| **Arazi örtüsü değişimi** | Çıplak toprak, heyelan, ormansızlaşma ve kentsel yeşil alan | Özel evalscript'ler |
+| **Arazi örtüsü değişimi** | Çıplak toprak, heyelan izi ve kentsel yeşil alan görünümleri. Orman kaybı bir önceki yılın aynı dönemiyle karşılaştırılarak ölçülür | Özel evalscript'ler, max NDVI farkı |
 
 ## Ekran görüntüleri
 

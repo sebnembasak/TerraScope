@@ -76,6 +76,7 @@ def test_stress_result_is_not_presented_as_a_diagnosis(behind):
             low_water_percent=behind,
             low_both_percent=behind,
             below_reference_percent=behind,
+            below_alternative_percents={},
             sparse_percent=0,
             assessed_pixels=100,
         ),

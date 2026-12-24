@@ -62,3 +62,11 @@ def lookback_window(target: date, days: int = DEFAULT_LOOKBACK_DAYS) -> tuple[da
     if days < 1:
         raise ValueError("days must be positive")
     return target - timedelta(days=days - 1), target
+
+
+def same_day_in(day: date, year: int) -> date:
+    """Move ``day`` to another year. February 29 becomes February 28 where it does not exist."""
+    try:
+        return day.replace(year=year)
+    except ValueError:
+        return day.replace(year=year, day=28)

@@ -7,6 +7,7 @@ from datetime import date
 import numpy as np
 
 from terrascope.analyses.charts import INDEX_SCALES, MapImage, difference_map, heatmap
+from terrascope.analyses.time_windows import same_day_in
 from terrascope.config.crops import CROP_CALENDAR_TR, REGION_LABELS, STAGE_LABELS
 from terrascope.core.area import AreaLike, as_area
 from terrascope.services.base_service import BaseAnalysisService
@@ -55,14 +56,6 @@ class ParcelAnalysisStats:
     same_crop_years: tuple[YearlyMeans, ...]
 
 
-def _same_day(day: date, year: int) -> date:
-    """Move ``day`` to another year. February 29 becomes February 28 where it does not exist."""
-    try:
-        return day.replace(year=year)
-    except ValueError:
-        return day.replace(year=year, day=28)
-
-
 # Index and title of the primary and supporting maps. Other crops show NDVI and its deviation
 # from the parcel mean.
 _CROP_MAPS = {
@@ -91,7 +84,7 @@ class ParcelAnalysisService(BaseAnalysisService):
             NoDataError: If clouds hide most of the parcel in the weeks before the date.
         """
         years = sorted(same_crop_years)
-        targets = [analysis_date, *(_same_day(analysis_date, year) for year in years)]
+        targets = [analysis_date, *(same_day_in(analysis_date, year) for year in years)]
         cube, *earlier = self._imagery.fetch_cubes(area, targets)
         if cube is None:
             raise NoDataError(_CLOUDY_MESSAGE)

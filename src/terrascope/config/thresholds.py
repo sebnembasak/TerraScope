@@ -48,3 +48,12 @@ STRESS_LEVEL_PERCENT = 80
 # rather than the condition of the plants.
 DEVELOPED_CANOPY_NDVI = 0.5
 MOSTLY_SPARSE_PERCENT = 50
+
+# Uncalibrated. Other marking levels shown beside the chosen one, so that its effect is visible.
+STRESS_ALTERNATIVE_LEVELS = (70, 90)
+
+# Uncalibrated. Both limits come from the "Forest cut temporal detection" script by N. Karasiak
+# (custom-scripts.sentinel-hub.com), which gives no validation. No forest map is used, so other
+# dense vegetation passes the first one too.
+DENSE_FOREST_NDVI = 0.7
+FOREST_LOSS = -0.25

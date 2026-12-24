@@ -11,6 +11,7 @@ from terrascope.analyses.charts import RELATIVE_LEVEL, class_map, heatmap
 from terrascope.config.thresholds import (
     DEVELOPED_CANOPY_NDVI,
     MOSTLY_SPARSE_PERCENT,
+    STRESS_ALTERNATIVE_LEVELS,
     STRESS_LEVEL_PERCENT,
     STRESS_REFERENCE_PERCENTILE,
 )
@@ -41,6 +42,7 @@ class PlantStressStats:
     low_water_percent: float
     low_both_percent: float
     below_reference_percent: float
+    below_alternative_percents: dict[int, float]
     sparse_percent: float
     assessed_pixels: int
 
@@ -96,7 +98,11 @@ def generate_stress_commentary(stats: PlantStressStats, date_range: str) -> str:
         "",
         f"Referans, tarladaki değerlerin %{STRESS_REFERENCE_PERCENTILE}'lik dilimidir (Holland ve "
         f"Schepers, 2013). Referansın %{STRESS_LEVEL_PERCENT} düzeyinin altı işaretlenir. Bu "
-        "ikinci sınır uygulamanın seçimidir.",
+        "ikinci sınır uygulamanın seçimidir. "
+        + " ".join(
+            f"Sınır %{level} olsaydı alanın %{percent:.0f} kadarı işaretlenirdi."
+            for level, percent in stats.below_alternative_percents.items()
+        ),
         "",
         f"Not: {APPROXIMATE_NOTICE}",
     ]
@@ -148,6 +154,10 @@ class PlantStressService(BaseAnalysisService):
             low_water_percent=share(low_water),
             low_both_percent=share(low_chlorophyll & low_water),
             below_reference_percent=share(low_chlorophyll | low_water),
+            below_alternative_percents={
+                level: share((chlorophyll < level) | (water < level))
+                for level in STRESS_ALTERNATIVE_LEVELS
+            },
             sparse_percent=round(100 - float(assessed.sum() / vegetated.sum()) * 100, 2),
             assessed_pixels=int(assessed.sum()),
         )

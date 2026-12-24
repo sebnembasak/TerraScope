@@ -73,3 +73,12 @@ def test_levels_are_relative_to_the_best_plants():
     assert chlorophyll[:10].tolist() == [100] * 9 + [50]
     assert water[:10].tolist() == [100] * 9 + [50]
     assert np.isnan(chlorophyll[10])
+
+
+def test_marked_area_is_also_given_for_other_limits(client, field):
+    field["ndre"][0], field["ndre"][1], field["ndre"][2] = 0.3, 0.375, 0.425
+
+    stats = _stats(client)
+
+    assert stats["below_reference_percent"] == 20
+    assert stats["below_alternative_percents"] == {"70": 10, "90": 30}

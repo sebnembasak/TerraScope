@@ -2,5 +2,11 @@
 <h3>{{ stats.title }}</h3>
 <p>{{ stats.description }}</p>
 <p><b>Analiz Alanı:</b> {{ "%.2f"|format(stats.area_km2) }} km²</p>
+{% if stats.marked_percent is not none %}
+<p><b>İşaretlenen Alan:</b> %{{ "%.2f"|format(stats.marked_percent) }}</p>
+{% endif %}
 {{ chart(charts.map, stats.title) }}
-<p class="report-note">Bu harita hazır bir görselleştirme betiğiyle üretilir. Renk sınırları bu bölgede saha verisiyle doğrulanmamıştır, sonucu ön inceleme olarak kullanın.</p>
+{% if charts.change %}
+{{ chart(charts.change, "Bir önceki yıla göre NDVI farkı") }}
+{% endif %}
+<p class="report-note">{{ stats.note }}</p>
