@@ -49,9 +49,7 @@ class CredentialsRequiredError(TerraScopeError):
 class CredentialsRejectedError(TerraScopeError):
     status_code = 401
     code = "CREDENTIALS_REJECTED"
-    default_message = (
-        "Anahtar kabul edilmedi. İstemci kimliğini, parolayı ve sağlayıcıyı kontrol edin."
-    )
+    default_message = "Anahtar kabul edilmedi. İstemci kimliğini ve parolayı kontrol edin."
 
 
 class AccountRefusedError(TerraScopeError):

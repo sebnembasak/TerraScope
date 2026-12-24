@@ -95,9 +95,8 @@ yerine eksik değer olarak döner.
 ### Gereksinimler
 
 - Python 3.12
-- OAuth client'ı olan bir Sentinel Hub hesabı
-  ([Sentinel Hub](https://www.sentinel-hub.com/) veya ücretsiz
-  [Copernicus Data Space Ecosystem](https://dataspace.copernicus.eu/))
+- Kendi alanlarınızı analiz etmek için OAuth istemcisi olan bir
+  [Sentinel Hub](https://www.sentinel-hub.com/) hesabı
 
 ### Adımlar
 
@@ -123,7 +122,6 @@ flask --app terrascope.wsgi run --debug
 | Değişken | Zorunlu | Açıklama |
 |---|---|---|
 | `SH_CLIENT_ID`, `SH_CLIENT_SECRET` | hayır | Kendi anahtarı olmayan ziyaretçiler için kullanılan OAuth istemcisi; her ziyaretçiden anahtar istemek için ikisini de boş bırakın |
-| `SH_PROVIDER` | hayır | Bu istemcinin sağlayıcısı: `sentinelhub` (varsayılan) veya `copernicus` |
 | `SH_INSTANCE_ID` | hayır | Yalnızca OGC servisleri için |
 | `TERRASCOPE_ENV` | hayır | `development` (varsayılan), `testing` veya `production` |
 | `TERRASCOPE_SECRET_KEY` | üretimde | Flask gizli anahtarı |
@@ -140,7 +138,7 @@ Son 10 gün içinde biten pencerelerin sonuçları, yeni görüntü gelebileceğ
 
 ### Anahtar ve hazır örnekler
 
-Ziyaretçiler anahtar düğmesiyle kendi Sentinel Hub veya Copernicus Data Space OAuth istemcilerini
+Ziyaretçiler anahtar düğmesiyle kendi Sentinel Hub OAuth istemcilerini
 girebilir. Tarayıcı anahtarı sekme kapanana kadar tutar ve her analizle gönderir; sunucu onu yalnızca o
 istek için kullanır, saklamaz ve loglamaz. Her analiz sayfasında anahtar gerektirmeyen bir hazır örnek de
 vardır: aynı kod, kaydedilmiş görüntüler üzerinde çalışır. `python tools/record_samples.py` örnekleri yeniden kaydeder.
@@ -171,9 +169,9 @@ yerini alır ve her analiz yalnızca poligonun içindeki piksellerle yapılır. 
 2.500 km² olabilir. Tarihler `YYYY-AA-GG` biçimindedir. Endpoint listesi ve örnek
 istek için [İngilizce README](README.md#api) bölümüne bakın.
 
-Anahtar isteğe bağlı başlıklarla gönderilir: `X-Sentinel-Provider` (`sentinelhub` veya `copernicus`),
-`X-Sentinel-Client-Id` ve `X-Sentinel-Client-Secret`. `POST /<analiz>/sample` hazır örneği döner,
-`POST /credentials/check` anahtarı dener.
+Anahtar isteğe bağlı başlıklarla gönderilir: `X-Sentinel-Client-Id` ve
+`X-Sentinel-Client-Secret`. `POST /<analiz>/sample` hazır örneği döner, `POST /credentials/check`
+anahtarı dener.
 
 Yanıttaki her harita `layers` içinde `title`, `legend` ve `image` alanlarıyla da yer alır. `image`, alanın
 sınırlayıcı kutusunu tam kaplayan ve veri olmayan yerleri saydam bırakan bir PNG'dir.
@@ -183,7 +181,7 @@ Hata yanıtları:
 | Durum | `code` | Ne zaman |
 |---|---|---|
 | 400 | `INVALID_REQUEST` | Eksik veya geçersiz alan (`details` içinde) |
-| 401 | `CREDENTIALS_REQUIRED`, `CREDENTIALS_REJECTED` | Anahtar yok veya sağlayıcı kabul etmiyor |
+| 401 | `CREDENTIALS_REQUIRED`, `CREDENTIALS_REJECTED` | Anahtar yok veya Sentinel Hub kabul etmiyor |
 | 403 | `ACCOUNT_REFUSED` | Hesabın süresi veya kotası dolmuş |
 | 422 | `NO_DATA` | Alan ve tarihler için kullanılabilir görüntü yok |
 | 429 | `RATE_LIMITED` | Bir adresten çok fazla analiz istendi (`Retry-After` başlığına bakın) |

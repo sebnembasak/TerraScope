@@ -94,9 +94,8 @@ without a clear observation are returned as missing rather than as zero.
 ### Requirements
 
 - Python 3.12
-- To analyse your own areas, a Sentinel Hub account with an OAuth client
-  ([Sentinel Hub](https://www.sentinel-hub.com/) or the free
-  [Copernicus Data Space Ecosystem](https://dataspace.copernicus.eu/))
+- To analyse your own areas, a [Sentinel Hub](https://www.sentinel-hub.com/) account with
+  an OAuth client
 
 ### Setup
 
@@ -122,7 +121,6 @@ flask --app terrascope.wsgi run --debug
 | Variable | Required | Description |
 |---|---|---|
 | `SH_CLIENT_ID`, `SH_CLIENT_SECRET` | no | OAuth client used for visitors without their own; leave both out to require one from each visitor |
-| `SH_PROVIDER` | no | Provider of that client: `sentinelhub` (default) or `copernicus` |
 | `SH_INSTANCE_ID` | no | Only needed for OGC services |
 | `TERRASCOPE_ENV` | no | `development` (default), `testing` or `production` |
 | `TERRASCOPE_SECRET_KEY` | in production | Flask secret key |
@@ -139,7 +137,7 @@ windows that ended within the last 10 days expire after 6 hours, because new sce
 
 ### Credentials and examples
 
-Visitors can enter their own Sentinel Hub or Copernicus Data Space OAuth client with the key button. The
+Visitors can enter their own Sentinel Hub OAuth client with the key button. The
 browser keeps it until the tab is closed and sends it with each analysis; the server uses it for that
 request only and neither stores nor logs it. Every analysis page also has a ready-made example that runs
 the same code on recorded imagery and needs no credentials. `python tools/record_samples.py` records it again.
@@ -191,9 +189,9 @@ curl -X POST http://127.0.0.1:5000/ndvi_anomaly \
        "start_date_2": "2025-07-01", "end_date_2": "2025-07-20"}'
 ```
 
-Credentials are optional request headers: `X-Sentinel-Provider` (`sentinelhub` or `copernicus`),
-`X-Sentinel-Client-Id` and `X-Sentinel-Client-Secret`. `POST /<analysis>/sample` returns the ready-made
-example and `POST /credentials/check` tries the credentials.
+Credentials are optional request headers: `X-Sentinel-Client-Id` and
+`X-Sentinel-Client-Secret`. `POST /<analysis>/sample` returns the ready-made example and
+`POST /credentials/check` tries the credentials.
 
 Every map in a response is also listed in `layers` with its `title`, `legend` and `image`: a PNG that
 covers the bounding box of the area exactly and is transparent where there is no data.
@@ -203,7 +201,7 @@ Error responses:
 | Status | `code` | When |
 |---|---|---|
 | 400 | `INVALID_REQUEST` | Missing or invalid fields (see `details`) |
-| 401 | `CREDENTIALS_REQUIRED`, `CREDENTIALS_REJECTED` | No credentials, or the provider does not accept them |
+| 401 | `CREDENTIALS_REQUIRED`, `CREDENTIALS_REJECTED` | No credentials, or Sentinel Hub does not accept them |
 | 403 | `ACCOUNT_REFUSED` | The account is expired or out of units |
 | 422 | `NO_DATA` | No usable imagery for the area and dates |
 | 429 | `RATE_LIMITED` | Too many analyses from one address (see `Retry-After`) |

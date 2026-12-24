@@ -11,9 +11,8 @@ function stored() {
     return JSON.parse(sessionStorage.getItem(STORAGE_KEY));
 }
 
-function toHeaders({ provider, clientId, clientSecret }) {
+function toHeaders({ clientId, clientSecret }) {
     return {
-        'X-Sentinel-Provider': provider,
         'X-Sentinel-Client-Id': clientId,
         'X-Sentinel-Client-Secret': clientSecret,
     };
@@ -67,7 +66,6 @@ form.addEventListener('submit', async event => {
         return;
     }
     const credentials = {
-        provider: form.elements.provider.value,
         clientId: form.elements.client_id.value.trim(),
         clientSecret: form.elements.client_secret.value.trim(),
     };
