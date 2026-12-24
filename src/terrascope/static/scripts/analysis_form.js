@@ -1,5 +1,5 @@
 import { postJSON } from './api.js';
-import { selectedArea } from './map.js';
+import { clearLayers, selectedArea, showLayers } from './map.js';
 import { clearResults, showMessage, showReport, withBusyButton } from './results.js';
 
 /** Read form fields by element id, keyed by the same names. */
@@ -17,7 +17,8 @@ export function requireArea() {
 }
 
 /**
- * Send the drawn area with the form's parameters whenever the form is submitted.
+ * Send the drawn area with the form's parameters whenever the form is submitted, and show the
+ * returned map layers on the map.
  *
  * @param {HTMLFormElement} form
  * @param {object} options
@@ -25,7 +26,7 @@ export function requireArea() {
  * @param {HTMLElement} options.status Container for the progress and error messages.
  * @param {string} options.progress Text shown while the analysis runs.
  * @param {() => object} options.parameters Request fields other than the area.
- * @param {(data: object) => void} options.onResult Renders a successful response.
+ * @param {(data: object, area: object) => void} options.onResult Renders a successful response.
  * @param {() => void} [options.onStart] Clears the output of an earlier analysis.
  * @param {() => void} [options.onError] Runs after the error message is shown.
  */
@@ -38,10 +39,15 @@ export function bindAnalysisForm(form, options) {
         }
         const button = form.querySelector('button[type="submit"]');
         withBusyButton(button, 'Analiz Ediliyor...', async () => {
+            clearLayers();
             options.onStart?.();
             showMessage(options.status, options.progress, { busy: true });
             try {
-                options.onResult(await postJSON(options.url, { ...area, ...options.parameters() }));
+                const data = await postJSON(options.url, { ...area, ...options.parameters() });
+                options.onResult(data, area);
+                if (data.layers) {
+                    showLayers(area.bbox, data.layers);
+                }
             } catch (error) {
                 console.error(error);
                 showMessage(options.status, `Hata: ${error.message}`, { error: true });

@@ -70,6 +70,54 @@
     background-color: var(--border-color);
 }
 
+.result-overlay {
+    /* Shows the measured pixels instead of a smoothed picture. */
+    image-rendering: pixelated;
+}
+
+.layer-panel {
+    width: 230px;
+    padding: 10px;
+    border-radius: var(--border-radius);
+    background-color: var(--white);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+    font-family: var(--font-family);
+    font-size: 12px;
+}
+
+.layer-panel select {
+    width: 100%;
+    padding: 6px;
+    font-size: 12px;
+}
+
+.layer-panel label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.layer-panel input {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    accent-color: var(--primary-color);
+}
+
+.layer-legend {
+    margin: 8px 0;
+}
+
+.legend-bar {
+    height: 10px;
+    border-radius: 3px;
+}
+
+.legend-ends {
+    display: flex;
+    justify-content: space-between;
+}
+
 .analysis-layout {
     display: flex;
     gap: var(--spacing);

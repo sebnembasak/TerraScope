@@ -5,6 +5,8 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 
+from terrascope.analyses.charts import MapImage
+
 
 @dataclass(frozen=True)
 class AnalysisResult[StatsT]:
@@ -12,11 +14,11 @@ class AnalysisResult[StatsT]:
 
     Attributes:
         stats: Service-specific dataclass holding the numeric results.
-        charts: Base64-encoded PNG images keyed by the name the report template uses.
+        charts: Maps and base64-encoded PNG charts keyed by the name the page uses.
     """
 
     stats: StatsT
-    charts: Mapping[str, str]
+    charts: Mapping[str, str | MapImage]
 
 
 @dataclass(frozen=True)

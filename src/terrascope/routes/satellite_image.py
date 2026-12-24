@@ -2,7 +2,9 @@ from __future__ import annotations
 
 from flask import Blueprint, jsonify
 from flask.typing import ResponseReturnValue
+from pydantic_core import to_jsonable_python
 
+from terrascope.analyses.charts import index_legend
 from terrascope.core.area import as_area
 from terrascope.routes.imagery import current_imagery
 from terrascope.routes.schemas import SatelliteImageRequest, parse_body
@@ -22,4 +24,10 @@ def get_image() -> ResponseReturnValue:
     except ValueError as exc:
         # The evalscript registry raises ValueError for modes it does not know.
         raise InvalidRequestError(f"Desteklenmeyen görüntü modu: {params.mode!r}.") from exc
-    return jsonify({"image": image, "area_size": as_area(params.area).area_km2})
+    return jsonify(
+        {
+            "image": image,
+            "legend": to_jsonable_python(index_legend(params.mode)),
+            "area_size": as_area(params.area).area_km2,
+        }
+    )

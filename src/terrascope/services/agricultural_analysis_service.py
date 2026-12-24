@@ -8,7 +8,7 @@ from datetime import date
 
 import numpy as np
 
-from terrascope.analyses.charts import INDEX_SCALES, heatmap, histogram, index_series
+from terrascope.analyses.charts import INDEX_SCALES, MapImage, heatmap, histogram, index_series
 from terrascope.analyses.time_series import detect_declines, detect_trend
 from terrascope.analyses.time_windows import series_windows
 from terrascope.config.thresholds import (
@@ -239,7 +239,7 @@ class AgriculturalAnalysisService(BaseAnalysisService):
             ),
         )
 
-        charts = {}
+        charts: dict[str, str | MapImage] = {}
         for key, name, raster in (
             ("ndvi", "NDVI", ndvi_rasters[latest]),
             ("evi", "EVI", evi_rasters[latest]),

@@ -57,7 +57,7 @@ def output_size(area: AreaLike) -> tuple[int, int]:
 
 
 def _blank_outside(image: np.ndarray, area: AreaLike) -> np.ndarray:
-    """Paint RGB pixels outside the polygon white.
+    """Make RGB pixels outside the polygon transparent.
 
     Visualisation scripts ignore ``dataMask`` and would colour those pixels as a real class.
     """
@@ -69,8 +69,9 @@ def _blank_outside(image: np.ndarray, area: AreaLike) -> np.ndarray:
     lons = min_lon + (np.arange(width) + 0.5) * (max_lon - min_lon) / width
     lats = max_lat - (np.arange(height) + 0.5) * (max_lat - min_lat) / height
     inside = shapely.contains_xy(aoi.polygon, *np.meshgrid(lons, lats))
-    white = 255 if np.issubdtype(image.dtype, np.integer) else 1
-    return np.where(inside[..., None], image, np.array(white, dtype=image.dtype))
+    opaque = 255 if np.issubdtype(image.dtype, np.integer) else 1
+    alpha = np.where(inside, opaque, 0).astype(image.dtype)
+    return np.dstack([image, alpha])
 
 
 def _as_index_2d(raw: np.ndarray, index: str) -> np.ndarray:

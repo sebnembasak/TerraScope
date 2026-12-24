@@ -1,3 +1,5 @@
+import { ResultLayers } from './result_layers.js';
+
 const CDN = 'https://cdnjs.cloudflare.com/ajax/libs';
 const ANKARA = [39.93, 32.85];
 
@@ -26,6 +28,9 @@ const LIBRARIES = [
 
 const areaInput = document.getElementById('bbox');
 
+let drawnItems = null;
+let results = null;
+
 /** Return the drawn area as `{ bbox, geometry }`, or null when nothing is drawn. */
 export function selectedArea() {
     if (!areaInput.value) {
@@ -38,7 +43,21 @@ export function selectedArea() {
     };
 }
 
+/** Show the maps of an analysis at the place they describe. */
+export function showLayers(bbox, layers) {
+    results?.show(bbox, layers);
+    // The fill would tint the colours of the result.
+    drawnItems?.setStyle({ fillOpacity: 0 });
+}
+
+/** Remove the maps of an earlier analysis. */
+export function clearLayers() {
+    results?.clear();
+    drawnItems?.setStyle({ fillOpacity: 0.2 });
+}
+
 function setArea(layer) {
+    clearLayers();
     if (!layer) {
         areaInput.value = '';
         delete areaInput.dataset.geometry;
@@ -75,7 +94,8 @@ function createMap() {
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     }).addTo(map);
 
-    const drawnItems = new L.FeatureGroup().addTo(map);
+    results = new ResultLayers(map);
+    drawnItems = new L.FeatureGroup().addTo(map);
     map.addControl(new L.Control.Draw({
         draw: {
             polygon: true,

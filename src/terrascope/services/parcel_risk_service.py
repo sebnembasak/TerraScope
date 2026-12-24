@@ -7,7 +7,7 @@ from typing import Literal
 
 import numpy as np
 
-from terrascope.analyses.charts import INDEX_SCALES, difference_map, heatmap
+from terrascope.analyses.charts import INDEX_SCALES, MapImage, difference_map, heatmap
 from terrascope.config.crops import CROP_CALENDAR_TR, REGION_LABELS, STAGE_LABELS
 from terrascope.config.thresholds import HIGH_RISK_SCORE, MEDIUM_RISK_SCORE
 from terrascope.core.area import AreaLike
@@ -92,10 +92,10 @@ class ParcelRiskService(BaseAnalysisService):
         )
         return AnalysisResult(stats, self._render_maps(crop_type, cube))
 
-    def _render_maps(self, crop_type: str, cube: Mapping[str, np.ndarray]) -> dict[str, str]:
+    def _render_maps(self, crop_type: str, cube: Mapping[str, np.ndarray]) -> dict[str, MapImage]:
         """Render the crop's most diagnostic index and a supporting map."""
 
-        def index_map(index: str, title: str) -> str | None:
+        def index_map(index: str, title: str) -> MapImage | None:
             raster = cube[index]
             return (
                 heatmap(raster, title, INDEX_SCALES[index]) if np.isfinite(raster).any() else None

@@ -1,4 +1,4 @@
-"""Charts and maps rendered as base64-encoded PNG strings.
+"""Charts and maps rendered as base64-encoded PNG images.
 
 Figures are created directly instead of through ``pyplot``, whose shared "current figure" would
 mix up the charts of requests that are served at the same time.
@@ -13,8 +13,9 @@ from datetime import date
 from io import BytesIO
 
 import numpy as np
+from matplotlib import colormaps
 from matplotlib.axes import Axes
-from matplotlib.colors import ListedColormap
+from matplotlib.colors import Colormap, ListedColormap, to_hex
 from matplotlib.dates import date2num
 from matplotlib.figure import Figure
 from matplotlib.image import imsave
@@ -23,6 +24,7 @@ from matplotlib.patches import Patch
 _TEXT_COLOR = "#374151"
 _GRID_COLOR = "#E5E7EB"
 _SERIES_COLORS = ("#00A86B", "#2A78D6")
+_LEGEND_STEPS = 9
 
 
 @dataclass(frozen=True)
@@ -32,6 +34,36 @@ class ColorScale:
     cmap: str
     vmin: float
     vmax: float
+
+
+@dataclass(frozen=True)
+class Legend:
+    """Meaning of a map's colours.
+
+    A continuous legend blends ``colors`` between its two labels; otherwise every colour has a
+    label of its own.
+    """
+
+    colors: tuple[str, ...]
+    labels: tuple[str, ...]
+    continuous: bool
+
+
+@dataclass(frozen=True)
+class MapImage:
+    """One raster as a figure for the report and as an overlay for the interactive map.
+
+    Attributes:
+        title: Title of the figure and the overlay.
+        figure: PNG with title and legend.
+        overlay: PNG of the bare pixels, transparent where there is no data.
+        legend: Colours of the overlay, or ``None`` for ready-made visualisations.
+    """
+
+    title: str
+    figure: str
+    overlay: str
+    legend: Legend | None
 
 
 # Fixed ranges keep the colours of an index comparable between fields and dates. They only affect
@@ -54,6 +86,16 @@ def _encode(fig: Figure) -> str:
     return base64.b64encode(buffer.getvalue()).decode("ascii")
 
 
+def _encode_pixels(
+    raster: np.ndarray, cmap: str | Colormap | None, vmin: float | None, vmax: float | None
+) -> str:
+    buffer = BytesIO()
+    # An unmasked NaN would spoil colour scaling and blank out the whole image.
+    data = np.ma.masked_invalid(raster) if raster.ndim == 2 else raster
+    imsave(buffer, data, format="png", cmap=cmap, vmin=vmin, vmax=vmax)
+    return base64.b64encode(buffer.getvalue()).decode("ascii")
+
+
 def _map_figure(title: str) -> tuple[Figure, Axes]:
     fig = Figure(figsize=(7, 6))
     ax = fig.add_subplot()
@@ -64,7 +106,22 @@ def _map_figure(title: str) -> tuple[Figure, Axes]:
     return fig, ax
 
 
-def heatmap(data: np.ndarray, title: str, scale: ColorScale) -> str:
+def index_legend(index: str) -> Legend | None:
+    """Return the legend of an index with a fixed scale."""
+    scale = INDEX_SCALES.get(index)
+    return _scale_legend(scale) if scale else None
+
+
+def _scale_legend(scale: ColorScale) -> Legend:
+    colors = colormaps[scale.cmap](np.linspace(0, 1, _LEGEND_STEPS))
+    return Legend(
+        colors=tuple(to_hex(color) for color in colors),
+        labels=(f"{scale.vmin:.3g}", f"{scale.vmax:.3g}"),
+        continuous=True,
+    )
+
+
+def heatmap(data: np.ndarray, title: str, scale: ColorScale) -> MapImage:
     """Render a raster with a colour bar; pixels without data stay white."""
     fig, ax = _map_figure(title)
     image = ax.imshow(
@@ -77,10 +134,11 @@ def heatmap(data: np.ndarray, title: str, scale: ColorScale) -> str:
     bar = fig.colorbar(image, ax=ax, shrink=0.8, pad=0.02, extend=extend)
     bar.outline.set_visible(False)
     bar.ax.tick_params(colors=_TEXT_COLOR)
-    return _encode(fig)
+    overlay = _encode_pixels(data, scale.cmap, scale.vmin, scale.vmax)
+    return MapImage(title, _encode(fig), overlay, _scale_legend(scale))
 
 
-def difference_map(data: np.ndarray, title: str) -> str:
+def difference_map(data: np.ndarray, title: str) -> MapImage:
     """Render a change so that zero is always the neutral midpoint of the colours."""
     magnitudes = np.abs(data[np.isfinite(data)])
     limit = float(np.percentile(magnitudes, 98)) if magnitudes.size else 0.0
@@ -88,7 +146,7 @@ def difference_map(data: np.ndarray, title: str) -> str:
     return heatmap(data, title, ColorScale("RdYlGn", -limit, limit))
 
 
-def class_map(data: np.ndarray, title: str, classes: Sequence[tuple[str, str]]) -> str:
+def class_map(data: np.ndarray, title: str, classes: Sequence[tuple[str, str]]) -> MapImage:
     """Render a raster of class positions with a legend.
 
     Args:
@@ -96,14 +154,10 @@ def class_map(data: np.ndarray, title: str, classes: Sequence[tuple[str, str]]) 
         title: Title above the map.
         classes: Label and colour of each class.
     """
+    labels, colors = zip(*classes, strict=True)
+    cmap, vmin, vmax = ListedColormap(colors), -0.5, len(classes) - 0.5
     fig, ax = _map_figure(title)
-    ax.imshow(
-        data,
-        cmap=ListedColormap([color for _, color in classes]),
-        vmin=-0.5,
-        vmax=len(classes) - 0.5,
-        interpolation="nearest",
-    )
+    ax.imshow(data, cmap=cmap, vmin=vmin, vmax=vmax, interpolation="nearest")
     ax.legend(
         handles=[Patch(facecolor=color, label=label) for label, color in classes],
         loc="upper center",
@@ -112,33 +166,23 @@ def class_map(data: np.ndarray, title: str, classes: Sequence[tuple[str, str]]) 
         frameon=False,
         labelcolor=_TEXT_COLOR,
     )
-    return _encode(fig)
+    overlay = _encode_pixels(data, cmap, vmin, vmax)
+    return MapImage(title, _encode(fig), overlay, Legend(colors, labels, continuous=False))
 
 
-def rgb_map(image: np.ndarray, title: str) -> str:
+def rgb_map(image: np.ndarray, title: str) -> MapImage:
     """Render a ready-made colour visualisation."""
     fig, ax = _map_figure(title)
     ax.imshow(image)
-    return _encode(fig)
+    return MapImage(title, _encode(fig), _encode_pixels(image, None, None, None), None)
 
 
 def raster_image(raster: np.ndarray, index: str) -> str:
     """Encode a raster pixel by pixel, without axes; known indices use their fixed scale."""
-    buffer = BytesIO()
-    if raster.ndim == 2:
-        scale = INDEX_SCALES.get(index)
-        # An unmasked NaN would spoil colour scaling and blank out the whole image.
-        imsave(
-            buffer,
-            np.ma.masked_invalid(raster),
-            format="png",
-            cmap=scale.cmap if scale else None,
-            vmin=scale.vmin if scale else None,
-            vmax=scale.vmax if scale else None,
-        )
-    else:
-        imsave(buffer, raster, format="png")
-    return base64.b64encode(buffer.getvalue()).decode("ascii")
+    scale = INDEX_SCALES.get(index)
+    if scale is None:
+        return _encode_pixels(raster, None, None, None)
+    return _encode_pixels(raster, scale.cmap, scale.vmin, scale.vmax)
 
 
 def histogram(

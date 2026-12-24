@@ -262,3 +262,26 @@ def test_requests_share_one_client_per_application(
         assert response.status_code == 200
 
     assert len(built) == 1
+
+
+def test_maps_are_returned_as_layers_with_a_legend(client: FlaskClient, imagery: Any) -> None:
+    imagery.index = lambda _: np.full((10, 10), 0.5, dtype=np.float32)
+
+    body = client.post("/ndre_analysis", json=VALID_RANGE).get_json()
+
+    (layer,) = body["layers"]
+    assert layer["title"] == "NDRE Haritası (Klorofil Yoğunluğu)"
+    assert layer["image"] != body["charts"]["ndre_heatmap"]
+    assert layer["legend"]["labels"] == ["0", "0.7"]
+
+
+def test_reports_return_the_same_maps_as_layers(client: FlaskClient, imagery: Any) -> None:
+    imagery.index = lambda _: np.full((10, 10), 0.5, dtype=np.float32)
+    imagery.image = np.zeros((10, 10, 3), dtype=np.uint8)
+
+    body = client.post(
+        "/fire_analysis", json={"bbox": VALID_BBOX, "fire_date": "2024-07-15"}
+    ).get_json()
+
+    assert [layer["legend"] is None for layer in body["layers"]] == [False, False, True]
+    assert not any(layer["image"] in body["report_html"] for layer in body["layers"])

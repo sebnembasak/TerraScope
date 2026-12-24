@@ -85,12 +85,13 @@ def test_index_image_stays_visible_when_some_pixels_are_missing(imagery):
     np.testing.assert_array_equal(alpha, [[1, 1], [0, 1]])
 
 
-def test_rgb_pixels_outside_the_polygon_are_white():
+def test_rgb_pixels_outside_the_polygon_are_transparent():
     image = np.zeros((10, 10, 3), dtype=np.uint8)
 
     result = _blank_outside(image, AreaOfInterest.from_geojson(TRIANGLE))
 
     assert result.dtype == np.uint8
-    assert (result[0, -1] == 255).all()
-    assert (result[-1, 0] == 0).all()
+    assert result[0, -1, 3] == 0
+    assert result[-1, 0, 3] == 255
+    np.testing.assert_array_equal(result[..., :3], image)
     assert _blank_outside(image, SQUARE_KM) is image

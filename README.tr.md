@@ -160,6 +160,9 @@ yerini alır ve her analiz yalnızca poligonun içindeki piksellerle yapılır. 
 2.500 km² olabilir. Tarihler `YYYY-AA-GG` biçimindedir. Endpoint listesi ve örnek
 istek için [İngilizce README](README.md#api) bölümüne bakın.
 
+Yanıttaki her harita `layers` içinde `title`, `legend` ve `image` alanlarıyla da yer alır. `image`, alanın
+sınırlayıcı kutusunu tam kaplayan ve veri olmayan yerleri saydam bırakan bir PNG'dir.
+
 Hata yanıtları:
 
 | Durum | `code` | Ne zaman |
@@ -201,12 +204,10 @@ TerraScope aktif olarak geliştiriliyor. Sonuçlar tarımsal tavsiye değil, kar
   diğer dönemler "değerlendirilmedi" olarak gösteriliyor.
 - Görüntüler kenar başına 1.024 piksele kadar 10 m çözünürlükte örnekleniyor; daha büyük alanlarda
   çözünürlük düşüyor.
-- Sonuçlar görsel olarak sunuluyor, henüz haritada coğrafi konumlu katman olarak gösterilmiyor.
 
 ## Yol haritası
 
 - Statistical API ile daha hızlı zaman serisi
-- Haritada coğrafi konumlu sonuç katmanları
 - Her analiz için yapılandırılmış JSON sonuç, şablonlarla gösterim
 - Herkese açık yayın
 - Kayıtlı parseller ve analiz geçmişi

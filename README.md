@@ -181,6 +181,9 @@ curl -X POST http://127.0.0.1:5000/ndvi_anomaly \
        "start_date_2": "2025-07-01", "end_date_2": "2025-07-20"}'
 ```
 
+Every map in a response is also listed in `layers` with its `title`, `legend` and `image`: a PNG that
+covers the bounding box of the area exactly and is transparent where there is no data.
+
 Error responses:
 
 | Status | `code` | When |
@@ -222,12 +225,10 @@ agronomic advice:
 - Parcel risk rules cover only some growth stages (for example, flowering for sunflower); other
   stages are reported as not assessed.
 - Rasters are sampled at 10 m up to 1,024 px per side; larger areas are sampled more coarsely.
-- Results are rendered as images and are not yet georeferenced on the map.
 
 ## Roadmap
 
 - Faster time series via the Statistical API
-- Georeferenced result layers on the map
 - Structured JSON results for every analysis, rendered by templates
 - A public deployment
 - Saved parcels and analysis history
