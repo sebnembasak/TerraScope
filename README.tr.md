@@ -1,14 +1,16 @@
-# TerraScope
+# <img src="src/terrascope/static/images/logo.svg" alt="" width="36"> TerraScope
 
 [![CI](https://github.com/sebnembasak/TerraScope/actions/workflows/ci.yml/badge.svg)](https://github.com/sebnembasak/TerraScope/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.12-blue)
 ![Lisans](https://img.shields.io/badge/lisans-MIT-green)
 
-**Tarım parselleri için uydu tabanlı ürün izleme.**
-TerraScope, Sentinel-2 L2A görüntülerini Sentinel Hub Process API üzerinden çeker ve haritada
-çizdiğiniz alan için bitki örtüsü, nem, stres ve değişim analizleri üretir.
+**Tarlanın neresi farklı ve ne kadar farklı, uydudan görün.**
+Haritada bir alan çizin. TerraScope o alanın bitki örtüsünü, klorofilini, su içeriğini ve değişimini
+Sentinel-2 görüntülerinden ölçer. Her analizin hesap gerektirmeyen bir hazır örneği vardır.
 
 [English README](README.md)
+
+![Aynı tarlaları gerçek renkle ve NDVI haritasıyla gösteren ana sayfa](docs/images/home.jpg)
 
 ---
 
@@ -32,16 +34,16 @@ değerleri içeren GeoJSON dosyası olarak indirilebilir.
 
 ## Ekran görüntüleri
 
-Görüntülerin hepsi Sentinel-2 verisiyle yapılmış gerçek analizlerdir.
+Bütün harita ve grafikler gerçek ölçümlerdir.
 
 <table>
   <tr>
-    <td width="50%" valign="top"><img src="docs/images/agricultural-map.jpg" alt="Haritada çizilen alan ve NDVI görüntüsü"><br><sub>Konya'da haritada çizilen tarlalar ve NDVI görüntüsü</sub></td>
-    <td width="50%" valign="top"><img src="docs/images/agricultural-report.jpg" alt="Zaman serili sezon raporu"><br><sub>Aynı tarlaların bitki örtüsü, Nisan ile Eylül 2025 arası</sub></td>
+    <td width="50%" valign="top"><img src="docs/images/season.jpg" alt="Yan yana ayarlar, harita ve sonuç"><br><sub>Ayarlar, harita ve sonuç yan yana. Çumra, Konya yakınındaki tarlalar, Eylül 2025</sub></td>
+    <td width="50%" valign="top"><img src="docs/images/report.jpg" alt="Zaman serili sezon raporu"><br><sub>Haritanın altındaki rapor. Aynı tarlaların bitki örtüsü, Nisan ile Eylül 2025 arası</sub></td>
   </tr>
   <tr>
     <td width="50%" valign="top"><img src="docs/images/fire.jpg" alt="Manavgat yangınının şiddet haritası"><br><sub>28 Temmuz 2021 Manavgat yangınından sonra yangın şiddeti</sub></td>
-    <td width="50%" valign="top"><img src="docs/images/parcel-risk.jpg" alt="Parsel raporu ve nem haritası"><br><sub>Ayçiçeği senaryosu için parsel analizi. Ürünü kullanıcı seçer</sub></td>
+    <td width="50%" valign="top"><img src="docs/images/guide.jpg" alt="Ölçülmüş yansıma eğrileri gösteren kılavuz sayfası"><br><sub>Kılavuz, indeksleri aynı tarlanın çıplak ve bitkili hâlinin ölçümleriyle anlatır</sub></td>
   </tr>
 </table>
 
@@ -153,6 +155,7 @@ flask --app terrascope.wsgi run --debug
 | `TERRASCOPE_CACHE_MAX_MB` | hayır | Önbellek boyut sınırı, MB (varsayılan 512, `0` kapatır) |
 | `TERRASCOPE_RATE_LIMIT` | hayır | Ziyaretçi adresi başına analiz sayısı (üretimde `10 per minute; 60 per hour`, diğerlerinde kapalı, `0` kapatır) |
 | `TERRASCOPE_DAILY_UNITS` | hayır | Bir UTC gününde harcanabilecek tahmini Sentinel Hub işlem birimi (üretimde 1000, diğerlerinde kapalı, `0` kapatır) |
+| `TERRASCOPE_MAX_ANALYSES` | hayır | Aynı anda çalışan analiz sayısı (üretimde 2, diğerlerinde sınırsız, `0` kapatır). Her biri yaklaşık 200 MB bellek isteyebilir |
 | `TERRASCOPE_PROXY_COUNT` | hayır | Uygulamanın önündeki güvenilir ters vekil sayısı (varsayılan 0) |
 
 Görüntüler diskte önbelleğe alınır. Aynı analiz tekrarlandığında Sentinel Hub'a yeni istek gitmez.
@@ -161,7 +164,8 @@ Son 10 gün içinde biten pencerelerin sonuçları, yeni görüntü gelebileceğ
 ### Anahtar ve hazır örnekler
 
 Ziyaretçiler anahtar düğmesiyle kendi Sentinel Hub OAuth istemcilerini
-girebilir. Tarayıcı anahtarı sekme kapanana kadar tutar ve her analizle gönderir. Sunucu onu yalnızca o
+girebilir. `/api-key` sayfası anahtarın nasıl alınacağını adım adım anlatır. Sentinel Hub'ın
+[30 günlük denemesi](https://insights.planet.com/sign-up/) ödeme bilgisi istemez. Tarayıcı anahtarı sekme kapanana kadar tutar ve her analizle gönderir. Sunucu onu yalnızca o
 istek için kullanır, saklamaz ve loglamaz. Her analiz sayfasında anahtar gerektirmeyen bir hazır örnek de
 vardır: aynı kod, kaydedilmiş görüntüler üzerinde çalışır. `python tools/record_samples.py` örnekleri yeniden kaydeder.
 
@@ -176,11 +180,22 @@ Bu şekilde başlatıldığında ziyaretçiler kendi anahtarlarını girmelidir.
 karşılamak için `SH_CLIENT_ID` ve `SH_CLIENT_SECRET` ekleyin. Harcama `TERRASCOPE_DAILY_UNITS` ile sınırlanır.
 Uygulamayı yalnızca HTTPS üzerinden sunun.
 
-Konteyner sekiz iş parçacıklı tek bir gunicorn işçisi çalıştırır. İki sınır da bellekte sayılır:
-konteynerle birlikte sıfırlanır ve her kopyada ayrı işler, bu yüzden tek kopya çalıştırın. Ters vekil
+Konteyner sekiz iş parçacıklı tek bir gunicorn işçisi çalıştırır. Ziyaretçi ve birim sınırları bellekte sayılır:
+konteynerle birlikte sıfırlanır ve her kopyada ayrı işler, bu yüzden tek kopya çalıştırın. Boş yer bulamayan
+analiz en çok 30 saniye bekler, sonra 503 ile reddedilir. Ters vekil
 arkasında `TERRASCOPE_PROXY_COUNT` ayarlanmalıdır, yoksa bütün ziyaretçiler tek adres ve tek sınır paylaşır.
 
 `GET /health`, sağlık kontrolü için `{"status": "ok"}` döner.
+
+### Render üzerinde ücretsiz yayın
+
+`render.yaml`, servisi [Render](https://render.com/) ücretsiz planı için tanımlar. Render panelinde
+**New > Blueprint** seçip depoyu gösterin. Gizli anahtar kendiliğinden üretilir ve aynı anda tek analiz
+çalışır, bu da planın 512 MB belleğine sığar. Sentinel Hub anahtarı tanımlanmaz, ziyaretçiler hazır örnekleri
+veya kendi anahtarlarını kullanır.
+
+Ücretsiz servis 15 dakika ziyaretçi gelmezse durur. Sonraki ziyaret onu yeniden başlatır, bu yaklaşık bir dakika
+sürebilir.
 
 ## API
 
@@ -211,6 +226,7 @@ Hata yanıtları:
 | 422 | `NO_DATA` | Alan ve tarihler için kullanılabilir görüntü yok |
 | 429 | `RATE_LIMITED` | Bir adresten çok fazla analiz istendi (`Retry-After` başlığına bakın) |
 | 429 | `QUOTA_EXCEEDED` | Analiz günlük birim bütçesine sığmıyor |
+| 503 | `SERVER_BUSY` | Diğer analizler sunucuyu çok uzun süre meşgul etti |
 | 502 | `UPSTREAM_ERROR` | Sentinel Hub isteği başarısız |
 | 500 | `INTERNAL_ERROR` | Beklenmeyen sunucu hatası |
 
@@ -230,6 +246,9 @@ kontrolleri her push ve pull request'te çalıştırır.
 Hazır örneklerin küçük kayıtları (değiştirilmiş Copernicus Sentinel verisi, yaklaşık 0,5 MB) dışında
 depoda veri seti veya eğitilmiş model yoktur. Görüntüler Sentinel Hub'dan istek üzerine alınır. Anomali
 tespiti scikit-learn modellerini her seferinde istenen alan üzerinde kurar.
+
+Ana sayfa ile kılavuzdaki görseller ve grafikler de gerçek ölçümdür. `tools/render_home_images.py` ve
+`tools/render_guide_figures.py` bunları yeniden üretir.
 
 ## Sınırlamalar
 

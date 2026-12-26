@@ -1,14 +1,16 @@
-# TerraScope
+# <img src="src/terrascope/static/images/logo.svg" alt="" width="36"> TerraScope
 
 [![CI](https://github.com/sebnembasak/TerraScope/actions/workflows/ci.yml/badge.svg)](https://github.com/sebnembasak/TerraScope/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.12-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
-**Satellite-based crop monitoring for agricultural parcels.**
-TerraScope pulls Sentinel-2 L2A imagery through the Sentinel Hub Process API and turns it into
-vegetation, moisture, stress and change analyses for an area you draw on a map.
+**See from satellite where a field differs, and by how much.**
+Draw an area on the map and TerraScope measures its plant cover, chlorophyll, water content and changes
+from Sentinel-2 imagery. Every analysis has a ready-made example that needs no account.
 
 [Türkçe README](README.tr.md)
+
+![Home page with the same fields in true colour and as an NDVI map](docs/images/home.jpg)
 
 ---
 
@@ -32,16 +34,16 @@ a GeoJSON file with the drawn boundary and the measured values.
 
 ## Screenshots
 
-The interface is in Turkish. Every image shows a live analysis of Sentinel-2 data.
+The interface is in Turkish. Every map and chart shows real measurements.
 
 <table>
   <tr>
-    <td width="50%" valign="top"><img src="docs/images/agricultural-map.jpg" alt="Area drawn on the map and its NDVI image"><br><sub>Fields in Konya drawn on the map, with their NDVI image</sub></td>
-    <td width="50%" valign="top"><img src="docs/images/agricultural-report.jpg" alt="Seasonal report with a time series"><br><sub>Plant cover of the same fields, April to September 2025</sub></td>
+    <td width="50%" valign="top"><img src="docs/images/season.jpg" alt="Settings, map and result side by side"><br><sub>Settings, map and result side by side. Fields near Çumra, Konya, in September 2025</sub></td>
+    <td width="50%" valign="top"><img src="docs/images/report.jpg" alt="Seasonal report with a time series"><br><sub>The report below the map. Plant cover of the same fields, April to September 2025</sub></td>
   </tr>
   <tr>
     <td width="50%" valign="top"><img src="docs/images/fire.jpg" alt="Burn severity map of the Manavgat fire"><br><sub>Burn severity after the Manavgat fire of 28 July 2021</sub></td>
-    <td width="50%" valign="top"><img src="docs/images/parcel-risk.jpg" alt="Parcel report and moisture map"><br><sub>Parcel analysis for a sunflower scenario. The crop is chosen by the user</sub></td>
+    <td width="50%" valign="top"><img src="docs/images/guide.jpg" alt="Guide page with measured reflectance curves"><br><sub>The guide explains the indices with measurements of one field, bare and covered</sub></td>
   </tr>
 </table>
 
@@ -152,6 +154,7 @@ flask --app terrascope.wsgi run --debug
 | `TERRASCOPE_CACHE_MAX_MB` | no | Raster cache size limit in MB (default 512, `0` disables it) |
 | `TERRASCOPE_RATE_LIMIT` | no | Analyses per visitor address (`10 per minute; 60 per hour` in production, off elsewhere, `0` disables it) |
 | `TERRASCOPE_DAILY_UNITS` | no | Estimated Sentinel Hub processing units spent per UTC day (1000 in production, off elsewhere, `0` disables it) |
+| `TERRASCOPE_MAX_ANALYSES` | no | Analyses that run at the same time (2 in production, no limit elsewhere, `0` disables it). Each can need about 200 MB of memory |
 | `TERRASCOPE_PROXY_COUNT` | no | Trusted reverse proxies in front of the application (default 0) |
 
 Rasters are cached on disk, so repeating an analysis sends no new Sentinel Hub request. Results for
@@ -159,8 +162,9 @@ windows that ended within the last 10 days expire after 6 hours, because new sce
 
 ### Credentials and examples
 
-Visitors can enter their own Sentinel Hub OAuth client with the key button. The
-browser keeps it until the tab is closed and sends it with each analysis. The server uses it for that
+Visitors can enter their own Sentinel Hub OAuth client with the key button. The page `/api-key` explains
+step by step how to get one: Sentinel Hub offers a [30-day trial](https://insights.planet.com/sign-up/) that
+asks for no payment details. The browser keeps the client until the tab is closed and sends it with each analysis. The server uses it for that
 request only and neither stores nor logs it. Every analysis page also has a ready-made example that runs
 the same code on recorded imagery and needs no credentials. `python tools/record_samples.py` records it again.
 
@@ -174,11 +178,22 @@ docker run --rm -p 8080:8080 -e TERRASCOPE_SECRET_KEY=... terrascope
 Started like this, visitors need their own credentials. Add `SH_CLIENT_ID` and `SH_CLIENT_SECRET` to pay for
 their analyses from your account, up to `TERRASCOPE_DAILY_UNITS`. Serve the application over HTTPS only.
 
-The container runs a single gunicorn worker with eight threads. Both limits are counted in its memory:
-they restart with the container and apply to each instance separately, so run only one. Behind a reverse
+The container runs a single gunicorn worker with eight threads. The visitor and unit limits are counted in its memory:
+they restart with the container and apply to each instance separately, so run only one. An analysis that finds
+no free slot waits up to 30 seconds and is then refused with 503. Behind a reverse
 proxy set `TERRASCOPE_PROXY_COUNT`, otherwise all visitors share one address and one limit.
 
 `GET /health` returns `{"status": "ok"}` for liveness checks.
+
+### Free hosting on Render
+
+`render.yaml` describes the service for the free plan of [Render](https://render.com/). In the Render dashboard
+choose **New > Blueprint** and select the repository. The secret key is generated and one analysis runs at a
+time, which fits in the 512 MB of the plan. No Sentinel Hub credentials are configured, so visitors use the
+examples or their own.
+
+A free service stops after 15 minutes without a visitor. The next visit starts it again, which can take about a
+minute.
 
 ## API
 
@@ -231,6 +246,7 @@ Error responses:
 | 422 | `NO_DATA` | No usable imagery for the area and dates |
 | 429 | `RATE_LIMITED` | Too many analyses from one address (see `Retry-After`) |
 | 429 | `QUOTA_EXCEEDED` | The analysis does not fit in the daily unit budget |
+| 503 | `SERVER_BUSY` | Other analyses occupied the server for too long |
 | 502 | `UPSTREAM_ERROR` | Sentinel Hub request failed |
 | 500 | `INTERNAL_ERROR` | Unexpected server error |
 
@@ -250,6 +266,9 @@ checks on every push and pull request.
 Apart from the small recordings behind the examples (modified Copernicus Sentinel data, about 0.5 MB), the
 repository holds no datasets and no trained models. Imagery is fetched on demand from Sentinel Hub,
 and anomaly detection fits its scikit-learn estimators on the requested area.
+
+The pictures and charts of the home page and the guide are measurements too. `tools/render_home_images.py` and
+`tools/render_guide_figures.py` make them again.
 
 ## Limitations
 
