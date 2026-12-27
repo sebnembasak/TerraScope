@@ -8,7 +8,7 @@
 Draw an area on the map and TerraScope measures its plant cover, chlorophyll, water content and changes
 from Sentinel-2 imagery. Every analysis has a ready-made example that needs no account.
 
-[Türkçe README](README.tr.md)
+**[Open the live site](https://terrascope-9ys6.onrender.com/)** (the first visit can take about a minute) · [Türkçe README](README.tr.md)
 
 ![Home page with the same fields in true colour and as an NDVI map](docs/images/home.jpg)
 
@@ -296,7 +296,6 @@ agronomic advice:
 
 - Faster time series via the Statistical API
 - Structured JSON results for every analysis, rendered by templates
-- A public deployment
 - Saved parcels and analysis history
 
 ## Acknowledgements

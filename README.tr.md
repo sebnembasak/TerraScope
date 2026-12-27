@@ -8,7 +8,7 @@
 Haritada bir alan çizin. TerraScope o alanın bitki örtüsünü, klorofilini, su içeriğini ve değişimini
 Sentinel-2 görüntülerinden ölçer. Her analizin hesap gerektirmeyen bir hazır örneği vardır.
 
-[English README](README.md)
+**[Canlı siteyi aç](https://terrascope-9ys6.onrender.com/)** (ilk açılış yaklaşık bir dakika sürebilir) · [English README](README.md)
 
 ![Aynı tarlaları gerçek renkle ve NDVI haritasıyla gösteren ana sayfa](docs/images/home.jpg)
 
@@ -276,7 +276,6 @@ TerraScope aktif olarak geliştiriliyor. Sonuçlar tarımsal tavsiye değil, kar
 
 - Statistical API ile daha hızlı zaman serisi
 - Her analiz için yapılandırılmış JSON sonuç, şablonlarla gösterim
-- Herkese açık yayın
 - Kayıtlı parseller ve analiz geçmişi
 
 ## Teşekkür ve atıflar
