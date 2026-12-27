@@ -108,8 +108,77 @@ fieldset .help-text {
 }
 
 /* A calm base map lets the colours of the result stand out. */
-#map .leaflet-tile-pane {
+#map .street-tiles {
     filter: saturate(0.45) contrast(0.95);
+}
+
+.area-outline {
+    filter: drop-shadow(0 0 1px var(--pine)) drop-shadow(0 0 1px var(--pine));
+}
+
+.area-size,
+#map .leaflet-control-layers {
+    border: none;
+    border-radius: var(--radius);
+    background-color: var(--white);
+    box-shadow: 0 1px 6px rgb(11 35 28 / 30%);
+    font: 0.82rem/1.4 var(--font);
+}
+
+.area-size {
+    padding: 6px 10px;
+}
+
+#map .leaflet-control-layers {
+    padding: 3px;
+}
+
+#map .leaflet-control-layers-base {
+    display: flex;
+    gap: 2px;
+}
+
+#map .leaflet-control-layers-base label {
+    display: block;
+    padding: 5px 12px;
+    border-radius: 4px;
+    font-size: inherit;
+    cursor: pointer;
+}
+
+#map .leaflet-control-layers-base label:has(:checked) {
+    background-color: var(--leaf);
+    color: var(--white);
+}
+
+#map .leaflet-control-layers-base label:focus-within {
+    outline: 2px solid var(--straw);
+}
+
+#map .leaflet-control-layers-selector {
+    position: absolute;
+    opacity: 0;
+}
+
+.locate-button {
+    display: grid;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: none;
+    border-radius: 2px;
+    background-color: var(--white);
+    cursor: pointer;
+    place-items: center;
+}
+
+.locate-button::before {
+    width: 12px;
+    height: 12px;
+    border: 2px solid #464646;
+    border-radius: 50%;
+    background: radial-gradient(circle, #464646 0 2px, transparent 2.5px);
+    content: "";
 }
 
 .result-overlay {

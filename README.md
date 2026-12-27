@@ -44,7 +44,8 @@ Draw an area on the map. TerraScope reads the Sentinel-2 images of that area<br>
 
 ![A field is drawn, analysed and shown as a map and a time series](docs/images/analysis.gif)
 
-1. **Draw** a rectangle or polygon on the map.
+1. **Draw** a rectangle or polygon on the satellite image or the street map. The area is shown in hectares and stays
+   for the other analyses.
 2. **Pick** the dates and start the analysis.
 3. **Read** the map, the values and the charts, then download them as a **PDF** report, **GeoTIFF** maps for QGIS
    or a **GeoJSON** file.
@@ -113,7 +114,8 @@ asked, and the page `/api-key` shows each step.
 ## Credits
 
 Contains modified Copernicus Sentinel data (2021, 2025), processed with Sentinel Hub. Maps by
-[Leaflet](https://leafletjs.com/), base map © OpenStreetMap contributors. Most scripts in
+[Leaflet](https://leafletjs.com/), street map © OpenStreetMap contributors. The satellite base map is
+[EOxCloudless](https://cloudless.eox.at) by EOX IT Services GmbH (CC BY-NC-SA 4.0, non-commercial use only). Most scripts in
 `src/terrascope/evalscripts/imagery/` are adapted from the
 [Sentinel Hub custom scripts](https://custom-scripts.sentinel-hub.com/) (CC BY-SA 4.0). Each adapted file names its
 source.

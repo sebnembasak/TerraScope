@@ -44,7 +44,8 @@ Haritada bir alan çizin. TerraScope o alanın Sentinel-2 görüntülerini okur,
 
 ![Bir tarla çiziliyor, analiz ediliyor, harita ve zaman grafiği açılıyor](docs/images/analysis.gif)
 
-1. Haritada bir dikdörtgen veya çokgen **çizin**.
+1. Uydu görüntüsünde veya sokak haritasında bir dikdörtgen veya çokgen **çizin**. Alan hektar olarak yazılır ve
+   diğer analizlerde de hazır gelir.
 2. Tarihleri **seçin** ve analizi başlatın.
 3. Haritayı, değerleri ve grafikleri **okuyun**. Sonucu **PDF** rapor, QGIS için **GeoTIFF** haritaları veya
    **GeoJSON** dosyası olarak indirin.
@@ -113,7 +114,8 @@ istenmez, `/api-key` sayfası adımları gösterir.
 ## Teşekkür ve atıflar
 
 Copernicus Sentinel uydu verileri (2021, 2025) işlenerek hazırlanmıştır. İşleme Sentinel Hub ile yapılmıştır. Harita
-[Leaflet](https://leafletjs.com/), altlık © OpenStreetMap katkıda bulunanları. `src/terrascope/evalscripts/imagery/`
+[Leaflet](https://leafletjs.com/), sokak haritası © OpenStreetMap katkıda bulunanları. Uydu altlığı
+[EOxCloudless](https://cloudless.eox.at), EOX IT Services GmbH (CC BY-NC-SA 4.0, yalnızca ticari olmayan kullanım). `src/terrascope/evalscripts/imagery/`
 altındaki betiklerin çoğu [Sentinel Hub custom scripts](https://custom-scripts.sentinel-hub.com/) koleksiyonundan
 uyarlanmıştır (CC BY-SA 4.0). Uyarlanan her dosya kaynağını belirtir.
 

@@ -25,6 +25,14 @@ def test_every_response_carries_the_headers(client, path):
     assert "Strict-Transport-Security" not in headers
 
 
+def test_policy_allows_the_tiles_of_both_base_maps(client):
+    policy = client.get("/ndre_analysis").headers["Content-Security-Policy"]
+    images = next(rule for rule in policy.split("; ") if rule.startswith("img-src"))
+
+    assert "https://*.tile.openstreetmap.org" in images
+    assert "https://*.tiles.maps.eox.at" in images
+
+
 def test_https_responses_require_https_afterwards(client):
     headers = client.get("/health", base_url="https://localhost").headers
 

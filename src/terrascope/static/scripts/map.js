@@ -1,9 +1,13 @@
+import { addBaseMaps } from './base_maps.js';
 import { translateDrawTools } from './draw_texts.js';
+import { addAreaSize, addLocateButton } from './map_tools.js';
 import { ResultLayers } from './result_layers.js';
 
 const CDN = 'https://cdnjs.cloudflare.com/ajax/libs';
 const TURKEY = [39, 35];
-const OUTLINE = { color: '#0b231c', weight: 2 };
+// Light enough for the satellite image, with a dark edge for the street map.
+const OUTLINE = { color: '#cdf06a', weight: 3, className: 'area-outline' };
+const STORAGE_KEY = 'terrascope.area';
 
 const STYLESHEETS = [
     {
@@ -32,6 +36,7 @@ const areaInput = document.getElementById('bbox');
 
 let drawnItems = null;
 let results = null;
+let showAreaSize = null;
 
 /** Return the drawn area as `{ bbox, geometry }`, or null when nothing is drawn. */
 export function selectedArea() {
@@ -71,6 +76,7 @@ export function clearLayers() {
 
 function setArea(layer) {
     clearLayers();
+    showAreaSize(layer);
     if (!layer) {
         areaInput.value = '';
         delete areaInput.dataset.geometry;
@@ -78,6 +84,24 @@ function setArea(layer) {
     }
     areaInput.value = layer.getBounds().toBBoxString();
     areaInput.dataset.geometry = JSON.stringify(layer.toGeoJSON().geometry);
+}
+
+/** Take over an area the visitor drew, and keep it for the other analyses of this tab. */
+function keepArea(layer) {
+    setArea(layer);
+    if (layer) {
+        sessionStorage.setItem(STORAGE_KEY, areaInput.dataset.geometry);
+    } else {
+        sessionStorage.removeItem(STORAGE_KEY);
+    }
+}
+
+function restoreArea(map) {
+    const geometry = sessionStorage.getItem(STORAGE_KEY);
+    if (geometry) {
+        drawArea(JSON.parse(geometry));
+        map.fitBounds(drawnItems.getBounds(), { maxZoom: 16, padding: [40, 40] });
+    }
 }
 
 function appendToHead(tag, attributes) {
@@ -102,10 +126,9 @@ async function loadLeaflet() {
 
 function createMap() {
     const map = L.map('map').setView(TURKEY, 6);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 18,
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-    }).addTo(map);
+    addBaseMaps(map);
+    L.control.scale({ imperial: false, position: 'bottomright' }).addTo(map);
+    showAreaSize = addAreaSize(map);
 
     results = new ResultLayers(map);
     drawnItems = new L.FeatureGroup().addTo(map);
@@ -121,14 +144,16 @@ function createMap() {
         },
         edit: { featureGroup: drawnItems },
     }));
+    addLocateButton(map);
 
     map.on(L.Draw.Event.CREATED, ({ layer }) => {
         drawnItems.clearLayers();
         drawnItems.addLayer(layer);
-        setArea(layer);
+        keepArea(layer);
     });
-    map.on(L.Draw.Event.EDITED, ({ layers }) => layers.eachLayer(setArea));
-    map.on(L.Draw.Event.DELETED, () => setArea(drawnItems.getLayers()[0]));
+    map.on(L.Draw.Event.EDITED, ({ layers }) => layers.eachLayer(keepArea));
+    map.on(L.Draw.Event.DELETED, () => keepArea(drawnItems.getLayers()[0]));
+    restoreArea(map);
 }
 
 loadLeaflet().then(createMap).catch(error => {

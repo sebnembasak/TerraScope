@@ -13,7 +13,7 @@ _CONTENT_SECURITY_POLICY = {
     # Fire reports colour their legend with style attributes. Style elements stay blocked.
     "style-src-attr": "'unsafe-inline'",
     "font-src": "https://fonts.gstatic.com",
-    "img-src": f"'self' data: {_CDN}/ https://*.tile.openstreetmap.org",
+    "img-src": f"'self' data: {_CDN}/ https://*.tile.openstreetmap.org https://*.tiles.maps.eox.at",
     "object-src": "'none'",
     "base-uri": "'none'",
     "form-action": "'self'",
@@ -28,7 +28,7 @@ _HEADERS = {
     "X-Frame-Options": "DENY",
     # OpenStreetMap refuses tile requests that carry no referrer.
     "Referrer-Policy": "strict-origin-when-cross-origin",
-    "Permissions-Policy": "camera=(), geolocation=(), microphone=()",
+    "Permissions-Policy": "camera=(), geolocation=(self), microphone=()",
 }
 
 
