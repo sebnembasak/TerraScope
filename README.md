@@ -99,7 +99,7 @@ asked, and the page `/api-key` shows each step.
 |---|---|
 | [Setup and hosting](docs/setup.md) | Settings, keys, Docker, free hosting on Render, project layout |
 | [Methods and limits](docs/methods.md) | Analyses, index formulas, sources, known limitations |
-| [Technical report](docs/technical-report.pdf) | PDF with real examples of the analyses, measurements and a removed feature |
+| [Technical report](src/terrascope/static/documents/technical-report.pdf) | PDF with real examples of the analyses, measurements and a removed feature |
 | [API](docs/api.md) | Endpoints, request bodies, error codes |
 
 **Next steps:** faster time series via the Statistical API, structured JSON results, saved parcels.

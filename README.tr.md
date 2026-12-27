@@ -99,7 +99,7 @@ istenmez, `/api-key` sayfası adımları gösterir.
 |---|---|
 | [Kurulum ve yayın](docs/kurulum.md) | Ayarlar, anahtarlar, Docker, Render üzerinde ücretsiz yayın, proje düzeni |
 | [Yöntem ve sınırlar](docs/yontem.md) | Analizler, indeks formülleri, kaynaklar, bilinen sınırlamalar |
-| [Teknik rapor](docs/teknik-rapor.pdf) | Analizlerin gerçek örnekleri, ölçümler ve vazgeçilen özellikle PDF |
+| [Teknik rapor](src/terrascope/static/documents/teknik-rapor.pdf) | Analizlerin gerçek örnekleri, ölçümler ve vazgeçilen özellikle PDF |
 | [API (İngilizce)](docs/api.md) | Endpoint'ler, istek gövdeleri, hata kodları |
 
 **Sıradaki işler:** Statistical API ile daha hızlı zaman serisi, yapılandırılmış JSON sonuç, kayıtlı parseller.

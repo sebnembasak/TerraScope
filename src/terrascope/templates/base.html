@@ -25,7 +25,10 @@
 
     <footer class="app-footer">
         <p>TerraScope, 2026. Copernicus Sentinel uydu verileri işlenerek hazırlanmıştır.</p>
-        <a href="https://github.com/sebnembasak" target="_blank" rel="noopener noreferrer">Şebnem Başak, GitHub</a>
+        <div class="footer-links">
+            <a href="{{ url_for('static', filename='documents/teknik-rapor.pdf') }}" target="_blank" rel="noopener">Teknik rapor (PDF)</a>
+            <a href="https://github.com/sebnembasak" target="_blank" rel="noopener noreferrer">Şebnem Başak, GitHub</a>
+        </div>
     </footer>
 
     {% include 'credentials_dialog.html' %}

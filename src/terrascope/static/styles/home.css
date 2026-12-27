@@ -243,6 +243,19 @@
     color: #d5e0d9;
 }
 
+.report-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-top: 48px;
+}
+
+.report-links p {
+    flex-basis: 100%;
+    margin: 0;
+}
+
 @media (max-width: 900px) {
     .tiles {
         grid-template-columns: repeat(2, minmax(0, 1fr));

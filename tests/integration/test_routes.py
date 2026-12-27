@@ -40,6 +40,14 @@ def test_pages_render(client: FlaskClient, path: str) -> None:
     assert client.get(path).status_code == 200
 
 
+@pytest.mark.parametrize("name", ["teknik-rapor.pdf", "technical-report.pdf"])
+def test_report_is_linked_from_the_home_page(client: FlaskClient, name: str) -> None:
+    url = f"/static/documents/{name}"
+
+    assert f'href="{url}"' in client.get("/").get_data(as_text=True)
+    assert client.get(url).mimetype == "application/pdf"
+
+
 def test_api_key_page_collects_no_personal_data(client: FlaskClient) -> None:
     page = client.get("/api-key").get_data(as_text=True).partition("<dialog")[0]
 

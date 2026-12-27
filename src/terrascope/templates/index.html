@@ -67,6 +67,11 @@
                     <dd>Güvenilir bir sınır bulunamayan yerde risk puanı veya teşhis verilmez. Rapor ölçülen değeri ve nasıl okunacağını gösterir.</dd>
                 </div>
             </dl>
+            <div class="report-links">
+                <p>Ölçümler, analizlerin yöntemleri ve gerçek örnekler teknik raporda.</p>
+                <a href="{{ url_for('static', filename='documents/teknik-rapor.pdf') }}" class="button button-bright" target="_blank" rel="noopener">Teknik raporu aç (PDF)</a>
+                <a href="{{ url_for('static', filename='documents/technical-report.pdf') }}" class="button button-ghost" target="_blank" rel="noopener" lang="en">English version (PDF)</a>
+            </div>
         </div>
     </section>
 {% endblock %}
