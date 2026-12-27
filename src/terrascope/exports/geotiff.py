@@ -28,7 +28,7 @@ taşıyabilir.
 
 {files}
 
-Değiştirilmiş Copernicus Sentinel verisi içerir. Sentinel Hub ile işlenmiştir.
+Copernicus Sentinel uydu verileri işlenerek hazırlanmıştır. İşleme Sentinel Hub ile yapılmıştır.
 """
 
 

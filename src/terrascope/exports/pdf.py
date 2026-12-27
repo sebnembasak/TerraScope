@@ -35,7 +35,7 @@ _TEXT, _MUTED, _ACCENT, _RULE = "#1F2937", "#6B7280", "#1B4D3E", "#D1D5DB"
 _FONTS = {
     weight: FontProperties(family="DejaVu Sans", weight=weight) for weight in ("normal", "bold")
 }
-_ATTRIBUTION = "Değiştirilmiş Copernicus Sentinel verisi içerir."
+_ATTRIBUTION = "Copernicus Sentinel uydu verileri işlenerek hazırlanmıştır."
 
 
 def _text_width(text: str, size: float, weight: str) -> float:
