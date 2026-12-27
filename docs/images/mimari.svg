@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 300" role="img" aria-label="Çizimden rapora" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#1d6b45"/></marker></defs>
+<rect width="1000" height="300" rx="12" fill="#eef2ee"/>
+<rect x="30" y="50" width="160" height="72" rx="8" fill="#cdf06a" stroke="none" stroke-width="1.5"/><text x="110.0" y="81" text-anchor="middle" font-size="16" font-weight="700" fill="#12332a">Tarayıcı</text><text x="110.0" y="103" text-anchor="middle" font-size="13" fill="#2c4a3c">Leaflet harita</text>
+<rect x="290" y="50" width="170" height="72" rx="8" fill="#12332a" stroke="none" stroke-width="1.5"/><text x="375.0" y="81" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">Flask</text><text x="375.0" y="103" text-anchor="middle" font-size="13" fill="#c4d6cb">Pydantic doğrulama</text>
+<rect x="530" y="50" width="190" height="72" rx="8" fill="#1d6b45" stroke="none" stroke-width="1.5"/><text x="625.0" y="81" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">Analiz servisleri</text><text x="625.0" y="103" text-anchor="middle" font-size="13" fill="#d5e8dc">NumPy, scikit-learn</text>
+<rect x="800" y="50" width="170" height="72" rx="8" fill="#12332a" stroke="none" stroke-width="1.5"/><text x="885.0" y="81" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">Görüntü istemcisi</text><text x="885.0" y="103" text-anchor="middle" font-size="13" fill="#c4d6cb">disk önbelleği</text>
+<rect x="800" y="190" width="170" height="72" rx="8" fill="#fff" stroke="#d9831f" stroke-width="1.5"/><text x="885.0" y="221" text-anchor="middle" font-size="16" font-weight="700" fill="#17231d">Sentinel Hub</text><text x="885.0" y="243" text-anchor="middle" font-size="13" fill="#56665d">Sentinel-2 L2A</text>
+<rect x="380" y="190" width="340" height="72" rx="8" fill="#fff" stroke="#1d6b45" stroke-width="1.5"/><text x="550.0" y="221" text-anchor="middle" font-size="16" font-weight="700" fill="#17231d">Sonuç</text><text x="550.0" y="243" text-anchor="middle" font-size="13" fill="#56665d">harita, grafik, PDF, GeoTIFF, GeoJSON</text>
+<path d="M190 86H288" fill="none" stroke="#1d6b45" stroke-width="2" marker-end="url(#a)"/>
+<path d="M460 86H528" fill="none" stroke="#1d6b45" stroke-width="2" marker-end="url(#a)"/>
+<path d="M720 74H798" fill="none" stroke="#1d6b45" stroke-width="2" marker-end="url(#a)"/>
+<path d="M800 100H722" fill="none" stroke="#1d6b45" stroke-width="2" marker-end="url(#a)"/>
+<path d="M870 122V188" fill="none" stroke="#1d6b45" stroke-width="2" marker-end="url(#a)"/>
+<path d="M900 190V124" fill="none" stroke="#1d6b45" stroke-width="2" marker-end="url(#a)"/>
+<path d="M625 122V188" fill="none" stroke="#1d6b45" stroke-width="2" marker-end="url(#a)"/>
+<path d="M380 226H110V124" fill="none" stroke="#1d6b45" stroke-width="2" marker-end="url(#a)"/>
+<text x="239" y="76" text-anchor="middle" font-size="12.5" fill="#56665d">alan, tarihler</text>
+<text x="834" y="160" text-anchor="middle" font-size="12.5" fill="#56665d">evalscript</text>
+<text x="761" y="120" text-anchor="middle" font-size="12.5" fill="#56665d">pikseller</text>
+</svg>

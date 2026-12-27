@@ -73,15 +73,7 @@ TerraScope önce nereye bakılacağını gösterir. Tarlayı yerinde görmenin y
 
 ## Nasıl kuruldu
 
-```mermaid
-flowchart LR
-    UI["Tarayıcı<br/>Leaflet harita"] -->|"alan, tarihler"| API["Flask<br/>Pydantic doğrulama"]
-    API --> SVC["Analiz servisleri<br/>NumPy, scikit-learn"]
-    SVC --> CLIENT["Görüntü istemcisi<br/>disk önbelleği"]
-    CLIENT -->|evalscript| SH[("Sentinel Hub")]
-    SVC --> OUT["Harita, grafik<br/>PDF, GeoTIFF, GeoJSON"]
-    OUT --> UI
-```
+![Çizim tarayıcıdan Flask'a ve analiz servislerine gider, servisler Sentinel-2 görüntülerini okuyup harita, grafik ve dosya döndürür](docs/images/mimari.svg)
 
 - **Güvenli.** Ziyaretçi anahtarı tek istek için kullanılır, saklanmaz ve loglanmaz. Sayfalar sıkı bir içerik
   güvenliği politikasıyla çalışır.

@@ -73,15 +73,7 @@ TerraScope shows where to look first. It does not replace a visit to the field.
 
 ## Under the hood
 
-```mermaid
-flowchart LR
-    UI["Browser<br/>Leaflet map"] -->|"area, dates"| API["Flask<br/>Pydantic validation"]
-    API --> SVC["Analysis services<br/>NumPy, scikit-learn"]
-    SVC --> CLIENT["Imagery client<br/>disk cache"]
-    CLIENT -->|evalscript| SH[("Sentinel Hub")]
-    SVC --> OUT["Maps, charts<br/>PDF, GeoTIFF, GeoJSON"]
-    OUT --> UI
-```
+![A drawing goes from the browser to Flask and the analysis services, which read Sentinel-2 images and return maps, charts and files](docs/images/architecture.svg)
 
 - **Safe by default.** Visitor keys are used for one request and never stored or logged. Pages run under a strict
   content security policy.
